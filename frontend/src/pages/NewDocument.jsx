@@ -79,7 +79,7 @@ export default function NewDocument() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8">
+    <div className="page max-w-2xl stagger">
       {showUpgradeModal && (
         <UpgradeModal feature="documents" onClose={() => setShowUpgradeModal(false)} />
       )}
@@ -87,25 +87,25 @@ export default function NewDocument() {
       {/* Back */}
       <button
         onClick={() => navigate('/library')}
-        className="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700 mb-6 cursor-pointer transition-colors"
+        className="btn btn-soft btn-sm self-start"
       >
         <ArrowLeft className="h-4 w-4" /> Back to Library
       </button>
 
-      <h1 className="text-2xl font-black text-gray-900 mb-1">Add document</h1>
-      <p className="text-sm text-gray-500 mb-6">Upload a file, paste a URL, add notes, or generate from a topic.</p>
+      <h1 className="title-page">Add document</h1>
+      <p className="mb-1 text-sm text-gray-500">Upload a file, paste a URL, add notes, or generate from a topic.</p>
 
       {/* Segmented tabs */}
-      <div className="flex gap-1 bg-gray-100 p-1 rounded-2xl mb-6">
+      <div className="flex gap-1 rounded-full bg-gray-100 p-1">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             onClick={() => setTab(id)}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
-              tab === id
-                ? 'bg-white text-gray-900 shadow-sm'
-                : 'text-gray-500 hover:text-gray-700'
-            }`}
+            className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-[13px] font-semibold transition-[background-color,color,scale] duration-150 active:scale-[0.97] ${
+ tab === id
+ ? 'bg-ink text-white'
+ : 'text-gray-500 hover:text-gray-700'
+ }`}
           >
             <Icon className="h-4 w-4" />
             {label}
@@ -114,7 +114,7 @@ export default function NewDocument() {
       </div>
 
       {/* Tab panels */}
-      <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+      <div className="rise overflow-hidden rounded-2xl border border-line">
         {tab === 'file' && (
           <div className="p-2">
             <div className="border-2 border-dashed border-gray-200 hover:border-sky-300 rounded-xl overflow-hidden transition-colors">
@@ -126,7 +126,7 @@ export default function NewDocument() {
         {tab === 'url' && (
           <form onSubmit={handleUrl} className="p-6 space-y-4">
             <div>
-              <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">
+              <label className="field-label">
                 Web URL
               </label>
               <input
@@ -134,16 +134,16 @@ export default function NewDocument() {
                 value={urlInput}
                 onChange={e => setUrlInput(e.target.value)}
                 placeholder="https://example.com/article"
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-300 focus:border-sky-400"
+                className="field w-full"
               />
-              <p className="text-xs text-gray-400 mt-1.5">Articles, Wikipedia pages, blog posts, documentation.</p>
+              <p className="text-xs text-gray-500 mt-1.5">Articles, Wikipedia pages, blog posts, documentation.</p>
             </div>
             <button
               type="submit"
               disabled={urlLoading || !urlInput.trim()}
-              className="w-full py-3 bg-sky-600 text-white rounded-xl text-sm font-semibold hover:bg-sky-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="btn btn-primary btn-lg w-full"
             >
-              {urlLoading ? 'Adding…' : 'Add URL'}
+              {urlLoading ? 'Adding...' : 'Add URL'}
             </button>
           </form>
         )}
@@ -151,35 +151,35 @@ export default function NewDocument() {
         {tab === 'note' && (
           <form onSubmit={handleNote} className="p-6 space-y-4">
             <div>
-              <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">
+              <label className="field-label">
                 Title (optional)
               </label>
               <input
                 type="text"
                 value={noteTitle}
                 onChange={e => setNoteTitle(e.target.value)}
-                placeholder="My notes on…"
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-300 focus:border-sky-400"
+                placeholder="My notes on..."
+                className="field w-full"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">
+              <label className="field-label">
                 Content
               </label>
               <textarea
                 value={noteContent}
                 onChange={e => setNoteContent(e.target.value)}
-                placeholder="Paste or type your notes here…"
+                placeholder="Paste or type your notes here..."
                 rows={8}
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-300 focus:border-sky-400 resize-none"
+                className="field w-full resize-none"
               />
             </div>
             <button
               type="submit"
               disabled={noteLoading || !noteContent.trim()}
-              className="w-full py-3 bg-sky-600 text-white rounded-xl text-sm font-semibold hover:bg-sky-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="btn btn-primary btn-lg w-full"
             >
-              {noteLoading ? 'Saving…' : 'Save notes'}
+              {noteLoading ? 'Saving...' : 'Save notes'}
             </button>
           </form>
         )}
@@ -187,7 +187,7 @@ export default function NewDocument() {
         {tab === 'topic' && (
           <form onSubmit={handleTopic} className="p-6 space-y-4">
             <div>
-              <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">
+              <label className="field-label">
                 Topic
               </label>
               <input
@@ -195,28 +195,28 @@ export default function NewDocument() {
                 value={topicInput}
                 onChange={e => setTopicInput(e.target.value)}
                 placeholder="e.g. Photosynthesis, World War II, React hooks"
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-300 focus:border-sky-400"
+                className="field w-full"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">
+              <label className="field-label">
                 Additional context (optional)
               </label>
               <textarea
                 value={topicDesc}
                 onChange={e => setTopicDesc(e.target.value)}
-                placeholder="Any specific angle, level (beginner/advanced), or focus area…"
+                placeholder="Any specific angle, level (beginner/advanced), or focus area..."
                 rows={3}
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-300 focus:border-sky-400 resize-none"
+                className="field w-full resize-none"
               />
             </div>
-            <p className="text-xs text-gray-400">AI will research this topic and generate a document with study modules.</p>
+            <p className="text-xs text-gray-500">A document with study modules is generated from this topic.</p>
             <button
               type="submit"
               disabled={topicLoading || !topicInput.trim()}
-              className="w-full py-3 bg-sky-600 text-white rounded-xl text-sm font-semibold hover:bg-sky-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="btn btn-primary btn-lg w-full"
             >
-              {topicLoading ? 'Generating…' : 'Generate from topic'}
+              {topicLoading ? 'Generating...' : 'Generate from topic'}
             </button>
           </form>
         )}

@@ -86,11 +86,11 @@ export default function MatchingGameBlock({ block, onComplete }) {
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="bg-gradient-to-br from-cyan-50 to-blue-50 rounded-2xl p-6 border border-cyan-100"
+        className="bg-cyan-50 rounded-2xl p-6 border border-cyan-100"
       >
         <div className="text-center">
-          <Trophy className="h-12 w-12 mx-auto mb-3 text-yellow-500" />
-          <h3 className="text-lg font-black text-gray-900 mb-1">All Matched!</h3>
+          <Trophy className="h-12 w-12 mx-auto mb-3 text-gray-500" />
+          <h3 className="text-lg font-semibold text-gray-900 mb-1">All Matched!</h3>
           <p className="text-sm font-bold text-gray-500">{pairs.length} pairs in {attempts} attempts</p>
           <div className="mt-3 text-sm font-bold text-cyan-600">
             +{block.xpReward || 15} XP earned
@@ -106,7 +106,7 @@ export default function MatchingGameBlock({ block, onComplete }) {
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Shuffle className="h-4 w-4 text-cyan-500" />
-            <span className="text-xs font-black text-cyan-600 uppercase tracking-widest">Match the Pairs</span>
+            <span className="text-xs font-semibold text-cyan-600 ">Match the Pairs</span>
           </div>
           <span className="text-xs font-bold text-gray-400">{matched.size}/{pairs.length} matched</span>
         </div>
@@ -114,7 +114,7 @@ export default function MatchingGameBlock({ block, onComplete }) {
         {/* Progress */}
         <div className="h-1.5 bg-gray-100 rounded-full mb-5">
           <motion.div
-            className="h-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full"
+            className="h-full bg-cyan-500 rounded-full"
             animate={{ width: `${(matched.size / pairs.length) * 100}%` }}
           />
         </div>
@@ -122,7 +122,7 @@ export default function MatchingGameBlock({ block, onComplete }) {
         <div className="grid grid-cols-2 gap-3">
           {/* Terms column */}
           <div className="space-y-2">
-            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Terms</p>
+            <p className="text-[11px] font-semibold text-gray-400 mb-2">Terms</p>
             {shuffledTerms.map((item, idx) => {
               const isMatched = matched.has(item.origIdx);
               const isSelected = selectedTerm === idx;
@@ -135,15 +135,15 @@ export default function MatchingGameBlock({ block, onComplete }) {
                   transition={{ duration: 0.4 }}
                   onClick={() => handleTermClick(idx)}
                   disabled={isMatched}
-                  className={`w-full px-3 py-2.5 rounded-xl text-sm font-bold text-left transition-all border-2 ${
-                    isMatched ? 'bg-emerald-50 border-emerald-200 text-emerald-700 opacity-60' :
-                    isSelected ? 'bg-cyan-50 border-cyan-400 text-cyan-800 shadow-md' :
-                    isWrong ? 'bg-red-50 border-red-300 text-red-700' :
-                    'bg-gray-50 border-gray-200 text-gray-800 hover:border-cyan-300 hover:bg-cyan-50/50'
-                  }`}
+                  className={`w-full px-3 py-2.5 rounded-xl text-sm font-bold text-left transition border-2 ${
+ isMatched ? 'bg-sky-50 border-sky-200 text-sky-700 opacity-60' :
+ isSelected ? 'bg-cyan-50 border-cyan-400 text-cyan-800 shadow-md' :
+ isWrong ? 'bg-red-50 border-red-300 text-red-700' :
+ 'bg-gray-50 border-gray-200 text-gray-800 hover:border-cyan-300 hover:bg-cyan-50/50'
+ }`}
                 >
                   <div className="flex items-center gap-2">
-                    {isMatched && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 flex-shrink-0" />}
+                    {isMatched && <CheckCircle2 className="h-3.5 w-3.5 text-sky-500 flex-shrink-0" />}
                     <span className="truncate [&_p]:inline"><ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{item.term}</ReactMarkdown></span>
                   </div>
                 </motion.button>
@@ -153,7 +153,7 @@ export default function MatchingGameBlock({ block, onComplete }) {
 
           {/* Definitions column */}
           <div className="space-y-2">
-            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Definitions</p>
+            <p className="text-[11px] font-semibold text-gray-400 mb-2">Definitions</p>
             {shuffledDefs.map((item, idx) => {
               const isMatched = matched.has(item.origIdx);
               const isSelected = selectedDef === idx;
@@ -166,15 +166,15 @@ export default function MatchingGameBlock({ block, onComplete }) {
                   transition={{ duration: 0.4 }}
                   onClick={() => handleDefClick(idx)}
                   disabled={isMatched}
-                  className={`w-full px-3 py-2.5 rounded-xl text-sm font-bold text-left transition-all border-2 ${
-                    isMatched ? 'bg-emerald-50 border-emerald-200 text-emerald-700 opacity-60' :
-                    isSelected ? 'bg-blue-50 border-blue-400 text-blue-800 shadow-md' :
-                    isWrong ? 'bg-red-50 border-red-300 text-red-700' :
-                    'bg-gray-50 border-gray-200 text-gray-800 hover:border-blue-300 hover:bg-blue-50/50'
-                  }`}
+                  className={`w-full px-3 py-2.5 rounded-xl text-sm font-bold text-left transition border-2 ${
+ isMatched ? 'bg-sky-50 border-sky-200 text-sky-700 opacity-60' :
+ isSelected ? 'bg-blue-50 border-blue-400 text-blue-800 shadow-md' :
+ isWrong ? 'bg-red-50 border-red-300 text-red-700' :
+ 'bg-gray-50 border-gray-200 text-gray-800 hover:border-blue-300 hover:bg-blue-50/50'
+ }`}
                 >
                   <div className="flex items-center gap-2">
-                    {isMatched && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 flex-shrink-0" />}
+                    {isMatched && <CheckCircle2 className="h-3.5 w-3.5 text-sky-500 flex-shrink-0" />}
                     <span className="line-clamp-2 text-xs [&_p]:inline"><ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{item.definition}</ReactMarkdown></span>
                   </div>
                 </motion.button>

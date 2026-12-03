@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { CheckCircle, XCircle, Loader2, ArrowRight } from 'lucide-react';
+import { CheckCircle, XCircle, ArrowRight } from 'lucide-react';
+import { Spinner } from '../components/ui/kit';
 import useAuthStore from '../store/authStore';
 import api from '../services/api';
 import PricingModal from '../components/paywall/PricingModal';
@@ -58,30 +59,32 @@ export default function PaymentVerify() {
     ? tier.charAt(0).toUpperCase() + tier.slice(1)
     : null;
 
+  const btn = 'btn btn-primary btn-lg';
+  const soft = 'btn btn-soft btn-lg';
+  const title = 'font-wide text-[26px]';
+
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-      <div className="bg-white rounded-3xl shadow-xl border border-gray-100 max-w-md w-full p-8 text-center">
+    <div className="grid min-h-[100dvh] place-items-center bg-canvas p-3">
+      <div key={state} className="rise w-full max-w-md rounded-sheet bg-white p-9 text-center">
 
         {state === 'loading' && (
           <>
-            <Loader2 className="h-12 w-12 text-primary animate-spin mx-auto mb-6" />
-            <h1 className="text-2xl font-black text-gray-900 mb-2">Confirming payment…</h1>
-            <p className="text-gray-500 text-sm">Checking with Paystack, this takes a moment.</p>
+            <Spinner className="mx-auto mb-6 h-7 w-7" />
+            <h1 className={title}>Confirming payment</h1>
+            <p className="mt-2 text-sm text-gray-500">Checking with the payment provider. This takes a moment.</p>
           </>
         )}
 
         {state === 'success' && (
           <>
-            <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-6" />
-            <h1 className="text-2xl font-black text-gray-900 mb-2">Payment confirmed!</h1>
-            <p className="text-gray-600 mb-6">
-              Your account has been upgraded to{' '}
-              <span className="font-bold text-primary">{tierLabel}</span>. Start learning!
+            <span className="pop mx-auto mb-5 grid h-12 w-12 place-items-center rounded-full bg-sky-50 text-sky-700">
+              <CheckCircle className="h-6 w-6" />
+            </span>
+            <h1 className={title}>Payment confirmed</h1>
+            <p className="mb-6 mt-2 text-sm text-gray-500">
+              Your account is now on <span className="font-semibold text-ink">{tierLabel}</span>. Start learning.
             </p>
-            <button
-              onClick={() => navigate('/documents')}
-              className="inline-flex items-center gap-2 bg-primary text-white font-bold px-6 py-3 rounded-2xl hover:bg-primary/90 transition-colors"
-            >
+            <button onClick={() => navigate('/documents')} className={btn}>
               Go to my Library <ArrowRight className="h-4 w-4" />
             </button>
           </>
@@ -89,72 +92,46 @@ export default function PaymentVerify() {
 
         {state === 'pending' && (
           <>
-            <Loader2 className="h-12 w-12 text-yellow-500 mx-auto mb-6" />
-            <h1 className="text-2xl font-black text-gray-900 mb-2">Payment processing</h1>
-            <p className="text-gray-600 mb-6">
+            <Spinner className="mx-auto mb-6 h-7 w-7" />
+            <h1 className={title}>Payment processing</h1>
+            <p className="mb-6 mt-2 text-sm text-gray-500">
               Your payment is still being confirmed. This usually completes within a minute.
             </p>
-            <div className="flex gap-3 justify-center">
-              <button
-                onClick={verify}
-                className="inline-flex items-center gap-2 bg-primary text-white font-bold px-5 py-2.5 rounded-2xl hover:bg-primary/90 transition-colors text-sm"
-              >
-                <Loader2 className="h-4 w-4" /> Check again
-              </button>
-              <button
-                onClick={() => navigate('/documents')}
-                className="inline-flex items-center gap-2 bg-gray-100 text-gray-700 font-bold px-5 py-2.5 rounded-2xl hover:bg-gray-200 transition-colors text-sm"
-              >
-                Go to Library
-              </button>
+            <div className="flex flex-wrap justify-center gap-2">
+              <button onClick={verify} className={btn}>Check again</button>
+              <button onClick={() => navigate('/documents')} className={soft}>Go to Library</button>
             </div>
           </>
         )}
 
         {state === 'failed' && (
           <>
-            <XCircle className="h-12 w-12 text-red-500 mx-auto mb-6" />
-            <h1 className="text-2xl font-black text-gray-900 mb-2">Payment not completed</h1>
-            <p className="text-gray-600 mb-6">
-              It looks like the payment didn't go through. No charge was made.
+            <span className="pop mx-auto mb-5 grid h-12 w-12 place-items-center rounded-full bg-[#FEF3F2] text-[#B42318]">
+              <XCircle className="h-6 w-6" />
+            </span>
+            <h1 className={title}>Payment not completed</h1>
+            <p className="mb-6 mt-2 text-sm text-gray-500">
+              The payment didn't go through. No charge was made.
             </p>
-            <button
-              onClick={() => setShowPricing(true)}
-              className="inline-flex items-center gap-2 bg-primary text-white font-bold px-6 py-3 rounded-2xl hover:bg-primary/90 transition-colors"
-            >
-              View plans
-            </button>
+            <button onClick={() => setShowPricing(true)} className={btn}>View plans</button>
           </>
         )}
 
         {state === 'error' && (
           <>
-            <XCircle className="h-12 w-12 text-red-400 mx-auto mb-6" />
-            <h1 className="text-2xl font-black text-gray-900 mb-2">Something went wrong</h1>
-            <p className="text-gray-600 mb-4">
-              We couldn't verify your payment automatically.
-            </p>
+            <span className="pop mx-auto mb-5 grid h-12 w-12 place-items-center rounded-full bg-[#FEF3F2] text-[#B42318]">
+              <XCircle className="h-6 w-6" />
+            </span>
+            <h1 className={title}>Something went wrong</h1>
+            <p className="mt-2 text-sm text-gray-500">We couldn't verify your payment automatically.</p>
             {reference && (
-              <p className="text-gray-500 text-sm mb-6">
-                Reference:{' '}
-                <span className="font-mono bg-gray-100 px-2 py-0.5 rounded">{reference}</span>
+              <p className="mt-3 text-xs text-gray-500">
+                Reference <span className="rounded-md bg-gray-100 px-2 py-0.5 font-mono text-ink">{reference}</span>
               </p>
             )}
-            <div className="flex gap-3 justify-center flex-wrap">
-              {reference && (
-                <button
-                  onClick={verify}
-                  className="inline-flex items-center gap-2 bg-primary text-white font-bold px-5 py-2.5 rounded-2xl hover:bg-primary/90 transition-colors text-sm"
-                >
-                  <Loader2 className="h-4 w-4" /> Try again
-                </button>
-              )}
-              <button
-                onClick={() => setShowPricing(true)}
-                className="inline-flex items-center gap-2 bg-gray-100 text-gray-700 font-bold px-5 py-2.5 rounded-2xl hover:bg-gray-200 transition-colors text-sm"
-              >
-                View plans
-              </button>
+            <div className="mt-6 flex flex-wrap justify-center gap-2">
+              {reference && <button onClick={verify} className={btn}>Try again</button>}
+              <button onClick={() => setShowPricing(true)} className={soft}>View plans</button>
             </div>
           </>
         )}

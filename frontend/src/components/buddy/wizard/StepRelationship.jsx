@@ -38,15 +38,15 @@ export default function StepRelationship({ draft, patch }) {
               onClick={() => patch({ relationship_mode: rel.value })}
               aria-pressed={selected}
               className={[
-                'text-left p-4 rounded-xl transition-colors cursor-pointer border',
-                selected
-                  ? 'bg-amber-50 border-amber-300'
-                  : 'bg-white border-gray-200 hover:border-gray-300 hover:bg-gray-50',
-              ].join(' ')}
+ 'text-left p-4 rounded-xl transition-colors cursor-pointer border',
+ selected
+ ? 'bg-sky-50 border-sky-500'
+ : 'bg-white border-gray-200 hover:border-gray-300 hover:bg-gray-50',
+ ].join(' ')}
             >
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-[15px] font-semibold text-gray-900">{rel.label}</span>
-                {selected && <span className="text-[11px] text-amber-700 font-semibold">Selected</span>}
+                {selected && <span className="text-[11px] text-sky-900 font-semibold">Selected</span>}
               </div>
               <p className="mt-1 text-[13px] text-gray-600 leading-snug">{rel.blurb}</p>
             </button>

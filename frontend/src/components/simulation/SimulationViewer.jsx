@@ -70,7 +70,7 @@ export default function SimulationViewer({ engineModule, initialParams, compact 
         <div className="bg-white rounded-[1.2rem] border-2 border-gray-100 p-3.5 shadow-sm">
           <div className="flex items-center gap-2 mb-3">
             <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-            <h4 className="text-[9px] font-black uppercase tracking-[0.2em] text-gray-900">Control Matrix</h4>
+            <h4 className="text-[11px] font-semibold text-gray-900">Control Matrix</h4>
           </div>
           <SimulationControls
             params={params}
@@ -94,8 +94,8 @@ export default function SimulationViewer({ engineModule, initialParams, compact 
         <div className="bg-white rounded-[1.5rem] border-2 border-gray-100 p-1 shadow-sm relative overflow-hidden h-[340px] lg:h-[380px]">
           <div className="absolute top-4 left-4 flex gap-1.5 z-10 opacity-30">
             <div className="w-1.5 h-1.5 rounded-full bg-red-400" />
-            <div className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-            <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+            <div className="w-1.5 h-1.5 rounded-full bg-gray-400" />
+            <div className="w-1.5 h-1.5 rounded-full bg-sky-400" />
           </div>
           <SimulationCanvas draw={draw} className="bg-[#fcfcfc]" />
         </div>
@@ -104,7 +104,7 @@ export default function SimulationViewer({ engineModule, initialParams, compact 
         <div className="bg-white rounded-[1.5rem] border-2 border-gray-100 p-3 shadow-sm h-[180px] lg:h-[200px] flex flex-col">
           <div className="flex items-center gap-2 mb-2">
             <Activity className="h-3.5 w-3.5 text-primary" />
-            <h4 className="text-[9px] font-black uppercase tracking-[0.2em] text-gray-900">Live Telemetry</h4>
+            <h4 className="text-[11px] font-semibold text-gray-900">Live Telemetry</h4>
           </div>
           <div className="flex-1 min-h-0">
             <SimulationGraphPanel graphData={graphData} seriesConfig={seriesConfig} />
@@ -117,7 +117,7 @@ export default function SimulationViewer({ engineModule, initialParams, compact 
         <div className="bg-white rounded-[1.2rem] border-2 border-gray-100 p-3.5 shadow-sm">
           <div className="flex items-center gap-2 mb-2">
             <Zap className="h-3 w-3 text-blue-500" />
-            <h4 className="text-[8px] font-black uppercase tracking-[0.2em] text-gray-900">Formulas</h4>
+            <h4 className="text-[11px] font-semibold text-gray-900">Formulas</h4>
           </div>
           <SimulationFormulaPanel formulas={formulas} />
         </div>

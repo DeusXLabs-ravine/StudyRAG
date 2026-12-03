@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useParams } from 'react-router-dom';
-import Navbar from './components/layout/Navbar';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useParams, useLocation } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
+import Rail from './components/layout/Rail';
+import useSettingsStore from './store/settingsStore';
 import AuthGuard from './components/auth/AuthGuard';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import Home from './pages/Home';
@@ -28,13 +30,18 @@ import BreakReminder from './components/accessibility/BreakReminder';
 import LocationObserver from './components/buddy/LocationObserver';
 import useAuthStore from './store/authStore';
 
+// Signed-in shell: ink rail on the canvas, page inside a white sheet.
+// The rail stays mounted so its active pill can slide between destinations.
 function ProtectedLayout() {
+  const { pathname } = useLocation();
   return (
     <AuthGuard>
-      <div className="min-h-screen bg-gray-50">
-        <Navbar />
+      <div className="flex min-h-[100dvh] gap-3 bg-canvas p-2 pb-[88px] md:p-3">
+        <Rail />
         <LocationObserver />
-        <Outlet />
+        <main key={pathname.split('/')[1]} className="fade relative flex min-w-0 flex-1 flex-col rounded-sheet bg-white">
+          <Outlet />
+        </main>
       </div>
     </AuthGuard>
   );
@@ -43,9 +50,11 @@ function ProtectedLayout() {
 export default function App() {
   const initialize = useAuthStore(state => state.initialize);
   useEffect(() => { initialize(); }, [initialize]);
+  const reducedMotion = useSettingsStore(state => state.settings.a11y_reduced_motion === 'true');
 
   return (
     <ErrorBoundary>
+    <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>
     <Router>
       <Routes>
         {/* Public routes */}
@@ -96,10 +105,9 @@ export default function App() {
 
       <Toaster
         position="bottom-right"
-        richColors
         closeButton
         toastOptions={{
-          className: 'rounded-2xl border border-gray-100 shadow-2xl p-4',
+          className: 'rounded-2xl border border-line shadow-[0_12px_32px_rgba(11,18,32,0.12)] p-4',
           style: { fontFamily: 'Outfit, sans-serif' },
         }}
       />
@@ -107,6 +115,7 @@ export default function App() {
       <ReadingRuler />
       <BreakReminder />
     </Router>
+    </MotionConfig>
     </ErrorBoundary>
   );
 }

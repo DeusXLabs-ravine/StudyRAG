@@ -18,25 +18,22 @@ export default class ErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-50 p-6">
-          <div className="bg-white rounded-3xl shadow-xl border border-gray-100 max-w-md w-full p-8 text-center">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-100 mb-5">
-              <AlertTriangle className="h-8 w-8 text-red-500" />
-            </div>
-            <h1 className="text-2xl font-black text-gray-900 mb-2">Something went wrong</h1>
-            <p className="text-gray-500 text-sm mb-6">
-              An unexpected error occurred. Refreshing the page usually fixes this.
+        <div className="grid min-h-[100dvh] place-items-center bg-canvas p-3">
+          <div className="rise w-full max-w-md rounded-sheet bg-white p-9 text-center">
+            <span className="mx-auto mb-5 grid h-12 w-12 place-items-center rounded-full bg-[#FEF3F2] text-[#B42318]">
+              <AlertTriangle className="h-6 w-6" />
+            </span>
+            <h1 className="font-wide text-[26px]">Something went wrong</h1>
+            <p className="mb-6 mt-2 text-sm text-gray-500">
+              An unexpected error occurred. Reloading the page usually fixes this.
             </p>
             {this.state.error?.message && (
-              <p className="font-mono text-xs text-gray-400 bg-gray-50 rounded-xl p-3 mb-6 text-left break-all">
+              <p className="mb-6 break-all rounded-xl bg-tile p-3 text-left font-mono text-xs text-gray-500">
                 {this.state.error.message}
               </p>
             )}
-            <button
-              onClick={() => window.location.reload()}
-              className="w-full bg-primary text-white font-bold py-3 rounded-2xl hover:bg-primary/90 transition-colors"
-            >
-              Reload Page
+            <button onClick={() => window.location.reload()} className="btn btn-primary btn-lg w-full">
+              Reload page
             </button>
           </div>
         </div>

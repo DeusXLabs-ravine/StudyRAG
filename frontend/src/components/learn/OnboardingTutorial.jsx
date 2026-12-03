@@ -60,7 +60,7 @@ const TutorialStep = ({
                         : highlightRect.bottom + 20,
                     left: Math.max(20, Math.min(window.innerWidth - 320, highlightRect.left))
                 }}
-                className="absolute w-[280px] sm:w-[320px] bg-white rounded-3xl shadow-2xl p-6 pointer-events-auto border border-gray-100"
+                className="absolute w-[280px] sm:w-[320px] bg-white rounded-[18px] shadow-[0_16px_40px_rgba(11,18,32,0.14)] p-6 pointer-events-auto border border-gray-100"
             >
                 <div className="flex items-start justify-between mb-4">
                     <div className="flex items-center gap-3">
@@ -68,8 +68,8 @@ const TutorialStep = ({
                             <Icon className="h-5 w-5" />
                         </div>
                         <div>
-                            <p className="text-[10px] font-black text-primary/50 uppercase tracking-[0.2em]">Step {stepNumber} / {totalSteps}</p>
-                            <h4 className="text-sm font-black text-gray-900">{title}</h4>
+                            <p className="text-[11px] font-semibold text-primary/50 ">Step {stepNumber} / {totalSteps}</p>
+                            <h4 className="text-sm font-semibold text-gray-900">{title}</h4>
                         </div>
                     </div>
                     <button
@@ -87,13 +87,13 @@ const TutorialStep = ({
                 <div className="flex items-center justify-between">
                     <button
                         onClick={onDismiss}
-                        className="text-[10px] font-black text-gray-400 uppercase tracking-widest hover:text-gray-600 transition-colors"
+                        className="text-[11px] font-semibold text-gray-400 hover:text-gray-600 transition-colors"
                     >
                         Skip Guide
                     </button>
                     <button
                         onClick={onNext}
-                        className="flex items-center gap-2 bg-primary text-white px-5 py-2.5 rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-primary/90 transition-all shadow-lg shadow-primary/20 active:scale-95"
+                        className="flex items-center gap-2 bg-primary text-white px-5 py-2.5 rounded-xl font-semibold text-[11px] hover:bg-primary/90 transition shadow-lg active:scale-[0.97]"
                     >
                         {isLast ? "Master It" : "Next Step"}
                         <ChevronRight className="h-3.5 w-3.5" />

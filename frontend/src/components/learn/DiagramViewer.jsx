@@ -64,9 +64,9 @@ export default function DiagramViewer({ diagram, teachingLevel = 'intermediate' 
   const typeBadgeColor = {
     flowchart: 'bg-blue-100 text-blue-700',
     hierarchy: 'bg-purple-100 text-purple-700',
-    sequence: 'bg-green-100 text-green-700',
-    mindmap: 'bg-yellow-100 text-yellow-700',
-    cycle: 'bg-orange-100 text-orange-700',
+    sequence: 'bg-sky-100 text-sky-700',
+    mindmap: 'bg-gray-100 text-gray-700',
+    cycle: 'bg-gray-100 text-gray-700',
     comparison: 'bg-pink-100 text-pink-700',
     graph: 'bg-indigo-100 text-indigo-700',
     chart: 'bg-teal-100 text-teal-700',
@@ -78,10 +78,10 @@ export default function DiagramViewer({ diagram, teachingLevel = 'intermediate' 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
-            <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${typeBadgeColor}`}>
+            <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${typeBadgeColor}`}>
               {diagram.diagramType}
             </span>
-            <span className="text-[10px] text-gray-400 font-medium">Page {diagram.pageNumber}</span>
+            <span className="text-[11px] text-gray-400 font-medium">Page {diagram.pageNumber}</span>
           </div>
           <h4 className="text-base font-bold text-gray-900 truncate">{diagram.title || 'Untitled Diagram'}</h4>
         </div>
@@ -89,7 +89,7 @@ export default function DiagramViewer({ diagram, teachingLevel = 'intermediate' 
         <button
           onClick={handleShowOriginal}
           disabled={loadingImage}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-600 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg transition-all"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-600 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg transition"
         >
           {loadingImage ? <MorphingSquare size="xs" /> : showOriginal ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
           {showOriginal ? 'Hide Original' : 'Show Original'}
@@ -102,10 +102,10 @@ export default function DiagramViewer({ diagram, teachingLevel = 'intermediate' 
           <button
             key={key}
             onClick={() => handleLevelChange(key)}
-            className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${selectedLevel === key
-                ? 'bg-white text-primary shadow-sm'
-                : 'text-gray-500 hover:text-gray-700'
-              }`}
+            className={`flex-1 py-2 text-xs font-bold rounded-lg transition ${selectedLevel === key
+ ? 'bg-white text-primary shadow-sm'
+ : 'text-gray-500 hover:text-gray-700'
+ }`}
           >
             {label}
           </button>
@@ -123,7 +123,7 @@ export default function DiagramViewer({ diagram, teachingLevel = 'intermediate' 
       {regenerating ? (
         <div className="flex flex-col items-center justify-center py-8 gap-2">
           <MorphingSquare size="sm" />
-          <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">Generating {selectedLevel} view...</span>
+          <span className="text-xs font-bold text-gray-400 ">Generating {selectedLevel} view...</span>
         </div>
       ) : currentMermaid ? (
         <MermaidDiagram code={currentMermaid} id={`${diagram.id}-${selectedLevel}`} />
@@ -143,7 +143,7 @@ export default function DiagramViewer({ diagram, teachingLevel = 'intermediate' 
       {diagram.labels && diagram.labels.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {diagram.labels.map((label, i) => (
-            <span key={i} className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-50 text-gray-600 text-[10px] font-semibold rounded-full border border-gray-100">
+            <span key={i} className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-50 text-gray-600 text-[11px] font-semibold rounded-full border border-gray-100">
               <Tag className="h-2.5 w-2.5" />
               {label}
             </span>

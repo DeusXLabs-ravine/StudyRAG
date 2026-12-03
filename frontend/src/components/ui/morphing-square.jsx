@@ -43,7 +43,7 @@ export function MorphingSquare({
                 }}
                 {...props}
             />
-            {message && <div className="text-xs font-bold text-gray-400 uppercase tracking-widest animate-pulse">{message}</div>}
+            {message && <div className="text-xs font-bold text-gray-400 animate-pulse">{message}</div>}
         </div>
     )
 }

@@ -5,13 +5,6 @@ import ReactMarkdown from 'react-markdown';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 
-const BUTTON_COLORS = [
-  'from-red-500 to-rose-600',
-  'from-blue-500 to-indigo-600',
-  'from-emerald-500 to-green-600',
-  'from-amber-500 to-yellow-600',
-];
-
 export default function InlineQuizBlock({ block, onComplete }) {
   const [currentQ, setCurrentQ] = useState(0);
   const [selected, setSelected] = useState(null);
@@ -68,16 +61,16 @@ export default function InlineQuizBlock({ block, onComplete }) {
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-2xl p-6 border border-indigo-100"
+        className="bg-indigo-50 rounded-2xl p-6 border border-indigo-100"
       >
         <div className="text-center">
-          <Trophy className={`h-12 w-12 mx-auto mb-3 ${isPerfect ? 'text-yellow-500' : 'text-indigo-500'}`} />
-          <h3 className="text-lg font-black text-gray-900 mb-1">
+          <Trophy className={`h-12 w-12 mx-auto mb-3 ${isPerfect ? 'text-gray-500' : 'text-indigo-500'}`} />
+          <h3 className="text-lg font-semibold text-gray-900 mb-1">
             {isPerfect ? 'Perfect Score!' : 'Quiz Complete!'}
           </h3>
-          <p className="text-3xl font-black text-indigo-600 mb-2">{finalScore}/{questions.length}</p>
+          <p className="text-3xl font-semibold text-indigo-600 mb-2">{finalScore}/{questions.length}</p>
           {maxCombo > 1 && (
-            <div className="inline-flex items-center gap-1 px-3 py-1 bg-orange-100 text-orange-700 rounded-full text-xs font-bold">
+            <div className="inline-flex items-center gap-1 px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-bold">
               <Zap className="h-3 w-3" /> Best Combo: {maxCombo}x
             </div>
           )}
@@ -96,7 +89,7 @@ export default function InlineQuizBlock({ block, onComplete }) {
       {/* Progress bar */}
       <div className="h-1.5 bg-gray-100">
         <motion.div
-          className="h-full bg-gradient-to-r from-blue-500 to-indigo-500 rounded-r-full"
+          className="h-full bg-blue-500 rounded-r-full"
           initial={{ width: 0 }}
           animate={{ width: `${((currentQ) / questions.length) * 100}%` }}
         />
@@ -105,14 +98,14 @@ export default function InlineQuizBlock({ block, onComplete }) {
       <div className="p-5">
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
-          <span className="text-xs font-black text-gray-400 uppercase tracking-widest">
+          <span className="text-xs font-semibold text-gray-400 ">
             Question {currentQ + 1}/{questions.length}
           </span>
           {combo > 1 && (
             <motion.div
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
-              className="flex items-center gap-1 px-2 py-0.5 bg-orange-100 text-orange-600 rounded-full text-[10px] font-black"
+              className="flex items-center gap-1 px-2 py-0.5 bg-gray-100 text-gray-600 rounded-full text-[11px] font-semibold"
             >
               <Zap className="h-3 w-3 fill-current" /> {combo}x COMBO
             </motion.div>
@@ -133,11 +126,11 @@ export default function InlineQuizBlock({ block, onComplete }) {
             const isCorrect = idx === question.correct;
             const showResult = selected !== null;
 
-            let btnClass = `bg-gradient-to-r ${BUTTON_COLORS[idx % BUTTON_COLORS.length]} text-white`;
+            let btnClass = 'bg-tile text-ink hover:bg-[#EBEFF4]';
             if (showResult) {
-              if (isCorrect) btnClass = 'bg-emerald-500 text-white ring-2 ring-emerald-300';
-              else if (isSelected && !isCorrect) btnClass = 'bg-red-500 text-white ring-2 ring-red-300';
-              else btnClass = 'bg-gray-200 text-gray-500';
+              if (isCorrect) btnClass = 'bg-sky-600 text-white';
+              else if (isSelected && !isCorrect) btnClass = 'bg-[#B42318] text-white';
+              else btnClass = 'bg-tile text-gray-400';
             }
 
             return (
@@ -147,10 +140,10 @@ export default function InlineQuizBlock({ block, onComplete }) {
                 whileTap={!showResult ? { scale: 0.98 } : {}}
                 onClick={() => handleSelect(idx)}
                 disabled={selected !== null}
-                className={`relative px-4 py-3 rounded-xl font-bold text-sm text-left transition-all shadow-sm ${btnClass}`}
+                className={`relative px-4 py-3 rounded-xl font-bold text-sm text-left transition shadow-sm ${btnClass}`}
               >
                 <div className="flex items-center gap-2">
-                  <span className="flex-shrink-0 w-6 h-6 rounded-lg bg-white/20 flex items-center justify-center text-xs font-black">
+                  <span className="flex-shrink-0 w-6 h-6 rounded-lg bg-white/20 flex items-center justify-center text-xs font-semibold">
                     {String.fromCharCode(65 + idx)}
                   </span>
                   <span className="flex-1 [&_p]:inline"><ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{opt}</ReactMarkdown></span>
@@ -171,7 +164,7 @@ export default function InlineQuizBlock({ block, onComplete }) {
               exit={{ opacity: 0, height: 0 }}
               className="mt-4 p-4 bg-blue-50 rounded-xl border border-blue-100"
             >
-              <p className="text-xs font-black text-blue-600 uppercase tracking-widest mb-1">Explanation</p>
+              <p className="text-xs font-semibold text-blue-600 mb-1">Explanation</p>
               <div className="text-sm font-medium text-blue-900 prose prose-sm max-w-none [&_p]:mb-1">
                 <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{question.explanation}</ReactMarkdown>
               </div>
@@ -185,7 +178,7 @@ export default function InlineQuizBlock({ block, onComplete }) {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             onClick={handleNext}
-            className="mt-4 w-full flex items-center justify-center gap-2 px-5 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl font-bold text-sm shadow-lg hover:brightness-110 transition-all"
+            className="mt-4 w-full flex items-center justify-center gap-2 px-5 py-3 bg-blue-600 text-white rounded-xl font-bold text-sm shadow-lg hover:brightness-110 transition"
           >
             {currentQ + 1 >= questions.length ? 'See Results' : 'Next Question'}
             <ChevronRight className="h-4 w-4" />

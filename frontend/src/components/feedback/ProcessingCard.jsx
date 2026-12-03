@@ -1,13 +1,13 @@
 import { useEffect, useState, useRef } from 'react';
-import { CheckCircle, Upload, Cpu, BookOpen, Sparkles, Clock, AlertCircle } from 'lucide-react';
 import { getDocument } from '../../services/documentService';
+import { Progress, Spinner } from '../ui/kit';
 
 const phases = [
-  { key: 'uploading',    icon: Upload,    label: 'Uploading',          hint: 'Sending your document to the cloud.' },
-  { key: 'registering',  icon: Cpu,       label: 'Extracting text',    hint: 'Reading and parsing your document.' },
-  { key: 'indexing',     icon: BookOpen,  label: 'Building index',     hint: 'Organizing pages for quick access.' },
-  { key: 'generating_modules', icon: Sparkles, label: 'Building modules', hint: 'AI is generating study content.' },
-  { key: 'ready',        icon: CheckCircle, label: 'Ready to study',   hint: 'All features are unlocked!' },
+  { key: 'uploading', label: 'Uploading', hint: 'Sending your document to the cloud' },
+  { key: 'registering', label: 'Extracting text', hint: 'Reading and parsing your document' },
+  { key: 'indexing', label: 'Indexing', hint: 'Organising pages for quick access' },
+  { key: 'generating_modules', label: 'Building modules', hint: 'Writing your study modules' },
+  { key: 'ready', label: 'Ready', hint: 'Everything is unlocked' },
 ];
 
 function phaseIndex(status, step) {
@@ -20,14 +20,15 @@ function phaseIndex(status, step) {
   return 0;
 }
 
-export default function ProcessingCard({ documentId, status: initialStatus, metadata: initialMetadata, onReady }) {
+export default function ProcessingCard({ documentId, status: initialStatus, metadata: initialMetadata, onReady, title }) {
   const [status, setStatus] = useState(initialStatus || 'uploading');
   const [step, setStep] = useState(initialMetadata?.processingStep || null);
   const [isDelayed, setIsDelayed] = useState(false);
   const cardRef = useRef(null);
 
   useEffect(() => {
-    // Only scroll if it's a very fresh mount or optimistic upload
+    // Only pull the view to an upload the user just started.
+    if (!(documentId || '').startsWith('temp_')) return undefined;
     const timer = setTimeout(() => {
       if (cardRef.current) {
         cardRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -63,47 +64,26 @@ export default function ProcessingCard({ documentId, status: initialStatus, meta
     return () => clearInterval(interval);
   }, [documentId, status, onReady]);
 
-  const currentIdx = phaseIndex(status, step);
+  const currentIdx = Math.max(0, phaseIndex(status, step));
+  const phase = phases[currentIdx];
+  const failed = status === 'failed';
 
   return (
-    <div ref={cardRef} className="rounded-2xl border border-gray-100 bg-white p-5 space-y-4 h-full flex flex-col justify-between shadow-[0_4px_20px_rgba(15,23,42,0.07)]">
-      <div>
-        <div className="flex items-center justify-between mb-2">
-          <p className="text-sm font-semibold text-gray-700">Preparing your document&hellip;</p>
-          {isDelayed && status !== 'ready' && status !== 'failed' && (
-            <div className="flex items-center gap-1 text-[10px] font-medium text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">
-              <Clock className="h-3 w-3" /> Taking longer than usual
-            </div>
-          )}
-        </div>
-        <div className="space-y-3 mt-4">
-          {phases.map((phase, i) => {
-            const Icon = phase.icon;
-            const done = i < currentIdx;
-            const active = i === currentIdx;
-            return (
-              <div key={phase.key} className={`flex items-start gap-3 transition-opacity duration-300 ${active ? 'opacity-100' : done ? 'opacity-60' : 'opacity-30'}`}>
-                <div className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full transition-colors duration-300 ${done ? 'bg-emerald-100' : active ? 'bg-sky-100' : 'bg-gray-100'}`}>
-                  <Icon className={`h-3.5 w-3.5 ${done ? 'text-emerald-600' : active ? 'text-sky-600 animate-pulse' : 'text-gray-400'}`} />
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-gray-800">{phase.label}</p>
-                  {active && <p className="text-[11px] text-gray-500 mt-0.5 animate-pulse">{phase.hint}</p>}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+    <div ref={cardRef} className="rise flex h-full min-h-[168px] flex-col gap-2.5 rounded-2xl border border-dashed border-sky-200 bg-sky-50/50 p-3.5">
+      <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-sky-700">
+        <span className="flex items-center gap-1.5">
+          {!failed && status !== 'ready' && <Spinner />}
+          {failed ? <span className="text-danger">Needs attention</span> : phase.label}
+        </span>
+        {isDelayed && !failed && status !== 'ready' && <span className="font-medium text-gray-500">Taking longer than usual</span>}
       </div>
-      {status === 'failed' ? (
-        <div className="mt-4 flex items-center gap-2 p-3 bg-red-50 text-red-700 rounded-xl text-xs font-medium">
-          <AlertCircle className="h-4 w-4" /> Processing failed. Please try again.
-        </div>
-      ) : status !== 'ready' ? (
-        <p className="text-[11px] text-gray-400 mt-4 border-t border-gray-100 pt-3">
-          You can leave this page. We'll notify you when it's done.
-        </p>
-      ) : null}
+      <div className="text-sm font-semibold leading-snug">{title || 'Preparing your document'}</div>
+      <div className="mt-auto flex flex-col gap-1.5">
+        <Progress value={((currentIdx + 1) / phases.length) * 100} className="!bg-sky-100" />
+        <span className="text-xs text-gray-500">
+          {failed ? 'Processing failed. Please try again.' : `${phase.hint}. You can leave this page.`}
+        </span>
+      </div>
     </div>
   );
 }

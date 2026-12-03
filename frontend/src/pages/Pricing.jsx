@@ -1,8 +1,8 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import PublicNavbar from '../components/layout/PublicNavbar';
-import Footer from '../components/layout/Footer';
-import { Check, Star, CheckCircle, CreditCard, Landmark, Send, Loader2, X, GraduationCap } from 'lucide-react';
+import PublicShell from '../components/layout/PublicShell';
+import { Spinner } from '../components/ui/kit';
+import { Check, CheckCircle, CreditCard, Landmark, Send, X, GraduationCap } from 'lucide-react';
 import SEO from '../components/common/SEO';
 import useAuthStore from '../store/authStore';
 import api from '../services/api';
@@ -348,8 +348,12 @@ export default function Pricing() {
     }
   };
 
+  const tab = (on) => `h-[30px] rounded-full px-3.5 text-xs font-semibold transition-[background-color,color,scale] duration-150 active:scale-[0.97] ${on ? 'bg-white text-ink shadow-[0_1px_2px_rgba(11,18,32,0.08)]' : 'text-gray-500 hover:text-ink'}`;
+  const overlay = 'fade fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4';
+  const dialog = 'pop relative w-full overflow-hidden rounded-[20px] bg-white shadow-[0_16px_40px_rgba(11,18,32,0.14)]';
+
   return (
-    <div className="min-h-screen flex flex-col">
+    <PublicShell>
       <SEO
         title="StudyRAG Pricing Plans for Students and Exam Prep"
         description="Compare StudyRAG pricing plans for grounded AI study with notes, PDFs, quizzes, flashcards, and higher document limits as your workload grows."
@@ -363,134 +367,123 @@ export default function Pricing() {
         ]}
         schema={pricingSchema}
       />
-      <PublicNavbar />
-      <main className="flex-1 bg-gray-50/50">
-        <section className="py-24 px-6">
-          <div className="max-w-7xl mx-auto">
-            <div className="text-center mb-12">
-              <h1 className="text-4xl md:text-6xl font-black text-gray-900 mb-6 tracking-tight">
-                Focus on Learning, <br /> Not <span className="text-primary">Pricing</span>
-              </h1>
-              <p className="text-lg text-gray-600 font-medium max-w-3xl mx-auto mb-10">
-                Choose the StudyRAG plan that matches your document volume, chat frequency, and exam-prep intensity.
-              </p>
 
-              {/* Billing toggle */}
-              <div className="inline-flex items-center gap-1 bg-gray-100 p-1 rounded-2xl mb-3">
-                <button
-                  onClick={() => setBilling('monthly')}
-                  className={`px-5 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer ${billing === 'monthly' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
-                >
-                  Monthly
-                </button>
-                <button
-                  onClick={() => setBilling('annual')}
-                  className={`px-5 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${billing === 'annual' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
-                >
-                  Annual
-                  <span className="bg-emerald-100 text-emerald-700 text-[10px] font-black uppercase tracking-wide px-2 py-0.5 rounded-full">
-                    2 months free
-                  </span>
-                </button>
+      <section className="flex flex-wrap items-end justify-between gap-5">
+        <div className="flex flex-col gap-2.5">
+          <h1 className="title-xl max-w-[620px] text-[clamp(32px,3.8vw,44px)] [text-wrap:balance]">
+            Start free. Upgrade when your workload grows.
+          </h1>
+          <p className="max-w-[460px] text-sm text-gray-500">
+            Plans scale with how many documents you study from and how much you chat.
+          </p>
+        </div>
+
+        <div className="flex flex-col items-start gap-2 sm:items-end">
+          <div className="flex flex-wrap gap-2">
+            <div className="flex gap-1 rounded-full bg-gray-100 p-[3px]" role="group" aria-label="Billing period">
+              <button type="button" onClick={() => setBilling('monthly')} aria-pressed={billing === 'monthly'} className={tab(billing === 'monthly')}>Monthly</button>
+              <button type="button" onClick={() => setBilling('annual')} aria-pressed={billing === 'annual'} className={tab(billing === 'annual')}>Annual · 2 months free</button>
+            </div>
+            <div className="flex gap-1 rounded-full bg-gray-100 p-[3px]" role="group" aria-label="Currency">
+              <button type="button" onClick={() => setIsNG(false)} aria-pressed={!isNG} className={tab(!isNG)}>USD</button>
+              <button type="button" onClick={() => setIsNG(true)} aria-pressed={isNG} className={tab(isNG)}>NGN</button>
+            </div>
+          </div>
+          {isStudent ? (
+            billing === 'annual' && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700">
+                <GraduationCap className="h-3.5 w-3.5" />
+                Student discount applied, 25% off annual
+              </span>
+            )
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowStudentModal(true)}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 transition-colors hover:text-sky-800"
+            >
+              <GraduationCap className="h-3.5 w-3.5" />
+              Student? Verify your .edu email for 25% off annual
+            </button>
+          )}
+        </div>
+      </section>
+
+      <section className="stagger grid items-stretch gap-2 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
+        {tiers.map((tier) => {
+          const pop = tier.popular;
+          return (
+            <div
+              key={tier.id}
+              className={`flex flex-col gap-3.5 rounded-[18px] border p-[18px] ${pop ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink'}`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[15px] font-semibold">{tier.name}</span>
+                {pop && <span className="text-[11px] font-bold text-sky-300">Most popular</span>}
               </div>
-
-              {/* Student discount banner */}
-              {!isStudent && (
-                <div className="flex items-center justify-center gap-2 mt-2">
-                  <button
-                    onClick={() => setShowStudentModal(true)}
-                    className="flex items-center gap-2 text-sm font-semibold text-indigo-600 hover:text-indigo-700 underline underline-offset-2 cursor-pointer"
-                  >
-                    <GraduationCap className="h-4 w-4" />
-                    Student? Get an extra 25% off annual plans
-                  </button>
-                </div>
-              )}
-              {isStudent && billing === 'annual' && (
-                <div className="inline-flex items-center gap-2 bg-indigo-50 border border-indigo-200 text-indigo-700 text-sm font-bold px-4 py-2 rounded-full mt-2">
-                  <GraduationCap className="h-4 w-4" />
-                  Student discount applied (25% off annual)
-                </div>
-              )}
-            </div>
-
-            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto items-stretch">
-              {tiers.map((tier) => (
-                <div key={tier.id} className={`relative sleek-card p-8 flex flex-col h-full bg-white transition-all hover:shadow-2xl cursor-pointer ${tier.popular ? 'border-2 border-primary ring-4 ring-primary/5' : 'border-gray-100'}`}>
-                  {tier.popular && (
-                    <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-primary text-white text-[10px] font-black uppercase tracking-widest px-4 py-1.5 rounded-full shadow-lg flex items-center gap-1.5">
-                      <Star className="h-3 w-3 fill-white" />
-                      Most Popular
-                    </div>
-                  )}
-                  <div className="mb-8">
-                    <h3 className="text-xl font-black text-gray-900 mb-2">{tier.name}</h3>
-                    <div className="flex flex-col mb-4">
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-4xl font-black text-gray-900">{tier.price}</span>
-                        {tier.id !== 'free' && (
-                          <span className="text-gray-400 font-bold uppercase text-[10px] tracking-widest">
-                            {billing === 'annual' ? '/mo' : '/mo'}
-                          </span>
-                        )}
-                      </div>
-                      {tier.priceSecondary && <span className="text-gray-400 font-medium text-sm">{tier.priceSecondary}</span>}
-                    </div>
-                    <p className="text-sm text-gray-500 font-medium">{tier.desc}</p>
-                  </div>
-                  <div className="space-y-4 mb-10 flex-1">
-                    {tier.features.map((feat) => (
-                      <div key={feat} className="flex gap-3 text-sm font-medium text-gray-600">
-                        <Check className="h-5 w-5 text-emerald-500 flex-shrink-0" />
-                        {feat}
-                      </div>
-                    ))}
-                  </div>
-                  <button
-                    onClick={() => (tier.id === 'free' ? navigate('/documents') : setSelectedTier(tier))}
-                    className={`w-full py-4 rounded-2xl font-black text-sm uppercase tracking-widest transition-all active:scale-95 cursor-pointer ${tier.popular ? 'bg-primary text-white shadow-xl shadow-primary/20 hover:bg-primary/90' : 'bg-gray-100 text-gray-900 hover:bg-gray-200'}`}
-                  >
-                    {tier.cta}
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="pb-24 px-6">
-          <div className="max-w-6xl mx-auto grid md:grid-cols-3 gap-6">
-            {pricingHighlights.map((item) => (
-              <article key={item.title} className="rounded-[2rem] border border-gray-200 bg-white p-8 shadow-sm">
-                <h2 className="text-2xl font-black text-gray-900 mb-4">{item.title}</h2>
-                <p className="text-gray-600 font-medium leading-relaxed">{item.text}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-      </main>
-
-      {/* ── Payment method modal ── */}
-      {selectedTier && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm" onClick={() => !isLoading && setSelectedTier(null)}>
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]" onClick={e => e.stopPropagation()}>
-            <div className="relative p-6 px-8 border-b border-gray-100 flex items-center justify-between bg-white z-10">
               <div>
-                <h3 className="text-xl font-black text-gray-900">Select Payment Method</h3>
-                <p className="text-sm font-medium text-gray-500 mt-1">
-                  Upgrading to {selectedTier.name} ({selectedTier.price}/mo
-                  {billing === 'annual' ? `, billed annually` : ''})
+                <div className="font-wide text-[30px] leading-none">
+                  {tier.price}
+                  {tier.id !== 'free' && (
+                    <span className={`ml-1 font-sans text-[13px] font-medium ${pop ? 'text-[#A9B3C4]' : 'text-gray-500'}`} style={{ fontStretch: '100%', letterSpacing: 0 }}>/ month</span>
+                  )}
+                </div>
+                <div className={`mt-1.5 min-h-4 text-xs ${pop ? 'text-[#A9B3C4]' : 'text-gray-500'}`}>
+                  {tier.id === 'free' ? 'Free forever' : (tier.priceSecondary || 'Billed monthly')}
+                </div>
+              </div>
+              <p className={`min-h-[38px] text-[13px] leading-normal ${pop ? 'text-[#A9B3C4]' : 'text-gray-500'}`}>{tier.desc}</p>
+              <button
+                type="button"
+                onClick={() => (tier.id === 'free' ? navigate('/documents') : setSelectedTier(tier))}
+                className={`btn h-[38px] w-full active:scale-[0.98] ${pop ? 'bg-sky-500 text-ink hover:bg-sky-400 hover:text-ink' : 'bg-gray-100 text-ink hover:bg-gray-200'}`}
+              >
+                {tier.cta}
+              </button>
+              <div className={`flex flex-col gap-2 border-t pt-3 ${pop ? 'border-white/10' : 'border-gray-100'}`}>
+                {tier.features.map((feat) => (
+                  <div key={feat} className="flex items-start gap-2 text-[13px] leading-snug">
+                    <Check className={`mt-px h-4 w-4 flex-none ${pop ? 'text-sky-300' : 'text-sky-600'}`} />
+                    {feat}
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      <section className="grid gap-5 border-t border-gray-100 pt-6 [grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
+        {pricingHighlights.map((item) => (
+          <div key={item.title}>
+            <h2 className="text-sm font-semibold">{item.title}</h2>
+            <p className="mt-1 text-[13px] leading-normal text-gray-500">{item.text}</p>
+          </div>
+        ))}
+      </section>
+
+      {/* Payment method */}
+      {selectedTier && (
+        <div className={overlay} onClick={() => !isLoading && setSelectedTier(null)}>
+          <div className={`${dialog} flex max-h-[90vh] max-w-md flex-col`} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Select payment method">
+            <div className="flex items-start justify-between gap-3 border-b border-gray-100 px-6 py-5">
+              <div>
+                <h3 className="title-section">Choose how to pay</h3>
+                <p className="mt-1 text-[13px] text-gray-500">
+                  {selectedTier.name}, {selectedTier.price}/mo{billing === 'annual' ? ', billed annually' : ''}
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => !isLoading && setSelectedTier(null)}
-                className="h-10 w-10 flex items-center justify-center rounded-full bg-gray-50 text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors cursor-pointer"
+                aria-label="Close"
+                className="btn btn-soft btn-icon flex-none"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="p-6 px-8 overflow-y-auto bg-gray-50/50 flex-1">
+            <div className="flex-1 overflow-y-auto px-6 py-5">
               <NativePayButton
                 tier={selectedTier.id}
                 currency={isNG ? 'NGN' : 'USD'}
@@ -505,60 +498,60 @@ export default function Pricing() {
               />
 
               {errorMsg && (
-                <div className="mb-6 p-4 rounded-2xl bg-red-50 border border-red-100 text-red-600 text-sm font-medium">
+                <div role="alert" className="mb-4 rounded-xl bg-[#FEF3F2] px-3.5 py-2.5 text-[13px] text-[#B42318]">
                   {errorMsg}
                 </div>
               )}
 
-              <div className="space-y-3">
+              <div className="flex flex-col gap-2">
                 {paymentChannels.map((channel) => {
                   const Icon = channel.icon;
                   return (
                     <button
                       key={channel.id}
+                      type="button"
                       onClick={() => handleCheckout(channel.id, channel.gateway)}
                       disabled={isLoading}
-                      className="w-full relative group flex items-center gap-4 p-5 rounded-2xl bg-white border border-gray-100 hover:border-primary/50 hover:shadow-lg transition-all active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none text-left cursor-pointer"
+                      className="flex w-full items-center gap-3.5 rounded-2xl border border-line bg-white p-4 text-left transition-[border-color,scale] duration-150 hover:border-sky-300 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50"
                     >
-                      <div className="h-12 w-12 rounded-xl bg-gray-50 flex flex-shrink-0 items-center justify-center group-hover:bg-primary/10 transition-colors">
-                        <Icon className="h-6 w-6 text-gray-400 group-hover:text-primary transition-colors" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-base font-bold text-gray-900 mb-0.5">{channel.name}</div>
-                        <div className="text-sm font-medium text-gray-500">{channel.description}</div>
-                      </div>
+                      <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-gray-100 text-ink">
+                        <Icon className="h-[18px] w-[18px]" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold">{channel.name}</span>
+                        <span className="block text-xs text-gray-500">{channel.description}</span>
+                      </span>
                     </button>
                   );
                 })}
               </div>
 
-              <p className="text-center text-xs font-semibold text-gray-400 mt-6 flex items-center justify-center gap-1.5">
-                Secured by Flutterwave &amp; Paystack
-              </p>
+              <p className="mt-5 text-center text-xs text-gray-400">Secured by Flutterwave and Paystack</p>
             </div>
 
             {isLoading && (
-              <div className="absolute inset-0 bg-white/80 backdrop-blur-[2px] z-20 flex flex-col items-center justify-center rounded-3xl">
-                <Loader2 className="h-10 w-10 text-primary animate-spin mb-4" />
-                <p className="text-sm font-bold text-gray-900 animate-pulse">Initializing Checkout...</p>
+              <div className="fade absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-white/85">
+                <Spinner className="h-6 w-6" />
+                <p className="shimmer text-sm font-semibold">Starting checkout</p>
               </div>
             )}
           </div>
         </div>
       )}
 
-      {/* ── Success toast ── */}
+      {/* Success */}
       {paymentSuccess && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm" onClick={() => setPaymentSuccess(null)}>
-          <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-8 text-center" onClick={e => e.stopPropagation()}>
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-100 mb-5">
-              <CheckCircle className="h-8 w-8 text-emerald-600" />
-            </div>
-            <h2 className="text-2xl font-black text-gray-900 mb-2">You're on {paymentSuccess}!</h2>
-            <p className="text-sm text-gray-500 mb-6">Your upgrade is active. Start exploring your new features.</p>
+        <div className={overlay} onClick={() => setPaymentSuccess(null)}>
+          <div className={`${dialog} max-w-sm p-7 text-center`} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
+            <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-sky-50 text-sky-600">
+              <CheckCircle className="h-6 w-6" />
+            </span>
+            <h2 className="title-section mt-4">You&apos;re on {paymentSuccess}</h2>
+            <p className="mt-1.5 text-[13px] text-gray-500">Your upgrade is active. Everything in the plan is unlocked.</p>
             <button
+              type="button"
               onClick={() => { setPaymentSuccess(null); navigate('/library'); }}
-              className="w-full bg-primary text-white font-bold py-3 rounded-2xl hover:bg-primary/90 transition-colors cursor-pointer"
+              className="btn btn-ink btn-lg mt-6 w-full"
             >
               Go to Library
             </button>
@@ -566,31 +559,26 @@ export default function Pricing() {
         </div>
       )}
 
-      {/* ── Student discount modal ── */}
+      {/* Student discount */}
       {showStudentModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm" onClick={() => setShowStudentModal(false)}>
-          <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-8" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-indigo-100 flex items-center justify-center">
-                  <GraduationCap className="h-5 w-5 text-indigo-600" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-black text-gray-900">Student Discount</h3>
-                  <p className="text-xs text-gray-500 font-medium">25% off all annual plans</p>
-                </div>
+        <div className={overlay} onClick={() => setShowStudentModal(false)}>
+          <div className={`${dialog} max-w-sm p-6`} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Student discount">
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div>
+                <h3 className="title-section">Student discount</h3>
+                <p className="mt-0.5 text-xs text-gray-500">25% off all annual plans</p>
               </div>
-              <button onClick={() => setShowStudentModal(false)} className="h-8 w-8 flex items-center justify-center rounded-full bg-gray-50 text-gray-400 hover:bg-gray-100 cursor-pointer">
+              <button type="button" onClick={() => setShowStudentModal(false)} aria-label="Close" className="btn btn-soft btn-icon flex-none">
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <p className="text-sm text-gray-600 font-medium mb-4">
-              Enter your academic email address (.edu, .ac.uk, .edu.ng, etc.) to unlock the student discount on annual plans.
+            <p className="mb-4 text-[13px] leading-normal text-gray-600">
+              Enter your academic email (.edu, .ac.uk, .edu.ng and similar) to unlock the discount on annual plans.
             </p>
 
             {studentError && (
-              <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-100 text-red-600 text-sm font-medium">
+              <div role="alert" className="mb-3 rounded-xl bg-[#FEF3F2] px-3.5 py-2.5 text-[13px] text-[#B42318]">
                 {studentError}
               </div>
             )}
@@ -600,22 +588,21 @@ export default function Pricing() {
               value={studentEmail}
               onChange={e => { setStudentEmail(e.target.value); setStudentError(''); }}
               placeholder="yourname@university.edu"
-              className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-300 mb-4"
+              className="field mb-3"
             />
 
             <button
+              type="button"
               onClick={handleClaimStudent}
               disabled={studentLoading || !studentEmail.trim()}
-              className="w-full bg-indigo-600 text-white font-bold py-3 rounded-2xl hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:pointer-events-none cursor-pointer flex items-center justify-center gap-2"
+              className="btn btn-ink btn-lg w-full gap-2"
             >
-              {studentLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              {studentLoading ? 'Verifying...' : 'Apply Student Discount'}
+              {studentLoading && <Spinner className="h-4 w-4 !border-white/30 !border-t-white" />}
+              {studentLoading ? 'Verifying' : 'Apply discount'}
             </button>
           </div>
         </div>
       )}
-
-      <Footer />
-    </div>
+    </PublicShell>
   );
 }

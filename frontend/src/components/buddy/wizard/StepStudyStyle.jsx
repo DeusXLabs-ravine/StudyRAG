@@ -40,11 +40,11 @@ export default function StepStudyStyle({ draft, patch }) {
               onClick={() => applyPreset(p)}
               aria-pressed={selected}
               className={[
-                'text-left p-3.5 rounded-xl transition-colors cursor-pointer border',
-                selected
-                  ? 'bg-amber-50 border-amber-300'
-                  : 'bg-white border-gray-200 hover:border-gray-300 hover:bg-gray-50',
-              ].join(' ')}
+ 'text-left p-3.5 rounded-xl transition-colors cursor-pointer border',
+ selected
+ ? 'bg-sky-50 border-sky-500'
+ : 'bg-white border-gray-200 hover:border-gray-300 hover:bg-gray-50',
+ ].join(' ')}
             >
               <div className="text-[14px] font-semibold text-gray-900">{p.title}</div>
               <p className="mt-1 text-[12.5px] text-gray-600 leading-snug">{p.body}</p>
@@ -64,7 +64,7 @@ export default function StepStudyStyle({ draft, patch }) {
           value={draft.study_style}
           onChange={(e) => patch({ study_style: e.target.value })}
           placeholder="e.g. I retain best when I doodle. Don't overload me, one idea at a time."
-          className="w-full px-3.5 py-2.5 bg-white rounded-xl border border-gray-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-100 focus:outline-none text-[14px] text-gray-900 placeholder-gray-400 resize-none transition-colors"
+          className="w-full px-3.5 py-2.5 bg-white rounded-xl border border-gray-200 focus:border-sky-500  focus:outline-none text-[14px] text-gray-900 placeholder-gray-400 resize-none transition-colors"
         />
         <p className="mt-1 text-[11px] text-gray-400 text-right">{draft.study_style.length}/200</p>
       </div>

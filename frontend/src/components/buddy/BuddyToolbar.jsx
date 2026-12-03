@@ -1,8 +1,11 @@
-import { Mic, MicOff, Phone, Send, Sparkles } from 'lucide-react';
-import { motion } from 'framer-motion'; // eslint-disable-line no-unused-vars
-import useBuddyStore from '../../store/buddyStore';
 import { useState } from 'react';
+import { Mic, MicOff, PhoneOff, Send } from 'lucide-react';
+import useBuddyStore from '../../store/buddyStore';
 
+/**
+ * Call controls for the dark live screen: mute, type-instead field, End.
+ * The Sage handoff offer sits above it as a pill.
+ */
 export default function BuddyToolbar({
   muted,
   onToggleMute,
@@ -12,10 +15,11 @@ export default function BuddyToolbar({
 }) {
   const [draft, setDraft] = useState('');
   const status = useBuddyStore(s => s.live.status);
+  const name = useBuddyStore(s => s.profile?.name);
   const sageHandoff = useBuddyStore(s => s.live.sageHandoff);
   const isActive = status === 'listening' || status === 'speaking';
 
-  const submitDraft = (e) => {
+  const submit = (e) => {
     e.preventDefault();
     const text = draft.trim();
     if (!text) return;
@@ -24,20 +28,21 @@ export default function BuddyToolbar({
   };
 
   return (
-    <div className="flex flex-col gap-2 w-full max-w-xl mx-auto">
+    <div className="flex w-full flex-col items-center gap-3">
       {sageHandoff && onAcceptSageHandoff && (
-        <motion.button
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          onClick={onAcceptSageHandoff}
-          className="self-center inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-violet-50 text-violet-700 text-xs font-medium border border-violet-100 hover:bg-violet-100 cursor-pointer transition-colors"
-        >
-          <Sparkles className="w-3.5 h-3.5" />
-          Switch to Sage to go deeper{sageHandoff.reason ? `: ${sageHandoff.reason}` : ''}
-        </motion.button>
+        <div className="pop flex items-center gap-2.5 rounded-full bg-white/[0.06] py-2 pl-3.5 pr-2 text-xs text-[#CBD3DF] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
+          <span>{sageHandoff.reason || 'This one needs worked steps. Hand it to Sage?'}</span>
+          <button
+            type="button"
+            onClick={onAcceptSageHandoff}
+            className="btn btn-sm h-[26px] bg-white px-2.5 text-ink hover:bg-gray-100 hover:text-ink"
+          >
+            Open in Chat
+          </button>
+        </div>
       )}
 
-      <div className="flex items-center gap-2">
+      <div className="flex w-full max-w-[620px] items-center gap-2 rounded-full bg-white/[0.06] p-1.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
         <button
           type="button"
           onClick={onToggleMute}
@@ -45,51 +50,40 @@ export default function BuddyToolbar({
           aria-label={muted ? 'Unmute mic' : 'Mute mic'}
           aria-pressed={muted}
           className={[
-            'h-11 w-11 rounded-xl grid place-items-center transition-colors cursor-pointer border',
-            'disabled:opacity-40 disabled:cursor-not-allowed',
-            muted
-              ? 'bg-red-50 text-red-600 border-red-100 hover:bg-red-100'
-              : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50',
+            'grid h-10 w-10 flex-none place-items-center rounded-full transition-[background-color,color,scale] duration-150 active:scale-95 disabled:opacity-40',
+            muted ? 'bg-white text-ink' : 'bg-white/10 text-white hover:bg-white/15',
           ].join(' ')}
         >
-          {muted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+          {muted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
         </button>
 
-        <form
-          onSubmit={submitDraft}
-          className={[
-            'flex-1 flex items-center gap-2 px-3 h-11 rounded-xl bg-white/80 backdrop-blur border transition-all',
-            'focus-within:border-stone-400 focus-within:ring-2 focus-within:ring-stone-100',
-            status === 'listening'
-              ? 'border-stone-300/80 buddy-toolbar-listening'
-              : 'border-stone-200',
-          ].join(' ')}
-        >
+        <form onSubmit={submit} className="flex min-w-0 flex-1 items-center gap-2">
           <input
             type="text"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="Type instead of talking"
-            className="flex-1 bg-transparent text-[15px] text-stone-900 placeholder-stone-400 outline-none"
-            aria-label="Send Buddy a text message"
+            placeholder={`Type to ${name || 'your buddy'} instead`}
+            aria-label="Send a text message"
+            className="h-10 min-w-0 flex-1 bg-transparent px-1.5 text-[13px] text-white outline-none placeholder:text-[#7D889B]"
           />
-          <button
-            type="submit"
-            disabled={!draft.trim() || !isActive}
-            aria-label="Send message"
-            className="h-8 w-8 rounded-lg grid place-items-center text-white bg-stone-900 hover:bg-stone-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all active:scale-95"
-          >
-            <Send className="w-4 h-4" />
-          </button>
+          {draft.trim() && isActive && (
+            <button
+              type="submit"
+              aria-label="Send message"
+              className="pop grid h-8 w-8 flex-none place-items-center rounded-full bg-sky-500 text-white transition-[scale,background-color] duration-150 hover:bg-sky-400 active:scale-95"
+            >
+              <Send className="h-3.5 w-3.5" />
+            </button>
+          )}
         </form>
 
         <button
           type="button"
           onClick={onHangUp}
-          aria-label="End session"
-          className="h-11 w-11 rounded-xl grid place-items-center bg-red-600 text-white hover:bg-red-700 cursor-pointer transition-colors"
+          className="btn h-10 flex-none gap-1.5 bg-[#DC2626] px-[18px] text-white hover:bg-[#B91C1C] hover:text-white active:scale-[0.97]"
         >
-          <Phone className="w-5 h-5 rotate-[135deg]" />
+          <PhoneOff className="h-4 w-4" />
+          End
         </button>
       </div>
     </div>

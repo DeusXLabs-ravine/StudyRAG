@@ -78,18 +78,18 @@ export default function SpeedRoundBlock({ block, onComplete }) {
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="bg-gradient-to-br from-orange-50 to-red-50 rounded-2xl p-6 border border-orange-100"
+        className="bg-gray-50 rounded-2xl p-6 border border-gray-100"
       >
         <div className="text-center">
-          <Trophy className={`h-12 w-12 mx-auto mb-3 ${isPerfect ? 'text-yellow-500' : 'text-orange-500'}`} />
-          <h3 className="text-lg font-black text-gray-900 mb-1">Speed Round Complete!</h3>
-          <p className="text-3xl font-black text-orange-600 mb-2">{correctCount}/{statements.length}</p>
+          <Trophy className={`h-12 w-12 mx-auto mb-3 ${isPerfect ? 'text-gray-500' : 'text-gray-500'}`} />
+          <h3 className="text-lg font-semibold text-gray-900 mb-1">Speed Round Complete!</h3>
+          <p className="text-3xl font-semibold text-gray-600 mb-2">{correctCount}/{statements.length}</p>
           {maxCombo > 1 && (
-            <div className="inline-flex items-center gap-1 px-3 py-1 bg-orange-100 text-orange-700 rounded-full text-xs font-bold">
+            <div className="inline-flex items-center gap-1 px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-bold">
               <Zap className="h-3 w-3" /> Best Combo: {maxCombo}x
             </div>
           )}
-          <div className="mt-3 text-sm font-bold text-orange-500">
+          <div className="mt-3 text-sm font-bold text-gray-500">
             +{block.xpReward || 20} XP earned
           </div>
         </div>
@@ -106,7 +106,7 @@ export default function SpeedRoundBlock({ block, onComplete }) {
       {/* Timer bar */}
       <div className="h-2 bg-gray-100">
         <motion.div
-          className={`h-full rounded-r-full transition-colors ${timerPct > 50 ? 'bg-emerald-500' : timerPct > 25 ? 'bg-amber-500' : 'bg-red-500'}`}
+          className={`h-full rounded-r-full transition-colors ${timerPct > 50 ? 'bg-sky-500' : timerPct > 25 ? 'bg-gray-500' : 'bg-red-500'}`}
           animate={{ width: `${timerPct}%` }}
           transition={{ duration: 0.3 }}
         />
@@ -115,7 +115,7 @@ export default function SpeedRoundBlock({ block, onComplete }) {
       <div className="p-5">
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
-          <span className="text-xs font-black text-gray-400 uppercase tracking-widest">
+          <span className="text-xs font-semibold text-gray-400 ">
             {currentIdx + 1}/{statements.length}
           </span>
           <div className="flex items-center gap-3">
@@ -124,12 +124,12 @@ export default function SpeedRoundBlock({ block, onComplete }) {
                 key={combo}
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
-                className="flex items-center gap-1 px-2 py-0.5 bg-orange-100 text-orange-600 rounded-full text-[10px] font-black"
+                className="flex items-center gap-1 px-2 py-0.5 bg-gray-100 text-gray-600 rounded-full text-[11px] font-semibold"
               >
                 <Zap className="h-3 w-3 fill-current" /> {combo}x
               </motion.div>
             )}
-            <div className="flex items-center gap-1 text-sm font-black text-gray-600">
+            <div className="flex items-center gap-1 text-sm font-semibold text-gray-600">
               <Timer className="h-4 w-4" /> {timeLeft}s
             </div>
           </div>
@@ -157,10 +157,10 @@ export default function SpeedRoundBlock({ block, onComplete }) {
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0 }}
-              className={`absolute inset-0 flex items-center justify-center z-10 ${answers[answers.length - 1]?.isCorrect ? 'bg-emerald-500/10' : 'bg-red-500/10'} rounded-2xl`}
+              className={`absolute inset-0 flex items-center justify-center z-10 ${answers[answers.length - 1]?.isCorrect ? 'bg-sky-500/10' : 'bg-red-500/10'} rounded-2xl`}
             >
               {answers[answers.length - 1]?.isCorrect
-                ? <Check className="h-16 w-16 text-emerald-500" />
+                ? <Check className="h-16 w-16 text-sky-500" />
                 : <X className="h-16 w-16 text-red-500" />
               }
             </motion.div>
@@ -174,7 +174,7 @@ export default function SpeedRoundBlock({ block, onComplete }) {
             whileTap={{ scale: 0.97 }}
             onClick={() => advance(true)}
             disabled={showResult}
-            className="px-6 py-4 bg-gradient-to-r from-emerald-500 to-green-600 text-white rounded-xl font-black text-lg shadow-lg hover:brightness-110 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+            className="px-6 py-4 bg-sky-500 text-white rounded-xl font-semibold text-lg shadow-lg hover:brightness-110 transition disabled:opacity-50 flex items-center justify-center gap-2"
           >
             <Check className="h-6 w-6" /> True
           </motion.button>
@@ -183,7 +183,7 @@ export default function SpeedRoundBlock({ block, onComplete }) {
             whileTap={{ scale: 0.97 }}
             onClick={() => advance(false)}
             disabled={showResult}
-            className="px-6 py-4 bg-gradient-to-r from-red-500 to-rose-600 text-white rounded-xl font-black text-lg shadow-lg hover:brightness-110 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+            className="px-6 py-4 bg-red-500 text-white rounded-xl font-semibold text-lg shadow-lg hover:brightness-110 transition disabled:opacity-50 flex items-center justify-center gap-2"
           >
             <X className="h-6 w-6" /> False
           </motion.button>
@@ -194,7 +194,7 @@ export default function SpeedRoundBlock({ block, onComplete }) {
           {answers.map((a, i) => (
             <div
               key={i}
-              className={`w-2.5 h-2.5 rounded-full ${a.isCorrect ? 'bg-emerald-400' : 'bg-red-400'}`}
+              className={`w-2.5 h-2.5 rounded-full ${a.isCorrect ? 'bg-sky-400' : 'bg-red-400'}`}
             />
           ))}
           {Array.from({ length: statements.length - answers.length }).map((_, i) => (

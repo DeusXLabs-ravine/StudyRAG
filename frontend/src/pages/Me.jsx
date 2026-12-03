@@ -1,442 +1,226 @@
-import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
-import {
-  Flame, Activity, BookOpen, ChevronRight, ArrowUpRight,
-  LogOut, Bell, Shield, User, CreditCard, Trophy, Target,
-  Type, Eye, Monitor, Mic, Ruler, AlignJustify, Focus, Moon, Sun,
-  Gem, Clock, Waves,
-} from 'lucide-react';
-import { motion } from 'framer-motion';
-import { toast } from 'sonner';
+import { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Settings, Gem, UserRound, LogOut, ArrowRight, ChevronRight } from 'lucide-react';
 import useAuthStore from '../store/authStore';
 import useSettingsStore from '../store/settingsStore';
 import { useSubscription } from '../hooks/useSubscription';
 import * as analyticsService from '../services/analyticsService';
 import PricingModal from '../components/paywall/PricingModal';
+import { Segmented, Progress } from '../components/ui/kit';
+import { Skeleton } from '../components/feedback/Skeleton';
 
-const fadeUp = (delay = 0) => ({
-  initial: { opacity: 0, y: 10 },
-  animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.35, delay, ease: [0.22, 1, 0.36, 1] },
-});
+const A11Y_LABELS = {
+  dyslexia_mode: 'Dyslexia font', adhd_focus_mode: 'Focus mode', bionic_reading: 'Bionic reading',
+  high_contrast: 'High contrast', large_text: 'Large text', reduced_motion: 'Reduce motion',
+  voice_input: 'Voice input', reading_ruler: 'Reading ruler', text_spacing: 'Text spacing',
+  focus_enhanced: 'Visible focus', dark_mode: 'Invert colours', desaturate: 'Low saturation',
+};
 
-// Grouped accessibility categories — compact bento
-const A11Y_GROUPS = [
-  {
-    title: 'Reading',
-    icon: BookOpen,
-    color: 'from-violet-500/10 to-violet-500/5',
-    tint: 'text-violet-600',
-    toggles: [
-      { key: 'dyslexia_mode',  label: 'Dyslexia font',   icon: Type },
-      { key: 'bionic_reading', label: 'Bionic reading',  icon: Eye },
-      { key: 'large_text',     label: 'Large text',      icon: Type },
-      { key: 'text_spacing',   label: 'Wider spacing',   icon: AlignJustify },
-    ],
-  },
-  {
-    title: 'Visual',
-    icon: Monitor,
-    color: 'from-slate-500/10 to-slate-500/5',
-    tint: 'text-slate-600',
-    toggles: [
-      { key: 'high_contrast',   label: 'High contrast',  icon: Monitor },
-      { key: 'dark_mode',       label: 'Dark mode',      icon: Moon },
-      { key: 'desaturate',      label: 'Low saturation', icon: Sun },
-      { key: 'focus_enhanced',  label: 'Focus ring',     icon: Focus },
-    ],
-  },
-  {
-    title: 'Motion & Input',
-    icon: Activity,
-    color: 'from-indigo-500/10 to-indigo-500/5',
-    tint: 'text-indigo-600',
-    toggles: [
-      { key: 'reduced_motion', label: 'Reduced motion', icon: Waves },
-      { key: 'adhd_focus_mode', label: 'Focus mode',     icon: Focus },
-      { key: 'voice_input',    label: 'Voice input',    icon: Mic },
-      { key: 'reading_ruler',  label: 'Reading ruler',  icon: Ruler },
-    ],
-  },
-];
+const MODE_LABELS = { learn: 'Lessons', chat: 'Chat', quiz: 'Quizzes', exam: 'Exams', flashcard: 'Flashcards', flashcards: 'Flashcards', teach: 'Teach me', podcast: 'Podcasts' };
 
-function BentoCard({ className = '', children, ...props }) {
-  return (
-    <div
-      {...props}
-      className={`relative bg-white border border-gray-200/70 rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden ${className}`}
-    >
-      {children}
-    </div>
-  );
-}
+const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const hoursLabel = (secs) => (secs >= 3600 ? `${(secs / 3600).toFixed(1)}h` : `${Math.round(secs / 60)}m`);
 
-function SectionLabel({ children }) {
-  return (
-    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-400">{children}</p>
-  );
+function lastDays(trend, count) {
+  const bySecs = Object.fromEntries((trend || []).map((t) => [String(t.date).slice(0, 10), t.seconds]));
+  return Array.from({ length: count }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (count - 1 - i));
+    return { date: isoDay(d), seconds: bySecs[isoDay(d)] || 0 };
+  });
 }
 
 export default function Me() {
   const navigate = useNavigate();
   const { profile, user, signOut } = useAuthStore();
-  const { fetchSettings, setSetting, getA11y, applyA11yClasses } = useSettingsStore();
-  const { tier, isPro } = useSubscription();
+  const { fetchSettings, settings } = useSettingsStore();
+  const { tier, planLabel } = useSubscription();
 
   const [overview, setOverview] = useState(null);
   const [weakAreas, setWeakAreas] = useState([]);
-  const [activity, setActivity] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [range, setRange] = useState(14);
   const [showPricing, setShowPricing] = useState(false);
 
-  const name = profile?.displayName || user?.email?.split('@')[0] || 'User';
-  const initials = name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+  const name = profile?.displayName || user?.email?.split('@')[0] || 'You';
+  const initials = name.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2);
 
   useEffect(() => {
     fetchSettings();
-    Promise.all([
-      analyticsService.getOverview().catch(() => null),
-      analyticsService.getWeakAreas().catch(() => []),
-      analyticsService.getActivity(7).catch(() => []),
-    ]).then(([ov, wa, act]) => {
-      setOverview(ov || {});
-      setWeakAreas(Array.isArray(wa) ? wa.slice(0, 6) : []);
-      setActivity(Array.isArray(act) ? act : []);
-    }).finally(() => setLoading(false));
+    analyticsService.getOverview().then((o) => setOverview(o || {})).catch(() => setOverview({}));
+    analyticsService.getWeakAreas().then((w) => setWeakAreas(Array.isArray(w) ? w.slice(0, 8) : [])).catch(() => {});
   }, [fetchSettings]);
 
+  const loading = overview === null;
   const streak = overview?.streak?.currentStreak || 0;
-  const longestStreak = overview?.streak?.longestStreak || 0;
+  const longest = overview?.streak?.longestStreak || 0;
   const xp = overview?.performance?.totalXp || 0;
   const level = overview?.performance?.level || 1;
-  const totalDocs = overview?.performance?.totalDocs || 0;
-  const totalSessions = overview?.performance?.totalSessions || 0;
+  const sessions = overview?.performance?.totalSessions || 0;
+  const docs = overview?.performance?.totalDocs || 0;
   const mastery = Math.round(overview?.mastery?.score || 0);
 
-  // Build last-7-day heatmap from activity
-  const heatmap = useMemo(() => {
-    const days = [];
-    const byDate = {};
-    activity.forEach(a => { byDate[a.date] = a.seconds || 0; });
-    const today = new Date();
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(today.getDate() - i);
-      const iso = d.toISOString().split('T')[0];
-      const secs = byDate[iso] || 0;
-      days.push({
-        date: iso,
-        label: d.toLocaleDateString('en', { weekday: 'short' })[0],
-        minutes: Math.round(secs / 60),
-        intensity: secs === 0 ? 0 : secs < 300 ? 1 : secs < 900 ? 2 : secs < 1800 ? 3 : 4,
-      });
-    }
-    return days;
-  }, [activity]);
+  const xpNeeded = level * 100;
+  const xpInLevel = Math.max(0, xp - (level - 1) * 100);
+  const xpPct = Math.min((xpInLevel / xpNeeded) * 100, 100);
 
-  const xpToNext = level * 100;
-  const xpInLevel = xp - (level - 1) * 100;
-  const xpPct = Math.min((xpInLevel / xpToNext) * 100, 100);
+  const days = lastDays(overview?.timeTrend, range);
+  const peak = Math.max(...days.map((d) => d.seconds), 1);
+  const hours = (days.reduce((a, d) => a + d.seconds, 0) / 3600).toFixed(1);
 
-  const toggleA11y = (key) => {
-    const current = getA11y(key);
-    setSetting(`a11y_${key}`, String(!current));
-    applyA11yClasses();
-    toast.success(`${!current ? 'Enabled' : 'Disabled'} ${key.replace(/_/g, ' ')}`);
-  };
+  const docMastery = (overview?.docMastery || []).slice(0, 6);
+  const modes = [...(overview?.timeByMode || [])].sort((a, b) => b.seconds - a.seconds).slice(0, 4);
+  const modeTotal = modes.reduce((a, m) => a + m.seconds, 0) || 1;
 
-  const handleSignOut = async () => { await signOut(); };
-
-  const tierLabel = { free: 'Free', basic: 'Basic', pro: 'Pro', max: 'Max' }[tier] || 'Free';
-  const tierColor = {
-    free:  'from-gray-100 to-gray-50 text-gray-700',
-    basic: 'from-blue-100 to-blue-50 text-blue-700',
-    pro:   'from-violet-100 to-fuchsia-50 text-violet-700',
-    max:   'from-amber-100 to-orange-50 text-amber-700',
-  }[tier] || 'from-gray-100 to-gray-50 text-gray-700';
+  const aids = Object.entries(A11Y_LABELS).filter(([k]) => settings[`a11y_${k}`] === 'true').map(([, label]) => label);
+  const plan = planLabel.charAt(0) + planLabel.slice(1).toLowerCase();
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <div className="page !gap-5">
       <PricingModal isOpen={showPricing} onClose={() => setShowPricing(false)} currentTier={tier} />
 
-      {/* ─── HERO — compact profile strip ─────────────────────────── */}
-      <motion.section {...fadeUp(0)}>
-        <BentoCard className="p-6 sm:p-7 bg-gradient-to-br from-white via-white to-sky-50/40">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-            {/* Avatar */}
-            <div className="relative flex-shrink-0">
-              {profile?.avatarUrl ? (
-                <img src={profile.avatarUrl} alt={name} className="h-20 w-20 rounded-2xl object-cover ring-2 ring-white shadow-lg" />
-              ) : (
-                <div className="h-20 w-20 rounded-2xl bg-gradient-to-br from-sky-500 to-sky-600 flex items-center justify-center text-2xl font-black text-white ring-2 ring-white shadow-lg">
-                  {initials}
-                </div>
-              )}
-              {streak >= 3 && (
-                <div className="absolute -bottom-1 -right-1 h-7 w-7 rounded-full bg-gradient-to-br from-orange-400 to-red-500 ring-2 ring-white flex items-center justify-center shadow-md">
-                  <Flame className="h-3.5 w-3.5 text-white" strokeWidth={2.5} />
-                </div>
-              )}
-            </div>
+      <header className="rise flex flex-wrap items-center gap-2">
+        <h1 className="title-page">Progress</h1>
+        <div className="flex-1" />
+        <Segmented size="sm" value={range} onChange={setRange} options={[[7, '7 days'], [14, '14 days']]} />
+        <Link to="/settings" className="btn btn-soft !h-[34px]"><Settings className="h-3.5 w-3.5" />Settings</Link>
+      </header>
 
-            {/* Identity */}
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-1 flex-wrap">
-                <h1 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight truncate">{name}</h1>
-                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-gradient-to-r ${tierColor} ring-1 ring-white shadow-sm`}>
-                  {tier === 'pro' || tier === 'max' ? <Gem className="h-2.5 w-2.5" /> : null}
-                  {tierLabel}
-                </span>
-              </div>
-              <p className="text-sm text-gray-500 truncate">{user?.email}</p>
-            </div>
-
-            {/* Quick level + XP pill */}
-            <div className="flex items-center gap-3 flex-shrink-0">
-              <div className="text-right">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Level</p>
-                <p className="text-2xl font-black text-gray-900 tabular-nums leading-none">{level}</p>
-              </div>
-              <div className="h-12 w-px bg-gray-200" />
-              <div className="text-right">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Total XP</p>
-                <p className="text-2xl font-black text-gray-900 tabular-nums leading-none">{xp.toLocaleString()}</p>
+      <section className="stagger grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-2.5">
+        <div className="flex flex-col gap-4 rounded-[18px] bg-sky-700 p-4 text-white">
+          <div className="flex items-center gap-3">
+            <div className="flex h-14 w-14 flex-none items-center justify-center rounded-full" style={{ background: `conic-gradient(#FFFFFF ${xpPct * 3.6}deg, rgba(255,255,255,0.22) 0)` }}>
+              <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-sky-100 text-base font-bold text-sky-800">
+                {profile?.avatarUrl ? <img src={profile.avatarUrl} alt="" className="h-full w-full object-cover" /> : initials}
               </div>
             </div>
+            <div className="min-w-0">
+              <div className="truncate text-base font-semibold">{name}</div>
+              <div className="mt-0.5 text-xs text-sky-100">{plan} plan · Level {level}</div>
+            </div>
           </div>
-        </BentoCard>
-      </motion.section>
-
-      {/* ─── BENTO ROW 1: Streak (wide) + Level progress (narrow) ─────── */}
-      <motion.section {...fadeUp(0.05)} className="grid grid-cols-12 gap-4">
-        {/* Streak card — 8 cols */}
-        <BentoCard className="col-span-12 lg:col-span-8 p-6 bg-gradient-to-br from-orange-50/50 via-white to-white">
-          <div className="flex items-start justify-between mb-5">
-            <div>
-              <SectionLabel>Study streak</SectionLabel>
-              <div className="flex items-baseline gap-2 mt-1.5">
-                <span className="text-4xl font-black text-gray-900 tabular-nums tracking-tight leading-none">{streak}</span>
-                <span className="text-sm text-gray-500 font-bold">{streak === 1 ? 'day' : 'days'}</span>
+          <dl className="grid grid-cols-3 gap-2 border-t border-white/20 pt-3">
+            {[['Mastery', `${mastery}%`], ['Sessions', sessions], ['Documents', docs]].map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-[11px] text-sky-100">{label}</dt>
+                <dd className="mt-0.5 text-lg font-bold tabular-nums">{value}</dd>
               </div>
-              <p className="text-xs text-gray-500 mt-1.5">
-                {longestStreak > 0 && `Longest: ${longestStreak} days · `}
-                Keep going, every day counts.
-              </p>
-            </div>
-            <div className="relative h-11 w-11 rounded-2xl bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center shadow-lg shadow-orange-500/20">
-              <Flame className="h-5 w-5 text-white" strokeWidth={2.3} />
-            </div>
-          </div>
-          {/* 7-day heatmap */}
-          <div>
-            <div className="flex items-end gap-2 mb-2">
-              {heatmap.map((day, i) => {
-                const height = [8, 20, 36, 52, 72][day.intensity];
-                const colors = ['bg-gray-100', 'bg-orange-200', 'bg-orange-300', 'bg-orange-400', 'bg-gradient-to-t from-orange-500 to-orange-400'];
-                return (
-                  <motion.div
-                    key={day.date}
-                    initial={{ scaleY: 0 }}
-                    animate={{ scaleY: 1 }}
-                    transition={{ delay: i * 0.05, duration: 0.4, ease: 'easeOut' }}
-                    style={{ originY: 1 }}
-                    className="flex-1 flex flex-col items-center gap-1.5"
-                  >
-                    <div
-                      className={`w-full rounded-lg transition-all ${colors[day.intensity]}`}
-                      style={{ height: `${height}px` }}
-                      title={`${day.minutes} min`}
-                    />
-                    <span className="text-[10px] text-gray-400 font-bold">{day.label}</span>
-                  </motion.div>
-                );
-              })}
-            </div>
-          </div>
-        </BentoCard>
-
-        {/* Level progress — 4 cols */}
-        <BentoCard className="col-span-12 lg:col-span-4 p-6 bg-gradient-to-br from-sky-50/40 via-white to-white">
-          <div className="flex items-start justify-between mb-4">
-            <SectionLabel>Level progress</SectionLabel>
-            <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-sky-400 to-sky-600 flex items-center justify-center shadow-md shadow-sky-500/20">
-              <Trophy className="h-4 w-4 text-white" strokeWidth={2.3} />
-            </div>
-          </div>
-          <div className="mb-1.5">
-            <span className="text-4xl font-black text-gray-900 tabular-nums tracking-tight leading-none">{xpInLevel}</span>
-            <span className="text-sm text-gray-400 font-bold">/ {xpToNext}</span>
-          </div>
-          <p className="text-xs text-gray-500 mb-4">XP to Level {level + 1}</p>
-          <div className="h-2.5 w-full bg-gray-100 rounded-full overflow-hidden">
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${xpPct}%` }}
-              transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
-              className="h-full bg-gradient-to-r from-sky-400 to-sky-600 rounded-full"
-            />
-          </div>
-        </BentoCard>
-      </motion.section>
-
-      {/* ─── BENTO ROW 2: 4 mini-stats ────────────────────────────────── */}
-      <motion.section {...fadeUp(0.1)} className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <MiniStat icon={BookOpen} label="Documents"   value={totalDocs}       tint="sky" />
-        <MiniStat icon={Clock}    label="Sessions"    value={totalSessions}   tint="purple" />
-        <MiniStat icon={Target}   label="Mastery"     value={`${mastery}%`}    tint="emerald" />
-        <MiniStat icon={Flame}    label="Best streak" value={`${longestStreak}d`} tint="orange" />
-      </motion.section>
-
-      {/* ─── Weak areas + Subscription row ───────────────────────────── */}
-      <motion.section {...fadeUp(0.12)} className="grid grid-cols-12 gap-4">
-        {/* Weak areas — 7 cols */}
-        <BentoCard className="col-span-12 lg:col-span-7 p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <div className="h-7 w-7 rounded-lg bg-amber-100 flex items-center justify-center">
-                <Target className="h-3.5 w-3.5 text-amber-600" strokeWidth={2.3} />
-              </div>
-              <SectionLabel>Weak areas to review</SectionLabel>
-            </div>
-          </div>
-          {weakAreas.length > 0 ? (
-            <div className="flex flex-wrap gap-2">
-              {weakAreas.map((area, i) => (
-                <motion.button
-                  key={(area.topic || area) + i}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: i * 0.04 }}
-                  onClick={() => navigate(`/library/new?topic=${encodeURIComponent(area.topic || area)}`)}
-                  className="group inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50/70 border border-amber-200/70 text-amber-800 text-xs font-bold rounded-xl hover:bg-amber-100 hover:border-amber-300 transition-all cursor-pointer"
-                >
-                  {area.topic || area}
-                  <ArrowUpRight className="h-3 w-3 opacity-0 -ml-1 group-hover:opacity-100 group-hover:ml-0 transition-all" />
-                </motion.button>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-gray-400">No weak areas yet — keep taking quizzes to discover where to focus.</p>
-          )}
-        </BentoCard>
-
-        {/* Subscription — 5 cols */}
-        <BentoCard
-          onClick={() => setShowPricing(true)}
-          className="col-span-12 lg:col-span-5 p-6 cursor-pointer hover:shadow-[0_4px_20px_rgba(15,23,42,0.06)] transition-all group"
-        >
-          <div className="flex items-start justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <div className="h-7 w-7 rounded-lg bg-violet-100 flex items-center justify-center">
-                <CreditCard className="h-3.5 w-3.5 text-violet-600" strokeWidth={2.3} />
-              </div>
-              <SectionLabel>Subscription</SectionLabel>
-            </div>
-            <ArrowUpRight className="h-4 w-4 text-gray-300 group-hover:text-gray-700 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
-          </div>
-          <p className="text-2xl font-black text-gray-900 leading-none">{tierLabel} plan</p>
-          <p className="text-xs text-gray-500 mt-1.5">
-            {isPro ? 'All premium features unlocked.' : 'Upgrade for unlimited documents & AI features.'}
-          </p>
-          {!isPro && (
-            <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white text-xs font-bold rounded-lg shadow-sm">
-              <Gem className="h-3 w-3" strokeWidth={2.3} />
-              View plans
-            </div>
-          )}
-        </BentoCard>
-      </motion.section>
-
-      {/* ─── Accessibility — 3-column grouped bento ──────────────────── */}
-      <motion.section {...fadeUp(0.15)}>
-        <div className="flex items-center gap-2 mb-3 px-1">
-          <SectionLabel>Accessibility & preferences</SectionLabel>
+            ))}
+          </dl>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {A11Y_GROUPS.map(group => {
-            const GIcon = group.icon;
-            return (
-              <BentoCard key={group.title} className={`p-5 bg-gradient-to-br ${group.color} via-white to-white`}>
-                <div className="flex items-center gap-2 mb-4">
-                  <div className="h-8 w-8 rounded-xl bg-white border border-gray-200/60 flex items-center justify-center">
-                    <GIcon className={`h-3.5 w-3.5 ${group.tint}`} strokeWidth={2.3} />
-                  </div>
-                  <p className="text-sm font-black text-gray-900">{group.title}</p>
-                </div>
-                <div className="space-y-1">
-                  {group.toggles.map(({ key, label, icon: Icon }) => {
-                    const enabled = getA11y(key);
-                    return (
-                      <button
-                        key={key}
-                        onClick={() => toggleA11y(key)}
-                        role="switch"
-                        aria-checked={enabled}
-                        className={`w-full flex items-center gap-3 px-2.5 py-2 rounded-lg transition-all cursor-pointer ${
-                          enabled ? 'bg-white shadow-sm border border-gray-200/60' : 'hover:bg-white/60 border border-transparent'
-                        }`}
-                      >
-                        <Icon className={`h-3.5 w-3.5 flex-shrink-0 ${enabled ? group.tint : 'text-gray-400'}`} strokeWidth={2.2} />
-                        <span className={`flex-1 text-left text-xs font-semibold ${enabled ? 'text-gray-900' : 'text-gray-600'}`}>{label}</span>
-                        <div className={`relative flex-shrink-0 h-4 w-7 rounded-full transition-colors ${enabled ? 'bg-sky-600' : 'bg-gray-200'}`}>
-                          <span
-                            className={`absolute top-0.5 left-0.5 h-3 w-3 bg-white rounded-full shadow-sm transition-transform ${enabled ? 'translate-x-3' : 'translate-x-0'}`}
-                          />
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </BentoCard>
-            );
-          })}
+
+        <div className="card-tile flex flex-col gap-3 !rounded-[18px] p-4">
+          <div className="flex items-baseline justify-between">
+            <span className="text-xs font-semibold">Study time</span>
+            <span className="text-xs text-gray-500">Last {range} days</span>
+          </div>
+          <div className="numeral">{hours}<span className="text-xs font-bold tracking-normal text-gray-400"> hrs</span></div>
+          <div className="mt-auto flex h-14 items-end gap-[3px]">
+            {days.map((d, i) => (
+              <span
+                key={d.date}
+                title={`${d.date}: ${Math.round(d.seconds / 60)} min`}
+                className={`col-grow flex-1 rounded-[3px] ${i === days.length - 1 ? 'bg-sky-500' : d.seconds ? 'bg-[#BFDDF0]' : 'bg-[#E1E6EC]'}`}
+                style={{ height: Math.max(3, Math.round((d.seconds / peak) * 56)), animationDelay: `${i * 20}ms` }}
+              />
+            ))}
+          </div>
         </div>
-      </motion.section>
 
-      {/* ─── Account row — 4 quick actions ───────────────────────────── */}
-      <motion.section {...fadeUp(0.18)} className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <AccountTile icon={User}   label="Profile"       onClick={() => navigate('/settings')} />
-        <AccountTile icon={Bell}   label="Notifications" onClick={() => navigate('/settings')} />
-        <AccountTile icon={Shield} label="Privacy"       onClick={() => navigate('/settings')} />
-        <AccountTile icon={LogOut} label="Sign out"      onClick={handleSignOut} destructive />
-      </motion.section>
+        <div className="card-tile flex flex-col gap-3 !rounded-[18px] p-4">
+          <div className="flex items-baseline justify-between">
+            <span className="text-xs font-semibold">Streak</span>
+            <span className="text-xs text-gray-500">Longest {longest} day{longest === 1 ? '' : 's'}</span>
+          </div>
+          <div className="numeral">{streak}<span className="text-xs font-bold tracking-normal text-gray-400"> day{streak === 1 ? '' : 's'}</span></div>
+          <div className="mt-auto flex flex-col gap-1.5">
+            <div className="flex justify-between text-xs">
+              <span className="font-semibold">Level {level}</span>
+              <span className="tabular-nums text-gray-500">{xpInLevel} / {xpNeeded} XP</span>
+            </div>
+            <Progress value={xpPct} />
+          </div>
+        </div>
+      </section>
 
+      <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] items-start gap-2.5">
+        <div className="card rise overflow-hidden !rounded-[18px]">
+          <div className="flex items-center justify-between px-4 pb-2.5 pt-3.5">
+            <span className="text-sm font-semibold">Documents</span>
+            <Link to="/library" className="text-xs font-semibold text-sky-600">Library</Link>
+          </div>
+          <div className="grid grid-cols-[minmax(0,1fr)_70px_70px] gap-2 border-b border-gray-100 px-4 py-1.5 text-[11px] text-gray-400">
+            <span>Document</span><span>Modules</span><span className="text-right">Quiz avg</span>
+          </div>
+          {loading && <div className="p-4"><Skeleton className="h-4 w-full" /></div>}
+          {!loading && docMastery.length === 0 && <p className="px-4 py-6 text-[13px] text-gray-500">Study a document and it shows up here.</p>}
+          {docMastery.map((d) => (
+            <Link key={d.id} to={`/document/${d.id}`} className="grid grid-cols-[minmax(0,1fr)_70px_70px] items-center gap-2 border-b border-gray-50 px-4 py-2.5 text-[13px] text-ink transition-colors last:border-0 hover:bg-gray-50 hover:text-ink">
+              <span className="truncate font-medium">{(d.name || '').replace(/\.[a-z0-9]{2,5}$/i, '')}</span>
+              <span className="tabular-nums text-gray-700">{d.completedModules} / {d.totalModules}</span>
+              <span className="text-right font-semibold tabular-nums">{d.avgScore ? `${d.avgScore}%` : '–'}</span>
+            </Link>
+          ))}
+        </div>
+
+        <div className="stagger flex flex-col gap-2.5">
+          <div className="card flex flex-col gap-2.5 !rounded-[18px] px-4 py-3.5">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-semibold">Weak areas</span>
+              <span className="text-xs text-gray-500">From your quizzes</span>
+            </div>
+            {weakAreas.length ? (
+              <div className="flex flex-wrap gap-1.5">
+                {weakAreas.map((area, i) => {
+                  const topic = area.topic || area;
+                  return (
+                    <button key={`${topic}-${i}`} type="button" onClick={() => navigate(`/library/new?topic=${encodeURIComponent(topic)}`)} className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2.5 py-[5px] text-xs font-medium text-sky-800 transition-colors hover:bg-sky-100">
+                      {topic}<ArrowRight className="h-3 w-3" />
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-[13px] text-gray-500">None yet. Take a quiz and the topics you miss collect here.</p>
+            )}
+          </div>
+
+          <div className="card flex flex-col gap-2.5 !rounded-[18px] px-4 py-3.5">
+            <span className="text-sm font-semibold">Where your time goes</span>
+            {modes.length === 0 && <p className="text-[13px] text-gray-500">No study time recorded yet.</p>}
+            {modes.map((m) => (
+              <div key={m.mode} className="grid grid-cols-[minmax(0,1fr)_48px] items-center gap-x-2.5 gap-y-1">
+                <span className="text-[13px] capitalize">{MODE_LABELS[m.mode] || m.mode}</span>
+                <span className="text-right text-xs tabular-nums text-gray-500">{hoursLabel(m.seconds)}</span>
+                <Progress value={(m.seconds / modeTotal) * 100} className="col-span-2" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="stagger grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-2.5">
+        <button type="button" onClick={() => setShowPricing(true)} className="card-link flex flex-col items-start gap-1.5 !rounded-[18px] px-4 py-3.5 text-left">
+          <span className="flex w-full justify-between text-xs text-gray-500">Subscription<ChevronRight className="h-3.5 w-3.5" /></span>
+          <span className="text-base font-semibold">{plan} plan</span>
+          <span className="text-xs text-gray-500">{tier === 'free' ? 'See what the paid plans unlock' : 'Manage or change your plan'}</span>
+        </button>
+        <Link to="/settings#a11y" className="card-link flex flex-col gap-1.5 !rounded-[18px] px-4 py-3.5">
+          <span className="flex justify-between text-xs text-gray-500">Accessibility<ChevronRight className="h-3.5 w-3.5" /></span>
+          <span className="text-base font-semibold">{aids.length ? `${aids.length} aid${aids.length === 1 ? '' : 's'} on` : 'No aids on'}</span>
+          <span className="truncate text-xs text-gray-500">{aids.length ? aids.join(' · ') : 'Dyslexia font, reading ruler and more'}</span>
+        </Link>
+        <div className="card flex flex-col !rounded-[18px] p-1.5">
+          <Link to="/settings" className="flex items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-[13px] text-ink hover:bg-gray-50 hover:text-ink">
+            <UserRound className="h-3.5 w-3.5 text-gray-500" />Edit profile
+          </Link>
+          <Link to="/pricing" className="flex items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-[13px] text-ink hover:bg-gray-50 hover:text-ink">
+            <Gem className="h-3.5 w-3.5 text-gray-500" />Compare plans
+          </Link>
+          <button type="button" onClick={() => signOut()} className="flex items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] text-danger hover:bg-red-50">
+            <LogOut className="h-3.5 w-3.5" />Sign out
+          </button>
+        </div>
+      </section>
     </div>
-  );
-}
-
-// ─── Mini stat card (bento row 2) ──────────────────────────────────────────
-function MiniStat({ icon: Icon, label, value, tint }) {
-  const tints = {
-    sky:     { bg: 'bg-sky-50',     icon: 'text-sky-600',     grad: 'from-sky-100/40' },
-    purple:  { bg: 'bg-purple-50',  icon: 'text-purple-600',  grad: 'from-purple-100/40' },
-    emerald: { bg: 'bg-emerald-50', icon: 'text-emerald-600', grad: 'from-emerald-100/40' },
-    orange:  { bg: 'bg-orange-50',  icon: 'text-orange-600',  grad: 'from-orange-100/40' },
-  };
-  const t = tints[tint] || tints.sky;
-  return (
-    <BentoCard className={`p-5 bg-gradient-to-br ${t.grad} via-white to-white`}>
-      <div className={`h-9 w-9 rounded-xl ${t.bg} flex items-center justify-center mb-3 ring-1 ring-white shadow-sm`}>
-        <Icon className={`h-4 w-4 ${t.icon}`} strokeWidth={2.2} />
-      </div>
-      <p className="text-2xl font-black text-gray-900 tabular-nums tracking-tight leading-none">{value}</p>
-      <p className="text-[11px] text-gray-500 font-semibold mt-1.5 uppercase tracking-wider">{label}</p>
-    </BentoCard>
-  );
-}
-
-// ─── Account tile ──────────────────────────────────────────────────────────
-function AccountTile({ icon: Icon, label, onClick, destructive }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`group flex items-center gap-3 px-4 py-3.5 bg-white border border-gray-200/70 rounded-2xl hover:shadow-[0_2px_10px_rgba(15,23,42,0.05)] transition-all cursor-pointer ${destructive ? 'hover:border-red-200' : 'hover:border-gray-300'}`}
-    >
-      <div className={`h-8 w-8 rounded-xl flex items-center justify-center flex-shrink-0 ${destructive ? 'bg-red-50 text-red-500' : 'bg-gray-100 text-gray-600 group-hover:bg-sky-50 group-hover:text-sky-600'} transition-colors`}>
-        <Icon className="h-3.5 w-3.5" strokeWidth={2.3} />
-      </div>
-      <span className={`flex-1 text-left text-sm font-bold ${destructive ? 'text-red-600' : 'text-gray-800'}`}>{label}</span>
-      <ChevronRight className="h-4 w-4 text-gray-300 group-hover:text-gray-500 group-hover:translate-x-0.5 transition-all" />
-    </button>
   );
 }

@@ -85,7 +85,7 @@ export default function MermaidDiagram({ code, id }) {
   if (!svg) {
     return (
       <div className="flex items-center justify-center py-8 text-gray-400">
-        <div className="animate-pulse text-xs font-bold uppercase tracking-widest">Rendering diagram...</div>
+        <div className="animate-pulse text-xs font-bold ">Rendering diagram...</div>
       </div>
     );
   }

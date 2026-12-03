@@ -1,59 +1,23 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  FileText, Trash2, CheckCircle, Clock, Plus, Search,
-  Link2, StickyNote, BookOpen, ChevronRight, ChevronLeft, Loader2, Layers,
-  ShieldCheck, Shield, ShieldAlert, Star, FolderOpen, TrendingUp,
-  ArrowRight, Filter, Grid3x3, List as ListIcon,
-} from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Plus, Search, Star, Trash2, LayoutGrid, List, ChevronRight } from 'lucide-react';
 import useDocumentStore from '../store/documentStore';
 import useCourseStore from '../store/courseStore';
 import { listModules } from '../services/moduleService';
+import * as analyticsService from '../services/analyticsService';
 import { useSubscription } from '../hooks/useSubscription';
 import UpgradeModal from '../components/paywall/UpgradeModal';
-import StatusPill from '../components/feedback/StatusPill';
-import EmptyState from '../components/feedback/EmptyState';
 import ProcessingCard from '../components/feedback/ProcessingCard';
-import { SkeletonList } from '../components/feedback/Skeleton';
+import { Skeleton } from '../components/feedback/Skeleton';
+import { Segmented, Progress, EmptyBlock, Spinner } from '../components/ui/kit';
+import { docTitle, docMeta, docSub, QUALITY } from '../utils/docDisplay';
 
-const sourceIcon = { file: FileText, url: Link2, note: StickyNote, topic: Search };
-const sourceTint = {
-  file: { bg: 'bg-slate-100', icon: 'text-slate-600', accent: 'from-slate-500/10 to-slate-500/5' },
-  url: { bg: 'bg-blue-100', icon: 'text-blue-600', accent: 'from-blue-500/10 to-blue-500/5' },
-  note: { bg: 'bg-amber-100', icon: 'text-amber-600', accent: 'from-amber-500/10 to-amber-500/5' },
-  topic: { bg: 'bg-purple-100', icon: 'text-purple-600', accent: 'from-purple-500/10 to-purple-500/5' },
-};
-
-const qualityConfig = {
-  trusted: { icon: ShieldCheck, label: 'Trusted', cls: 'text-emerald-700 bg-emerald-50 border-emerald-200/70' },
-  acceptable: { icon: Shield, label: 'Acceptable', cls: 'text-blue-700 bg-blue-50 border-blue-200/70' },
-  unverified: { icon: ShieldAlert, label: 'Unverified', cls: 'text-amber-700 bg-amber-50 border-amber-200/70' },
-};
-
-const STATUS_FILTERS = [
-  { value: 'all', label: 'All' },
-  { value: 'ready', label: 'Ready' },
-  { value: 'processing', label: 'Processing' },
-  { value: 'failed', label: 'Needs attention' },
-];
-
-// ─── Reusable bento card wrapper ────────────────────────────────────────────
-function BentoCard({ className = '', children, as: Comp = 'div', ...props }) {
-  return (
-    <Comp
-      {...props}
-      className={`relative bg-white border border-gray-200/70 rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden ${className}`}
-    >
-      {children}
-    </Comp>
-  );
-}
+const BUSY = ['uploading', 'registering', 'processing'];
 
 export default function Library() {
   const navigate = useNavigate();
   const {
-    documents, loading, uploads,
+    documents, loading,
     fetchDocuments, deleteDocument, refreshDocument, togglePrimary,
   } = useDocumentStore();
   const { courses, fetchCourses } = useCourseStore();
@@ -112,574 +76,256 @@ export default function Library() {
     await togglePrimary(id, !current);
   }, [togglePrimary]);
 
-  // Stats
-  const stats = useMemo(() => {
+  // Per-document completion comes from analytics; the list itself does not carry it.
+  const [progressById, setProgressById] = useState({});
+  useEffect(() => {
+    analyticsService.getOverview()
+      .then(o => setProgressById(Object.fromEntries((o?.docMastery || []).map(d => [d.id, d.completion]))))
+      .catch(() => {});
+  }, []);
+
+  const counts = useMemo(() => {
     const docs = documents || [];
     return {
-      total: docs.length,
+      all: docs.length,
       ready: docs.filter(d => d.status === 'ready').length,
-      processing: docs.filter(d => d.status === 'processing').length,
+      processing: docs.filter(d => BUSY.includes(d.status)).length,
       failed: docs.filter(d => d.status === 'failed').length,
-      primary: docs.filter(d => d.isPrimary).length,
     };
   }, [documents]);
-
-  // Recently opened — last 5 ready docs
-  const recent = useMemo(() => (
-    (documents || [])
-      .filter(d => d.status === 'ready')
-      .slice()
-      .sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0))
-      .slice(0, 5)
-  ), [documents]);
 
   // Filtering
   const filtered = useMemo(() => {
     return (documents || []).filter(doc => {
-      const matchesStatus = statusFilter === 'all' || doc.status === statusFilter;
+      const matchesStatus = statusFilter === 'all'
+        || (statusFilter === 'processing' ? BUSY.includes(doc.status) : doc.status === statusFilter);
       const matchesCourse = activeCourse === 'all' || doc.courseId === activeCourse;
       const q = search.toLowerCase();
       const matchesSearch = !q ||
-        (doc.originalName || doc.title || '').toLowerCase().includes(q) ||
+        docTitle(doc).toLowerCase().includes(q) ||
         (doc.url || '').toLowerCase().includes(q);
       return matchesStatus && matchesCourse && matchesSearch;
     }).sort((a, b) => new Date(b.createdAt || b.uploadDate || 0) - new Date(a.createdAt || a.uploadDate || 0));
   }, [documents, statusFilter, activeCourse, search]);
 
-  const courseWithCounts = useMemo(() => {
-    const map = {};
-    (documents || []).forEach(d => {
-      if (d.courseId) map[d.courseId] = (map[d.courseId] || 0) + 1;
-    });
-    return courses.filter(c => map[c.id]).map(c => ({ ...c, count: map[c.id] }));
+  const usedCourses = useMemo(() => {
+    const ids = new Set((documents || []).map(d => d.courseId).filter(Boolean));
+    return courses.filter(c => ids.has(c.id));
   }, [courses, documents]);
 
-  const activeUploads = Object.entries(uploads || {});
-  const isProcessingAny = stats.processing > 0 || activeUploads.some(([, u]) => ['uploading', 'registering'].includes(u.status));
-  const quotaPct = isUnlimited ? 0 : Math.min((docCount / docLimit) * 100, 100);
+  const quotaPct = isUnlimited ? 100 : Math.min((docCount / docLimit) * 100, 100);
+  const filtering = Boolean(search) || statusFilter !== 'all' || activeCourse !== 'all';
+  const clearFilters = () => { setSearch(''); setStatusFilter('all'); setActiveCourse('all'); };
+  const addDocument = () => (isAtDocLimit ? setShowUpgradeModal(true) : navigate('/library/new'));
+
+  const rowProps = (doc) => ({
+    doc,
+    progress: progressById[doc.id] || 0,
+    onOpen: () => navigate(`/document/${doc.id}`),
+    onDelete: (e) => { e.preventDefault(); handleDelete(doc.id, e); },
+    onStar: (e) => { e.preventDefault(); handleTogglePrimary(doc.id, doc.isPrimary, e); },
+  });
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-5 md:space-y-6">
+    <div className="page !gap-[18px]">
       {showUpgradeModal && <UpgradeModal feature="documents" onClose={() => setShowUpgradeModal(false)} />}
 
-      {/* ─── Header bento row ─────────────────────────────────────────── */}
-      <motion.section
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="grid grid-cols-12 gap-4"
-      >
-        {/* Title + search spanning 8 cols */}
-        <BentoCard className="col-span-12 lg:col-span-8 p-6">
-          <div className="flex items-start justify-between gap-6 flex-wrap">
-            <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-sky-600 mb-1.5">Your knowledge base</p>
-              <h1 className="text-3xl font-black text-gray-900 tracking-tight leading-none">Library</h1>
-              <p className="text-sm text-gray-500 mt-1.5">Everything you've uploaded, linked, or generated.</p>
-            </div>
-            <button
-              onClick={() => isAtDocLimit ? setShowUpgradeModal(true) : navigate('/library/new')}
-              className="inline-flex items-center gap-2 px-5 py-3 bg-gradient-to-br from-sky-500 to-sky-600 hover:from-sky-600 hover:to-sky-700 text-white rounded-xl text-sm font-bold transition-all shadow-[0_1px_2px_rgba(14,165,233,0.2),0_4px_14px_rgba(14,165,233,0.25)] hover:shadow-[0_1px_2px_rgba(14,165,233,0.25),0_6px_20px_rgba(14,165,233,0.35)] active:scale-[0.98] cursor-pointer"
-            >
-              <Plus className="h-4 w-4" strokeWidth={2.5} />
-              Add document
-            </button>
+      <header className="rise flex flex-wrap items-end gap-4">
+        <div className="min-w-[220px] flex-1">
+          <h1 className="title-page">Library</h1>
+          <p className="mt-1 text-[13px] text-gray-500">Everything you’ve uploaded, linked or generated.</p>
+        </div>
+        <div className="flex min-w-[180px] flex-col gap-1.5">
+          <div className="flex justify-between text-xs">
+            <span className="text-gray-500">Documents</span>
+            <span className="font-semibold tabular-nums">{isUnlimited ? `${counts.all} · unlimited` : `${docCount} / ${docLimitLabel}`}</span>
           </div>
-          <div className="mt-5 flex items-center gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search by title or URL…"
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200/80 text-sm bg-gray-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-300/50 focus:border-sky-400 transition-all placeholder:text-gray-400"
-              />
-            </div>
-            <div className="flex items-center bg-gray-100/70 rounded-xl p-0.5 border border-gray-200/70">
-              <button
-                onClick={() => setView('grid')}
-                className={`p-2 rounded-lg transition-all cursor-pointer ${view === 'grid' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}
-                aria-label="Grid view"
-              >
-                <Grid3x3 className="h-4 w-4" />
-              </button>
-              <button
-                onClick={() => setView('list')}
-                className={`p-2 rounded-lg transition-all cursor-pointer ${view === 'list' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}
-                aria-label="List view"
-              >
-                <ListIcon className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </BentoCard>
+          <Progress value={quotaPct} color={!isUnlimited && isAtDocLimit ? '#B42318' : undefined} />
+        </div>
+        <button type="button" onClick={addDocument} className="btn btn-primary">
+          <Plus className="h-3.5 w-3.5" />Add document
+        </button>
+      </header>
 
-        {/* Quota card — 4 cols */}
-        <BentoCard className="col-span-12 lg:col-span-4 p-6 bg-gradient-to-br from-slate-50/80 to-white">
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-400">Storage</p>
-            <Layers className="h-3.5 w-3.5 text-gray-400" />
-          </div>
-          <div className="flex items-baseline gap-1.5 mb-1">
-            <span className="text-3xl font-black text-gray-900 tabular-nums tracking-tight">{docCount}</span>
-            <span className="text-sm text-gray-400 font-semibold">/ {isUnlimited ? '∞' : docLimitLabel}</span>
-          </div>
-          <p className="text-xs text-gray-500 mb-4">
-            {isUnlimited ? 'Unlimited documents' : isAtDocLimit ? "You've reached your limit" : `${docLimit - docCount} slots remaining`}
-          </p>
-          {!isUnlimited && (
-            <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${quotaPct}%` }}
-                transition={{ duration: 0.8, ease: 'easeOut' }}
-                className={`h-full rounded-full ${isAtDocLimit ? 'bg-gradient-to-r from-red-400 to-red-500' :
-                    quotaPct > 75 ? 'bg-gradient-to-r from-amber-400 to-amber-500' :
-                      'bg-gradient-to-r from-sky-400 to-sky-500'
-                  }`}
-              />
-            </div>
-          )}
-          {!isUnlimited && isAtDocLimit && (
-            <button
-              onClick={() => setShowUpgradeModal(true)}
-              className="mt-3 text-[11px] font-bold text-sky-600 hover:text-sky-700 hover:underline cursor-pointer inline-flex items-center gap-1"
-            >
-              Upgrade for more <ArrowRight className="h-3 w-3" />
-            </button>
-          )}
-        </BentoCard>
-      </motion.section>
-
-      {/* ─── Mini stats row ──────────────────────────────────────────── */}
-      <motion.section
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.05 }}
-        className="grid grid-cols-2 sm:grid-cols-4 gap-3"
-      >
-        <StatTile icon={BookOpen} label="Ready to study" value={stats.ready} tint="emerald" />
-        <StatTile icon={Loader2} label="In progress" value={stats.processing} tint="amber" pulsing={stats.processing > 0} />
-        <StatTile icon={Star} label="Starred" value={stats.primary} tint="yellow" />
-        <StatTile icon={TrendingUp} label="Total" value={stats.total} tint="sky" />
-      </motion.section>
-
-      {/* ─── Continue studying carousel ──────────────────────────────── */}
-      {recent.length > 0 && (
-        <RecentCarousel
-          recent={recent}
-          onOpen={(id) => navigate(`/document/${id}`)}
+      <div className="rise flex flex-wrap items-center gap-2" style={{ animationDelay: '40ms' }}>
+        <label className="flex h-9 min-w-[220px] flex-1 items-center gap-2 rounded-full bg-gray-100 px-3 text-gray-400 focus-within:ring-2 focus-within:ring-sky-500/40">
+          <Search className="h-3.5 w-3.5 flex-none" />
+          <input
+            type="search"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Search by title or URL"
+            aria-label="Search documents"
+            className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none focus-visible:outline-none"
+          />
+        </label>
+        <Segmented
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[['all', 'All', counts.all], ['ready', 'Ready', counts.ready], ['processing', 'Processing', counts.processing], ['failed', 'Needs attention', counts.failed]]}
         />
-      )}
+        <Segmented
+          value={view}
+          onChange={setView}
+          options={[
+            { value: 'grid', title: 'Grid view', label: <LayoutGrid className="h-3.5 w-3.5" /> },
+            { value: 'list', title: 'List view', label: <List className="h-3.5 w-3.5" /> },
+          ]}
+        />
+      </div>
 
-      {/* ─── Collections (courses) ───────────────────────────────────── */}
-      {courseWithCounts.length > 0 && (
-        <motion.section
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.12 }}
-        >
-          <div className="flex items-center gap-2 mb-3 px-1">
-            <FolderOpen className="h-3.5 w-3.5 text-gray-400" />
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-400">Collections</p>
-          </div>
-          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-            <CollectionChip active={activeCourse === 'all'} label="All" count={stats.total} onClick={() => setActiveCourse('all')} />
-            {courseWithCounts.map(c => (
-              <CollectionChip key={c.id} active={activeCourse === c.id} label={c.name} count={c.count} onClick={() => setActiveCourse(c.id)} />
-            ))}
-          </div>
-        </motion.section>
-      )}
-
-      {/* ─── Filter pills ─────────────────────────────────────────────── */}
-      <motion.section
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.15 }}
-        className="flex items-center justify-between gap-3 flex-wrap"
-      >
-        <div className="flex items-center gap-1.5">
-          <Filter className="h-3.5 w-3.5 text-gray-400" />
-          {STATUS_FILTERS.map(f => (
+      {usedCourses.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-xs text-gray-400">Courses</span>
+          {[{ id: 'all', name: 'All' }, ...usedCourses].map(c => (
             <button
-              key={f.value}
-              onClick={() => setStatusFilter(f.value)}
-              className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${statusFilter === f.value
-                  ? 'bg-gray-900 text-white border-gray-900 shadow-sm'
-                  : 'bg-white text-gray-600 border-gray-200/80 hover:border-gray-300 hover:text-gray-800'
-                }`}
+              key={c.id}
+              type="button"
+              aria-pressed={activeCourse === c.id}
+              onClick={() => setActiveCourse(c.id)}
+              className={`h-7 whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors ${activeCourse === c.id ? 'border-ink bg-ink text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'}`}
             >
-              {f.label}
+              {c.name}
             </button>
           ))}
         </div>
-        <p className="text-xs text-gray-400 font-medium tabular-nums">
-          {filtered.length} {filtered.length === 1 ? 'document' : 'documents'}
-        </p>
-      </motion.section>
+      )}
 
-
-      {/* ─── Documents grid / list ─────────────────────────────────── */}
-      {loading ? (
-        <SkeletonList count={4} />
+      {loading && !(documents || []).length ? (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2">
+          {[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-[168px] !rounded-2xl" />)}
+        </div>
       ) : filtered.length === 0 ? (
-        <BentoCard className="py-4">
-          <EmptyState
-            icon={search || statusFilter !== 'all' ? Search : BookOpen}
-            title={search || statusFilter !== 'all' ? 'Nothing matches' : 'Your library is ready'}
-            body={
-              search || statusFilter !== 'all'
-                ? 'Try a different search or clear the filter.'
-                : 'Add your first document — upload a PDF, paste a URL, or drop in notes.'
-            }
-            primaryAction={
-              !(search || statusFilter !== 'all')
-                ? { label: 'Add document', icon: Plus, onClick: () => navigate('/library/new') }
-                : undefined
-            }
-            secondaryAction={
-              search || statusFilter !== 'all'
-                ? { label: 'Clear filters', onClick: () => { setSearch(''); setStatusFilter('all'); setActiveCourse('all'); } }
-                : undefined
-            }
-          />
-        </BentoCard>
-      ) : view === 'grid' ? (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+        <EmptyBlock
+          title={filtering ? 'Nothing matches' : 'Your library is empty'}
+          body={filtering ? 'Try a different search or clear the filter.' : 'Upload a PDF, paste a link or drop in notes to start studying.'}
         >
-          {filtered.map((doc, i) => (
-            ['uploading', 'registering', 'processing'].includes(doc.status) ? (
-              <motion.div
-                key={doc.id}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: Math.min(i * 0.02, 0.2), duration: 0.3 }}
-              >
-                <ProcessingCard
-                  documentId={doc.id}
-                  status={doc.status}
-                  metadata={doc.extractedMetadata}
-                  onReady={() => refreshDocument(doc.id)}
-                />
-              </motion.div>
-            ) : (
-              <DocCard
-                key={doc.id}
-                doc={doc}
-                index={i}
-                onOpen={() => navigate(`/document/${doc.id}`)}
-                onDelete={e => handleDelete(doc.id, e)}
-                onTogglePrimary={e => handleTogglePrimary(doc.id, doc.isPrimary, e)}
-              />
-            )
-          ))}
-        </motion.div>
-      ) : (
-        <BentoCard className="divide-y divide-gray-100">
+          {filtering
+            ? <button type="button" onClick={clearFilters} className="btn btn-soft btn-sm">Clear filters</button>
+            : <button type="button" onClick={addDocument} className="btn btn-primary btn-sm"><Plus className="h-3.5 w-3.5" />Add document</button>}
+        </EmptyBlock>
+      ) : view === 'grid' ? (
+        <section key="grid" className="stagger grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2">
           {filtered.map(doc => (
-            ['uploading', 'registering', 'processing'].includes(doc.status) ? (
-              <div key={doc.id} className="p-4 border-b border-gray-100 last:border-0">
-                <ProcessingCard
-                  documentId={doc.id}
-                  status={doc.status}
-                  metadata={doc.extractedMetadata}
-                  onReady={() => refreshDocument(doc.id)}
-                />
-              </div>
-            ) : (
-              <DocRow
+            BUSY.includes(doc.status) ? (
+              <ProcessingCard
                 key={doc.id}
-                doc={doc}
-                onOpen={() => navigate(`/document/${doc.id}`)}
-                onDelete={e => handleDelete(doc.id, e)}
-                onTogglePrimary={e => handleTogglePrimary(doc.id, doc.isPrimary, e)}
+                documentId={doc.id}
+                title={docTitle(doc)}
+                status={doc.status}
+                metadata={doc.extractedMetadata}
+                onReady={() => refreshDocument(doc.id)}
               />
-            )
+            ) : <DocCard key={doc.id} {...rowProps(doc)} />
           ))}
-        </BentoCard>
+        </section>
+      ) : (
+        <section key="list" className="rise card overflow-hidden">
+          <div className="hidden grid-cols-[minmax(0,1fr)_110px_90px_130px_56px] gap-3 border-b border-gray-100 px-4 py-2 text-[11px] text-gray-400 md:grid">
+            <span>Title</span><span>Source</span><span>Modules</span><span>Progress</span><span />
+          </div>
+          {filtered.map(doc => <DocRow key={doc.id} {...rowProps(doc)} />)}
+        </section>
       )}
     </div>
   );
 }
 
-// ─── Stat tile ──────────────────────────────────────────────────────────────
-function StatTile({ icon: Icon, label, value, tint, pulsing }) {
-  const tints = {
-    emerald: { bg: 'bg-emerald-50', icon: 'text-emerald-600', ring: 'ring-emerald-100' },
-    amber: { bg: 'bg-amber-50', icon: 'text-amber-600', ring: 'ring-amber-100' },
-    yellow: { bg: 'bg-yellow-50', icon: 'text-yellow-600', ring: 'ring-yellow-100' },
-    sky: { bg: 'bg-sky-50', icon: 'text-sky-600', ring: 'ring-sky-100' },
-  };
-  const t = tints[tint] || tints.sky;
-  return (
-    <BentoCard className="p-4 sm:p-5">
-      <div className="flex items-start justify-between mb-3">
-        <div className={`relative h-9 w-9 rounded-xl flex items-center justify-center ${t.bg} ring-1 ${t.ring}`}>
-          <Icon className={`h-4 w-4 ${t.icon}`} strokeWidth={2.2} />
-          {pulsing && <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-amber-500 animate-pulse ring-2 ring-white" />}
-        </div>
-      </div>
-      <p className="text-2xl font-black text-gray-900 tabular-nums tracking-tight leading-none">{value}</p>
-      <p className="text-[11px] text-gray-500 font-semibold mt-1.5 uppercase tracking-wider">{label}</p>
-    </BentoCard>
-  );
-}
-
-// ─── Recent carousel with arrows (no horizontal scroll) ────────────────────
-function RecentCarousel({ recent, onOpen }) {
-  const [page, setPage] = useState(0);
-  const [perPage, setPerPage] = useState(3);
-
-  useEffect(() => {
-    const update = () => {
-      const w = window.innerWidth;
-      setPerPage(w >= 1024 ? 3 : w >= 640 ? 2 : 1);
-    };
-    update();
-    window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
-  }, []);
-
-  const totalPages = Math.max(1, Math.ceil(recent.length / perPage));
-  const clampedPage = Math.min(page, totalPages - 1);
-  const start = clampedPage * perPage;
-  const visible = recent.slice(start, start + perPage);
-  const canPrev = clampedPage > 0;
-  const canNext = clampedPage < totalPages - 1;
-
-  return (
-    <motion.section
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: 0.1 }}
-    >
-      <div className="flex items-end justify-between mb-3 px-1">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-400 mb-0.5">Pick up where you left off</p>
-          <h2 className="text-sm font-bold text-gray-900">Recent</h2>
-        </div>
-        <div className="flex items-center gap-2">
-          {totalPages > 1 && (
-            <span className="text-[11px] font-bold text-gray-400 tabular-nums">
-              {clampedPage + 1} / {totalPages}
-            </span>
-          )}
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => setPage(p => Math.max(0, p - 1))}
-              disabled={!canPrev}
-              aria-label="Previous"
-              className="h-8 w-8 rounded-full bg-white border border-gray-200/80 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:border-gray-300 hover:shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-            >
-              <ChevronLeft className="h-4 w-4" strokeWidth={2.3} />
-            </button>
-            <button
-              onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
-              disabled={!canNext}
-              aria-label="Next"
-              className="h-8 w-8 rounded-full bg-white border border-gray-200/80 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:border-gray-300 hover:shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-            >
-              <ChevronRight className="h-4 w-4" strokeWidth={2.3} />
-            </button>
-          </div>
-        </div>
-      </div>
-      <div className="relative overflow-hidden">
-        <motion.div
-          key={clampedPage}
-          initial={{ opacity: 0, x: 12 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          className="grid gap-3"
-          style={{ gridTemplateColumns: `repeat(${perPage}, minmax(0, 1fr))` }}
-        >
-          {visible.map(doc => (
-            <RecentCard key={doc.id} doc={doc} onClick={() => onOpen(doc.id)} />
-          ))}
-        </motion.div>
-      </div>
-    </motion.section>
-  );
-}
-
-function RecentCard({ doc, onClick }) {
-  const SrcIcon = sourceIcon[doc.sourceType] || FileText;
-  const tint = sourceTint[doc.sourceType] || sourceTint.file;
-  return (
-    <motion.button
-      whileHover={{ y: -2 }}
-      onClick={onClick}
-      className="text-left group cursor-pointer w-full"
-    >
-      <BentoCard className={`h-full p-5 bg-gradient-to-br ${tint.accent} hover:shadow-[0_4px_16px_rgba(15,23,42,0.06)] transition-shadow`}>
-        <div className="flex items-center justify-between mb-4">
-          <div className={`h-9 w-9 rounded-xl flex items-center justify-center ${tint.bg}`}>
-            <SrcIcon className={`h-4 w-4 ${tint.icon}`} strokeWidth={2.2} />
-          </div>
-          <ArrowRight className="h-4 w-4 text-gray-300 group-hover:text-gray-900 group-hover:translate-x-0.5 transition-all" />
-        </div>
-        <p className="text-sm font-bold text-gray-900 line-clamp-2 leading-tight mb-1.5">
-          {doc.originalName || doc.title || 'Untitled'}
-        </p>
-        <p className="text-[11px] text-gray-500 font-medium">
-          {doc.moduleCount ? `${doc.moduleCount} modules` : 'Open to continue'}
-        </p>
-      </BentoCard>
-    </motion.button>
-  );
-}
-
-// ─── Collection chip ────────────────────────────────────────────────────────
-function CollectionChip({ active, label, count, onClick }) {
+function StarButton({ doc, onStar }) {
   return (
     <button
-      onClick={onClick}
-      className={`flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer whitespace-nowrap ${active
-          ? 'bg-gray-900 text-white border-gray-900 shadow-sm'
-          : 'bg-white text-gray-700 border-gray-200/80 hover:border-gray-300 hover:shadow-sm'
-        }`}
+      type="button"
+      onClick={onStar}
+      aria-pressed={!!doc.isPrimary}
+      aria-label={doc.isPrimary ? 'Remove star' : 'Star'}
+      className={`flex h-6 w-6 items-center justify-center rounded-md hover:bg-gray-100 ${doc.isPrimary ? 'text-ink' : 'text-gray-300 hover:text-gray-500'}`}
     >
-      <span>{label}</span>
-      <span className={`px-1.5 py-0.5 rounded-md text-[10px] tabular-nums ${active ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-500'}`}>
-        {count}
-      </span>
+      <Star className={`h-3.5 w-3.5 ${doc.isPrimary ? 'fill-current' : ''}`} />
     </button>
   );
 }
 
-// ─── Grid card ──────────────────────────────────────────────────────────────
-function DocCard({ doc, index, onOpen, onDelete, onTogglePrimary }) {
-  const SrcIcon = sourceIcon[doc.sourceType] || FileText;
-  const tint = sourceTint[doc.sourceType] || sourceTint.file;
-  const quality = qualityConfig[doc.qualityTier];
-  const QIcon = quality?.icon;
-
+function DeleteButton({ onDelete }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: Math.min(index * 0.02, 0.2), duration: 0.3 }}
-      whileHover={{ y: -2 }}
-      onClick={onOpen}
-      className="group cursor-pointer"
+    <button
+      type="button"
+      onClick={onDelete}
+      aria-label="Delete document"
+      className="flex h-6 w-6 items-center justify-center rounded-md text-gray-300 opacity-0 transition-opacity hover:bg-red-50 hover:text-danger focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
     >
-      <BentoCard className="h-full hover:shadow-[0_4px_20px_rgba(15,23,42,0.07)] transition-all">
-        {/* Accent gradient strip */}
-        <div className={`h-1 bg-gradient-to-r ${tint.accent.replace('from-', 'from-').replace('/10', '/40').replace('/5', '/20')}`} />
-
-        <div className="p-5">
-          <div className="flex items-start justify-between mb-4">
-            <div className={`h-11 w-11 rounded-2xl flex items-center justify-center ${tint.bg} ring-1 ring-white shadow-sm`}>
-              <SrcIcon className={`h-5 w-5 ${tint.icon}`} strokeWidth={2} />
-            </div>
-            <div className="flex items-center gap-1">
-              <button
-                onClick={onTogglePrimary}
-                className={`p-1.5 rounded-lg transition-all cursor-pointer ${doc.isPrimary
-                    ? 'text-amber-500 hover:bg-amber-50'
-                    : 'text-gray-300 hover:text-amber-400 opacity-0 group-hover:opacity-100'
-                  }`}
-                aria-label={doc.isPrimary ? 'Remove from primary' : 'Mark as primary'}
-              >
-                <Star className={`h-3.5 w-3.5 ${doc.isPrimary ? 'fill-current' : ''}`} />
-              </button>
-              <button
-                onClick={onDelete}
-                className="p-1.5 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 transition-all cursor-pointer opacity-0 group-hover:opacity-100"
-                aria-label="Delete"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-
-          <h3 className="text-sm font-bold text-gray-900 leading-snug line-clamp-2 mb-1.5">
-            {doc.originalName || doc.title || 'Untitled'}
-          </h3>
-          {doc.url && (
-            <p className="text-[11px] text-gray-400 truncate mb-3">{doc.url}</p>
-          )}
-
-          <div className="flex items-center gap-2 flex-wrap mt-3">
-            <StatusPill status={doc.status} />
-            {quality && (
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${quality.cls}`}>
-                <QIcon className="h-2.5 w-2.5" />
-                {quality.label}
-              </span>
-            )}
-            {doc.extractedMetadata?.modulesStatus === 'generating' ? (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-600 bg-sky-50 px-2 py-0.5 rounded-full">
-                <Loader2 className="h-2.5 w-2.5 animate-spin" />
-                Generating modules...
-              </span>
-            ) : doc.moduleCount > 0 ? (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-gray-500 tabular-nums">
-                <Layers className="h-2.5 w-2.5" />
-                {doc.moduleCount} modules
-              </span>
-            ) : null}
-          </div>
-        </div>
-      </BentoCard>
-    </motion.div>
+      <Trash2 className="h-3.5 w-3.5" />
+    </button>
   );
 }
 
-// ─── List row ───────────────────────────────────────────────────────────────
-function DocRow({ doc, onOpen, onDelete, onTogglePrimary }) {
-  const SrcIcon = sourceIcon[doc.sourceType] || FileText;
-  const tint = sourceTint[doc.sourceType] || sourceTint.file;
-  const quality = qualityConfig[doc.qualityTier];
-  const QIcon = quality?.icon;
+// The card is a clickable div (not a button) so Star and Delete can nest inside it.
+const openOnKey = (onOpen) => (e) => {
+  if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen(); }
+};
+
+function DocCard({ doc, progress, onOpen, onDelete, onStar }) {
+  const quality = QUALITY[doc.qualityTier];
+  const writing = doc.extractedMetadata?.modulesStatus === 'generating';
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+    <div
+      role="link"
+      tabIndex={0}
       onClick={onOpen}
-      className="group flex items-center gap-4 px-5 py-4 hover:bg-gray-50/70 transition-colors cursor-pointer"
+      onKeyDown={openOnKey(onOpen)}
+      className="card-link group flex min-h-[168px] cursor-pointer flex-col gap-2.5 p-3.5"
     >
-      <div className={`h-10 w-10 rounded-xl flex items-center justify-center ${tint.bg} flex-shrink-0`}>
-        <SrcIcon className={`h-4 w-4 ${tint.icon}`} strokeWidth={2} />
+      <div className="flex items-center justify-between text-[11px] text-gray-400">
+        <span>{docMeta(doc)}</span>
+        <span className="-my-1 -mr-1 flex">
+          <DeleteButton onDelete={onDelete} />
+          <StarButton doc={doc} onStar={onStar} />
+        </span>
       </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <p className="text-sm font-bold text-gray-900 truncate">
-            {doc.originalName || doc.title || doc.url || 'Untitled'}
-          </p>
-          {quality && (
-            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${quality.cls}`}>
-              <QIcon className="h-2.5 w-2.5" />
-              {quality.label}
-            </span>
-          )}
-        </div>
-        {doc.url && <p className="text-[11px] text-gray-400 truncate mt-0.5">{doc.url}</p>}
+      <div className="line-clamp-2 text-sm font-semibold leading-snug">{docTitle(doc)}</div>
+      <div className="-mt-1.5 truncate text-[11px] text-gray-400">{doc.status === 'failed' ? <span className="text-danger">Processing failed</span> : docSub(doc)}</div>
+      <div className="mt-auto flex items-center gap-2">
+        <Progress value={progress} className="flex-1" />
+        <span className="text-xs font-semibold tabular-nums">{progress}%</span>
       </div>
-      <div className="flex items-center gap-2 flex-shrink-0">
-        <StatusPill status={doc.status} />
-        <button
-          onClick={onTogglePrimary}
-          className={`p-1.5 rounded-lg transition-all cursor-pointer ${doc.isPrimary
-              ? 'text-amber-500'
-              : 'text-gray-300 hover:text-amber-400 opacity-0 group-hover:opacity-100'
-            }`}
-        >
-          <Star className={`h-3.5 w-3.5 ${doc.isPrimary ? 'fill-current' : ''}`} />
-        </button>
-        <button
-          onClick={onDelete}
-          className="p-1.5 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 transition-all cursor-pointer opacity-0 group-hover:opacity-100"
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </button>
-        <ChevronRight className="h-4 w-4 text-gray-300 group-hover:text-gray-600 group-hover:translate-x-0.5 transition-all" />
+      <div className="flex flex-wrap gap-1">
+        {writing
+          ? <span className="chip chip-accent"><Spinner className="h-2.5 w-2.5" />Writing modules</span>
+          : doc.moduleCount > 0 && <span className="chip">{doc.moduleCount} modules</span>}
+        {quality && <span className={`chip ${quality.cls}`}>{quality.label}</span>}
       </div>
-    </motion.div>
+    </div>
+  );
+}
+
+function DocRow({ doc, progress, onOpen, onDelete, onStar }) {
+  const busy = BUSY.includes(doc.status);
+  return (
+    <div
+      role="link"
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={openOnKey(onOpen)}
+      className="group grid cursor-pointer grid-cols-[minmax(0,1fr)_56px] items-center gap-3 border-b border-gray-50 px-4 py-[11px] text-[13px] transition-colors last:border-0 hover:bg-gray-50 md:grid-cols-[minmax(0,1fr)_110px_90px_130px_56px]"
+    >
+      <span className="min-w-0">
+        <span className="block truncate font-semibold">{docTitle(doc)}</span>
+        <span className="block truncate text-[11px] text-gray-400">{docSub(doc)}</span>
+      </span>
+      <span className="hidden text-gray-500 md:block">{docMeta(doc)}</span>
+      <span className="hidden tabular-nums text-gray-500 md:block">{doc.moduleCount || '–'}</span>
+      <span className="hidden items-center gap-2 md:flex">
+        {busy ? <span className="flex items-center gap-1.5 text-xs text-sky-700"><Spinner />Processing</span> : (
+          <>
+            <Progress value={progress} className="flex-1" />
+            <span className="w-8 text-xs tabular-nums">{progress}%</span>
+          </>
+        )}
+      </span>
+      <span className="flex items-center justify-end">
+        <DeleteButton onDelete={onDelete} />
+        <StarButton doc={doc} onStar={onStar} />
+        <ChevronRight className="hidden h-3.5 w-3.5 text-gray-300 md:block" />
+      </span>
+    </div>
   );
 }

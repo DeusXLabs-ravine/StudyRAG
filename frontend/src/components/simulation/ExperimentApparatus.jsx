@@ -88,7 +88,7 @@ export default function ExperimentApparatus({ simulation, onSelect }) {
                         <Box args={[0.25, 0.25, 0.25]} position={[0, 0.4, 0]}>
                             <meshStandardMaterial color="#8e44ad" metalness={0.5} roughness={0.2} />
                             <Html distanceFactor={10} position={[0, 0.3, 0]}>
-                                <div className="text-[6px] font-black text-white bg-black/60 px-1 rounded uppercase shadow-xl">1.0kg</div>
+                                <div className="text-[6px] font-semibold text-white bg-black/60 px-1 rounded shadow-[0_8px_24px_rgba(11,18,32,0.08)]">1.0kg</div>
                             </Html>
                         </Box>
                     </group>
@@ -133,13 +133,13 @@ export default function ExperimentApparatus({ simulation, onSelect }) {
 
             {/* Label and UI */}
             <Html position={[0, 2.5, 0]} center distanceFactor={12}>
-                <div className={`transition-all duration-500 flex flex-col items-center pointer-events-none ${hovered ? 'scale-110 opacity-100' : 'scale-75 opacity-0'}`}>
-                    <div className="bg-[#1a1b1e]/95 backdrop-blur-2xl px-5 py-2.5 rounded-2xl border border-white/20 whitespace-nowrap shadow-[0_25px_50px_rgba(0,0,0,0.5)] flex items-center gap-3">
+                <div className={`transition duration-500 flex flex-col items-center pointer-events-none ${hovered ? 'scale-110 opacity-100' : 'scale-75 opacity-0'}`}>
+                    <div className="bg-[#1a1b1e]/95 px-5 py-2.5 rounded-2xl border border-white/20 whitespace-nowrap shadow-[0_25px_50px_rgba(0,0,0,0.5)] flex items-center gap-3">
                         <div className="w-2.5 h-2.5 rounded-full bg-primary animate-pulse shadow-[0_0_10px_rgba(0,184,148,0.8)]" />
-                        <span className="text-[11px] font-black text-white uppercase tracking-[0.25em]">{simulation.title}</span>
+                        <span className="text-[11px] font-semibold text-white ">{simulation.title}</span>
                     </div>
                     <div className="mt-4 flex items-center gap-2">
-                        <div className="bg-primary/20 backdrop-blur-md px-3 py-1 rounded-full text-[9px] font-black text-primary uppercase tracking-widest border border-primary/20 shadow-lg animate-bounce">
+                        <div className="bg-primary/20 px-3 py-1 rounded-full text-[11px] font-semibold text-primary border border-primary/20 shadow-lg animate-bounce">
                             ACTIVATE ANALYSIS
                         </div>
                     </div>

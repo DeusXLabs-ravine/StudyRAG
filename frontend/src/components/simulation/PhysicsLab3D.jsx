@@ -66,23 +66,23 @@ function Scene({ simulations, onSelect }) {
 export default function PhysicsLab3D({ simulations, onSelect }) {
     const safeSimulations = Array.isArray(simulations) ? simulations : [];
     return (
-        <div className="w-full h-[700px] bg-[#f8f9fa] rounded-3xl overflow-hidden border-2 border-white shadow-[0_50px_100px_-20px_rgba(0,0,0,0.15)] relative">
+        <div className="w-full h-[700px] bg-[#f8f9fa] rounded-[18px] overflow-hidden border-2 border-white shadow-[0_50px_100px_-20px_rgba(0,0,0,0.15)] relative">
             <div className="absolute top-8 left-8 z-10 flex flex-col gap-2 pointer-events-none">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
-                        <span className="text-white font-black text-lg">3D</span>
+                    <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-lg">
+                        <span className="text-white font-semibold text-lg">3D</span>
                     </div>
                     <div>
-                        <h2 className="text-sm font-black text-gray-900 uppercase tracking-[0.4em]">Spatial Workspace</h2>
-                        <p className="text-[10px] font-black text-blue-600 uppercase tracking-widest flex items-center gap-2">
+                        <h2 className="text-sm font-semibold text-gray-900 ">Lab floor</h2>
+                        <p className="text-[11px] font-semibold text-blue-600 flex items-center gap-2">
                             <span className="w-2 h-2 rounded-full bg-blue-600 animate-ping" />
-                            Telemetry Active
+                            Ready
                         </p>
                     </div>
                 </div>
             </div>
 
-            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 flex gap-8 text-[10px] font-black text-gray-500 uppercase tracking-[0.25em] bg-white/90 backdrop-blur-2xl px-8 py-4 rounded-[1.5rem] border border-white shadow-2xl">
+            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 flex gap-8 text-[11px] font-semibold text-gray-500 bg-white/90 px-8 py-4 rounded-[1.5rem] border border-white shadow-[0_16px_40px_rgba(11,18,32,0.14)]">
                 <div className="flex items-center gap-3">
                     <span className="text-primary px-2 py-0.5 rounded bg-primary/5 border border-primary/10">DRAG</span>
                     to explore
@@ -100,7 +100,7 @@ export default function PhysicsLab3D({ simulations, onSelect }) {
             </div>
 
             <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 12, 18], fov: 35 }}>
-                <Suspense fallback={<Html center><div className="flex flex-col items-center gap-4"><div className="w-12 h-12 border-4 border-primary/10 border-t-primary rounded-full animate-spin" /><div className="text-xs font-black text-gray-400 uppercase tracking-widest">Constructing Scene...</div></div></Html>}>
+                <Suspense fallback={<Html center><div className="flex flex-col items-center gap-4"><div className="w-12 h-12 border-4 border-primary/10 border-t-primary rounded-full animate-spin" /><div className="text-xs font-semibold text-gray-400 ">Constructing Scene...</div></div></Html>}>
                     <OrbitControls
                         enablePan={false}
                         maxPolarAngle={Math.PI / 2.1}

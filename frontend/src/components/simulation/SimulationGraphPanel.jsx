@@ -27,9 +27,9 @@ export default function SimulationGraphPanel({ graphData, seriesConfig = [] }) {
             <button
               key={s.key}
               onClick={() => toggleSeries(s.key)}
-              className={`px-2.5 py-1 rounded-full text-[10px] font-bold transition-all border ${active
-                ? 'text-white shadow-sm'
-                : 'bg-gray-50 text-gray-400 border-gray-200'}`}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition border ${active
+ ? 'text-white shadow-sm'
+ : 'bg-gray-50 text-gray-400 border-gray-200'}`}
               style={active ? { backgroundColor: color, borderColor: color } : {}}
             >
               {s.label}{s.unit ? ` (${s.unit})` : ''}

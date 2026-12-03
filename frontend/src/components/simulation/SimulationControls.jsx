@@ -23,14 +23,14 @@ export default function SimulationControls({
           {isRunning ? (
             <button
               onClick={onPause}
-              className="flex items-center gap-1.5 px-4 py-2 bg-[#e03131] text-white rounded-lg text-[9px] font-black hover:bg-[#c92a2a] transition-all uppercase tracking-wider active:scale-95"
+              className="flex items-center gap-1.5 px-4 py-2 bg-[#e03131] text-white rounded-lg text-[11px] font-semibold hover:bg-[#c92a2a] transition active:scale-[0.97]"
             >
               <Pause className="h-3.5 w-3.5 fill-current" /> STOP
             </button>
           ) : (
             <button
               onClick={onPlay}
-              className="flex items-center gap-1.5 px-4 py-2 bg-primary text-white rounded-lg text-[9px] font-black hover:bg-primary/90 transition-all uppercase tracking-wider active:scale-95"
+              className="flex items-center gap-1.5 px-4 py-2 bg-primary text-white rounded-lg text-[11px] font-semibold hover:bg-primary/90 transition active:scale-[0.97]"
             >
               <Play className="h-3.5 w-3.5 fill-current" /> START
             </button>
@@ -48,15 +48,15 @@ export default function SimulationControls({
 
         {/* Temporal Compression */}
         <div className="flex flex-col gap-1">
-          <span className="text-[7px] font-black text-gray-300 uppercase tracking-widest leading-none">Warp</span>
+          <span className="text-[11px] font-semibold text-gray-300 leading-none">Warp</span>
           <div className="flex gap-0.5 bg-gray-50 p-0.5 rounded-lg border border-gray-100 shadow-inner">
             {SPEED_OPTIONS.map(s => (
               <button
                 key={s}
                 onClick={() => onSpeedChange(s)}
-                className={`px-2 py-1 rounded-md text-[8px] font-black transition-all ${speed === s
-                  ? 'bg-white text-primary shadow-sm border border-gray-200/50'
-                  : 'text-gray-400 hover:text-gray-600'}`}
+                className={`px-2 py-1 rounded-md text-[11px] font-semibold transition ${speed === s
+ ? 'bg-white text-primary shadow-sm border border-gray-200/50'
+ : 'text-gray-400 hover:text-gray-600'}`}
               >
                 {s}x
               </button>
@@ -68,12 +68,12 @@ export default function SimulationControls({
       {/* Analytics Compact Header */}
       <div className="flex items-center justify-between py-1">
         <div className="flex items-center gap-2">
-          <div className="w-1.5 h-4 bg-primary/20 bg-gradient-to-b from-primary to-primary/40 rounded-full" />
-          <h4 className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Parameters</h4>
+          <div className="w-1.5 h-4 bg-primary/20 bg-primary rounded-full" />
+          <h4 className="text-[11px] font-semibold text-gray-400 ">Parameters</h4>
         </div>
         <div className="flex flex-col items-end">
-          <span className="text-[7px] font-black text-gray-300 uppercase">Clock</span>
-          <span className="text-[11px] font-black font-mono text-primary tabular-nums tracking-tighter">
+          <span className="text-[11px] font-semibold text-gray-300 ">Clock</span>
+          <span className="text-[11px] font-semibold font-mono text-primary tabular-nums tracking-tighter">
             {time.toFixed(3)}s
           </span>
         </div>
@@ -86,12 +86,12 @@ export default function SimulationControls({
             return (
               <label key={p.key} className="flex items-center justify-between gap-4 py-0.5 border-b border-gray-50 pb-2">
                 <div className="flex flex-col">
-                  <span className="text-[10px] font-black text-gray-800 uppercase tracking-tight">{p.label}</span>
-                  <span className="text-[8px] font-medium text-gray-400">System State</span>
+                  <span className="text-[11px] font-semibold text-gray-800 tracking-tight">{p.label}</span>
+                  <span className="text-[11px] font-medium text-gray-400">System State</span>
                 </div>
                 <button
                   onClick={() => onParamChange(p.key, !params[p.key])}
-                  className={`w-10 h-5 rounded-full transition-all duration-300 relative border-2 ${params[p.key] ? 'bg-primary border-primary shadow-lg shadow-primary/20' : 'bg-gray-200 border-gray-300 shadow-inner'}`}
+                  className={`w-10 h-5 rounded-full transition duration-300 relative border-2 ${params[p.key] ? 'bg-primary border-primary shadow-lg' : 'bg-gray-200 border-gray-300 shadow-inner'}`}
                 >
                   <div className={`w-3 h-3 rounded-full bg-white shadow-md absolute top-0.5 transition-transform duration-300 ${params[p.key] ? 'translate-x-5' : 'translate-x-0.5'}`} />
                 </button>
@@ -101,12 +101,12 @@ export default function SimulationControls({
           if (p.type === 'select') {
             return (
               <label key={p.key} className="flex flex-col gap-1.5 border-b border-gray-50 pb-3">
-                <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">{p.label}</span>
+                <span className="text-[11px] font-semibold text-gray-400 ">{p.label}</span>
                 <div className="relative group">
                   <select
                     value={params[p.key]}
                     onChange={e => onParamChange(p.key, e.target.value)}
-                    className="w-full appearance-none text-[10px] bg-gray-50 border-2 border-gray-100 rounded-xl px-3 py-2 font-black text-gray-900 focus:ring-4 focus:ring-primary/10 focus:border-primary outline-none transition-all cursor-pointer"
+                    className="w-full appearance-none text-[11px] bg-gray-50 border-2 border-gray-100 rounded-xl px-3 py-2 font-semibold text-gray-900 focus:ring-4 focus:ring-primary/10 focus:border-primary outline-none transition cursor-pointer"
                   >
                     {p.options.map(o => (
                       <option key={o.value} value={o.value}>{o.label}</option>
@@ -123,12 +123,12 @@ export default function SimulationControls({
           return (
             <label key={p.key} className="flex flex-col gap-1.5 pb-2 border-b border-gray-50 last:border-0 last:pb-0">
               <div className="flex justify-between items-center">
-                <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">{p.label}</span>
+                <span className="text-[11px] font-semibold text-gray-400 ">{p.label}</span>
                 <div className="flex items-baseline gap-1 bg-gray-50 border border-gray-100 px-2 py-0.5 rounded-md shadow-sm">
-                  <span className="text-[10px] font-black font-mono text-gray-900 tabular-nums">
+                  <span className="text-[11px] font-semibold font-mono text-gray-900 tabular-nums">
                     {typeof params[p.key] === 'number' ? params[p.key].toFixed(p.step < 1 ? 2 : p.step < 0.1 ? 3 : 1) : params[p.key]}
                   </span>
-                  {p.unit && <span className="text-[7px] font-black text-primary/60 uppercase">{p.unit}</span>}
+                  {p.unit && <span className="text-[11px] font-semibold text-primary/60 ">{p.unit}</span>}
                 </div>
               </div>
               <div className="relative flex items-center h-4">

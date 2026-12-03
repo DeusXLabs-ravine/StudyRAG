@@ -1,13 +1,17 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Search, Atom, Beaker, Cpu, Flame, Box, LayoutGrid } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Search, Atom, Beaker, Cpu, Flame, Box, LayoutGrid } from 'lucide-react';
 import { useSubscription } from '../hooks/useSubscription';
 import LockedPage from '../components/paywall/LockedPage';
+import { Spinner } from '../components/ui/kit';
 import SimulationCard from '../components/simulation/SimulationCard';
 import SimulationViewer from '../components/simulation/SimulationViewer';
 import PhysicsLab3D from '../components/simulation/PhysicsLab3D';
 import { getAllSimulations, getSimulation, CATEGORIES } from '../components/simulation/engines/registry';
+
+const MotionDiv = motion.div;
+const MotionButton = motion.button;
 
 const LAB_SECTIONS = [
   {
@@ -15,7 +19,7 @@ const LAB_SECTIONS = [
     title: 'Physics Lab',
     description: 'Mechanics, waves, electromagnetism, and thermodynamics simulations.',
     icon: Atom,
-    color: 'text-blue-600 bg-blue-50 border-blue-200',
+    
     available: true,
   },
   {
@@ -23,7 +27,7 @@ const LAB_SECTIONS = [
     title: 'Chemistry Lab',
     description: 'Molecular structures, reactions, and equilibrium visualizations.',
     icon: Beaker,
-    color: 'text-emerald-600 bg-emerald-50 border-emerald-200',
+    
     available: false,
   },
   {
@@ -31,7 +35,7 @@ const LAB_SECTIONS = [
     title: 'Engineering Lab',
     description: 'Circuit design, signal processing, and control systems.',
     icon: Cpu,
-    color: 'text-purple-600 bg-purple-50 border-purple-200',
+    
     available: false,
   },
   {
@@ -39,7 +43,7 @@ const LAB_SECTIONS = [
     title: 'Thermo Lab',
     description: 'Heat engines, entropy, and phase diagrams.',
     icon: Flame,
-    color: 'text-orange-600 bg-orange-50 border-orange-200',
+    
     available: false,
   },
 ];
@@ -113,39 +117,23 @@ export default function Simulations() {
   // Simulation viewer mode
   if (simId) {
     return (
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-6">
-        <div className="flex items-center justify-between gap-4 mb-3 border-b border-gray-100 pb-2">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => setSearchParams({ lab: 'physics' })}
-              className="flex items-center gap-2 p-2 bg-white border border-gray-200 rounded-xl text-gray-400 hover:text-primary hover:border-primary/20 transition-all group shadow-sm"
-              title="Back to Wing"
-            >
-              <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
-            </button>
-            <div className="h-8 w-px bg-gray-200" />
-            <div className="flex flex-col">
-              <div className="flex items-center gap-2">
-                <span className="text-[9px] font-black text-primary uppercase tracking-[0.2em] opacity-60">Module</span>
-                <h1 className="text-xl font-black text-gray-900 tracking-tight">{simInfo?.title}</h1>
-              </div>
-            </div>
-          </div>
-
-          <div className="hidden md:flex items-center gap-6">
-            <div className="flex flex-col items-end">
-              <span className="text-[8px] font-black text-gray-400 uppercase tracking-widest">Status</span>
-              <span className="text-[9px] font-bold text-green-600 flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" /> LIVE STREAMING
-              </span>
-            </div>
-          </div>
+      <div className="page max-w-[1600px] gap-3">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setSearchParams({ lab: 'physics' })}
+            className="btn btn-soft btn-icon"
+            title="Back to the lab"
+            aria-label="Back to the lab"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+          <h1 className="title-section">{simInfo?.title}</h1>
         </div>
 
         {loadingEngine ? (
-          <div className="flex flex-col items-center justify-center h-[500px] bg-white rounded-3xl border-2 border-gray-50 shadow-inner">
-            <div className="w-12 h-12 border-4 border-primary/10 border-t-primary rounded-full animate-spin mb-4" />
-            <div className="text-[10px] font-black text-gray-400 uppercase tracking-[0.3em]">Initializing Core...</div>
+          <div className="flex h-[480px] flex-col items-center justify-center gap-3 rounded-2xl border border-line">
+            <Spinner className="h-6 w-6" />
+            <div className="text-xs text-gray-500">Loading simulation</div>
           </div>
         ) : (
           <SimulationViewer engineModule={engineModule} initialParams={initialParams} />
@@ -157,201 +145,139 @@ export default function Simulations() {
   // Physics lab catalog
   if (labSection === 'physics') {
     return (
-      <div className="min-h-screen bg-[#f1f3f5] pb-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="flex items-center justify-between mb-8">
-            <button
-              onClick={() => setSearchParams({})}
-              className="flex items-center gap-2 text-xs font-black text-gray-400 hover:text-primary transition-all uppercase tracking-widest group"
-            >
-              <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
-              Return to Laboratory Entry
-            </button>
+      <div className="page max-w-7xl stagger">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button onClick={() => setSearchParams({})} className="btn btn-soft btn-sm">
+            <ArrowLeft className="h-3.5 w-3.5" /> All labs
+          </button>
+          <div className="flex gap-1 rounded-full bg-gray-100 p-1">
+            {[{ key: '3d', Ico: Box, label: '3D view' }, { key: '2d', Ico: LayoutGrid, label: 'Grid' }].map(({ key, Ico, label }) => (
+              <button
+                key={key}
+                onClick={() => setViewMode(key)}
+                className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-[background-color,color,scale] duration-150 active:scale-[0.97] ${viewMode === key ? 'bg-ink text-white' : 'text-gray-500 hover:text-ink'}`}
+              >
+                <Ico className="h-3.5 w-3.5" /> {label}
+              </button>
+            ))}
+          </div>
+        </div>
 
-            <div className="flex items-center bg-gray-200/50 p-1 rounded-xl border border-gray-200 shadow-sm">
-              <button
-                onClick={() => setViewMode('3d')}
-                className={`flex items-center gap-2 px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${viewMode === '3d' ? 'bg-white text-primary shadow-sm border border-gray-100' : 'text-gray-500 hover:text-gray-700'}`}
-              >
-                <Box className="h-3.5 w-3.5" /> 3D View
-              </button>
-              <button
-                onClick={() => setViewMode('2d')}
-                className={`flex items-center gap-2 px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${viewMode === '2d' ? 'bg-white text-primary shadow-sm border border-gray-100' : 'text-gray-500 hover:text-gray-700'}`}
-              >
-                <LayoutGrid className="h-3.5 w-3.5" /> Classic
-              </button>
-            </div>
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+          <div className="max-w-xl">
+            <h1 className="title-page">Physics Lab</h1>
+            <p className="mt-1.5 text-sm text-gray-500">
+              Mechanics, waves and electromagnetism. Open a simulation, change its settings and watch what happens.
+            </p>
           </div>
 
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 border-b-2 border-gray-200 pb-8">
-            <div className="max-w-2xl">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
-                  <Atom className="h-5 w-5 text-white" />
-                </div>
-                <h1 className="text-3xl font-black text-gray-900 tracking-tighter uppercase">Physics Experimental Wing</h1>
-              </div>
-              <p className="text-sm text-gray-500 font-medium leading-relaxed">
-                Advanced computational models for mechanics and thermodynamics.
-                Select a module below to initialize the experimental apparatus and begin data acquisition.
-              </p>
+          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative sm:w-56">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="Search simulations"
+                aria-label="Search simulations"
+                className="field w-full pl-10"
+              />
             </div>
-
-            <div className="flex flex-col sm:flex-row items-center gap-4">
-              <div className="relative w-full sm:w-64 group">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 group-focus-within:text-primary transition-colors" />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  placeholder="Filter Modules..."
-                  className="w-full pl-10 pr-4 py-2.5 bg-white border-2 border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all placeholder:text-gray-400"
-                />
-              </div>
-              <div className="flex gap-2 p-1 bg-gray-200/50 rounded-xl border border-gray-200">
-                {CATEGORIES.map(c => (
-                  <button
-                    key={c.key}
-                    onClick={() => setCategory(c.key)}
-                    className={`px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${category === c.key
-                      ? 'bg-white text-primary shadow-sm border border-gray-100'
-                      : 'text-gray-500 hover:text-gray-900'}`}
-                  >
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <AnimatePresence mode="wait">
-            {viewMode === '3d' && !search.trim() && category === 'all' ? (
-              <motion.div
-                key="3d-view"
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 1.05 }}
-                transition={{ duration: 0.5, ease: "circOut" }}
-              >
-                <PhysicsLab3D simulations={allSims} onSelect={(id) => setSearchParams({ sim: id })} />
-              </motion.div>
-            ) : (
-              <motion.div
-                key="2d-view"
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -30 }}
-                transition={{ duration: 0.5, ease: "circOut" }}
-                className="relative"
-              >
-                <div className="absolute -inset-4 bg-white/40 backdrop-blur-3xl rounded-3xl border-2 border-white pointer-events-none shadow-[0_30px_60px_-15px_rgba(0,0,0,0.05)]" />
-
-                <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 p-4">
-                  {filtered.map((sim, i) => (
-                    <motion.div
-                      key={sim.id}
-                      initial={{ opacity: 0, y: 30 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{
-                        type: "spring",
-                        stiffness: 100,
-                        damping: 15,
-                        delay: i * 0.1
-                      }}
-                      className="perspective-1000"
-                    >
-                      <SimulationCard
-                        simulation={sim}
-                        onClick={() => setSearchParams({ sim: sim.id })}
-                      />
-                    </motion.div>
-                  ))}
-                </div>
-
-                {filtered.length === 0 && (
-                  <div className="relative text-center py-24 bg-white/50 rounded-3xl border-2 border-dashed border-gray-300">
-                    <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                      <Search className="h-8 w-8 text-gray-300" />
-                    </div>
-                    <h3 className="text-sm font-black text-gray-900 uppercase tracking-widest">No matching experimental modules found</h3>
-                    <p className="text-xs text-gray-400 font-medium mt-1">Adjust your search parameters or select a different department.</p>
-                  </div>
-                )}
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* Lab Notes / Industrial details at bottom */}
-          <div className="mt-16 flex items-center justify-center gap-8 border-t border-gray-200 pt-12">
-            <div className="flex flex-col items-center gap-1 opacity-40">
-              <span className="text-[10px] font-black text-gray-500 uppercase tracking-[0.3em]">Facility Status</span>
-              <span className="text-[9px] font-bold text-green-600 flex items-center gap-1.5">
-                <div className="w-1.5 h-1.5 rounded-full bg-green-500" /> OPERATIONAL
-              </span>
-            </div>
-            <div className="flex flex-col items-center gap-1 opacity-40">
-              <span className="text-[10px] font-black text-gray-500 uppercase tracking-[0.3em]">Engine Version</span>
-              <span className="text-[9px] font-mono font-bold text-gray-600">v4.0.2-BETA</span>
-            </div>
-            <div className="flex flex-col items-center gap-1 opacity-40">
-              <span className="text-[10px] font-black text-gray-500 uppercase tracking-[0.3em]">Sync Latency</span>
-              <span className="text-[9px] font-mono font-bold text-gray-600">0.04ms</span>
+            <div className="flex min-w-0 max-w-full gap-1 overflow-x-auto rounded-full bg-gray-100 p-1">
+              {CATEGORIES.map(c => (
+                <button
+                  key={c.key}
+                  onClick={() => setCategory(c.key)}
+                  className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-[background-color,color,scale] duration-150 active:scale-[0.97] ${category === c.key ? 'bg-ink text-white' : 'text-gray-500 hover:text-ink'}`}
+                >
+                  {c.label}
+                </button>
+              ))}
             </div>
           </div>
         </div>
+
+        <AnimatePresence mode="wait">
+          {viewMode === '3d' && !search.trim() && category === 'all' ? (
+            <MotionDiv
+              key="3d-view"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
+            >
+              <PhysicsLab3D simulations={allSims} onSelect={(id) => setSearchParams({ sim: id })} />
+            </MotionDiv>
+          ) : (
+            <MotionDiv
+              key="2d-view"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
+            >
+              <div className="stagger grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {filtered.map((sim) => (
+                  <SimulationCard
+                    key={sim.id}
+                    simulation={sim}
+                    onClick={() => setSearchParams({ sim: sim.id })}
+                  />
+                ))}
+              </div>
+
+              {filtered.length === 0 && (
+                <div className="rounded-2xl border border-dashed border-gray-300 px-5 py-16 text-center">
+                  <div className="text-[15px] font-semibold">No simulations found</div>
+                  <p className="mt-1 text-[13px] text-gray-500">Try a different search or category.</p>
+                </div>
+              )}
+            </MotionDiv>
+          )}
+        </AnimatePresence>
       </div>
     );
   }
 
   // Lab landing page
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8">
-      <div className="mb-8">
-        <h1 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">Experimental Lab</h1>
-        <p className="text-sm text-gray-500 font-medium mt-2 leading-relaxed">
-          Welcome to the institutional experimental simulations platform.
-          Please select a department to begin your hands-on research.
+    <div className="page max-w-3xl stagger">
+      <div>
+        <h1 className="title-page">Lab</h1>
+        <p className="mt-1.5 max-w-md text-sm text-gray-500">
+          Interactive simulations you can run and change. Pick a lab to start.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-        {LAB_SECTIONS.map((lab, i) => {
+      <div className="stagger grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {LAB_SECTIONS.map((lab) => {
           const Icon = lab.icon;
           return (
-            <motion.button
+            <button
               key={lab.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05 }}
               onClick={() => lab.available && setSearchParams({ lab: lab.id })}
               disabled={!lab.available}
-              className={`text-left w-full bg-white rounded-2xl border-2 p-8 transition-all relative overflow-hidden group ${lab.available
-                ? 'border-gray-100 hover:border-primary/20 hover:shadow-xl cursor-pointer active:scale-[0.99]'
-                : 'border-gray-50 opacity-50 cursor-not-allowed'}`}
+              className={`group flex w-full flex-col gap-3 rounded-2xl p-5 text-left transition-[background-color,scale] duration-150 ${lab.available
+                ? 'bg-tile hover:bg-[#EBEFF4] active:scale-[0.98]'
+                : 'cursor-not-allowed border border-line opacity-60'}`}
             >
-              <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-
-              <div className="flex items-start gap-6 relative z-10">
-                <div className={`w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 border shadow-sm transition-transform group-hover:scale-110 ${lab.color}`}>
-                  <Icon className="h-6 w-6" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-lg font-black text-gray-900 group-hover:text-primary transition-colors">{lab.title}</h3>
-                    {!lab.available && (
-                      <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-gray-100 text-gray-400 uppercase tracking-wider">Restricted Access</span>
-                    )}
-                  </div>
-                  <p className="text-xs text-gray-500 font-medium mt-1.5 leading-relaxed">{lab.description}</p>
-                  {lab.available && (
-                    <p className="text-[10px] font-black text-primary mt-4 uppercase tracking-[0.2em] flex items-center gap-2">
-                      ENTER FACILITY <span className="w-8 h-px bg-primary/30 group-hover:w-12 transition-all" />
-                    </p>
-                  )}
-                </div>
-              </div>
-            </motion.button>
+              <span className="flex items-center justify-between">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-white text-sky-700">
+                  <Icon className="h-5 w-5" />
+                </span>
+                {!lab.available && <span className="chip">Coming soon</span>}
+              </span>
+              <span>
+                <span className="block text-base font-semibold">{lab.title}</span>
+                <span className="mt-1 block text-[13px] leading-normal text-gray-500">{lab.description}</span>
+              </span>
+              {lab.available && (
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700">
+                  Open lab
+                  <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" />
+                </span>
+              )}
+            </button>
           );
         })}
       </div>

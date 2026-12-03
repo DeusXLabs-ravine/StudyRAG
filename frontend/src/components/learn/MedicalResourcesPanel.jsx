@@ -13,10 +13,10 @@ const SOURCE_CONFIG = {
   icd10: {
     label: 'ICD-10',
     icon: Hash,
-    bg: 'bg-emerald-50',
-    border: 'border-emerald-100',
-    text: 'text-emerald-700',
-    badge: 'bg-emerald-100 text-emerald-700',
+    bg: 'bg-sky-50',
+    border: 'border-sky-100',
+    text: 'text-sky-700',
+    badge: 'bg-sky-100 text-sky-700',
   },
   wikidoc: {
     label: 'WikiDoc',
@@ -37,10 +37,10 @@ const SOURCE_CONFIG = {
   open_textbook: {
     label: 'Open Textbook',
     icon: Library,
-    bg: 'bg-amber-50',
-    border: 'border-amber-100',
-    text: 'text-amber-700',
-    badge: 'bg-amber-100 text-amber-700',
+    bg: 'bg-gray-50',
+    border: 'border-gray-100',
+    text: 'text-gray-700',
+    badge: 'bg-gray-100 text-gray-700',
   },
   web: {
     label: 'Web',
@@ -108,7 +108,7 @@ export default function MedicalResourcesPanel({ resources }) {
         {Object.entries(grouped).map(([sourceType, items]) => {
           const cfg = getSourceConfig(sourceType);
           return (
-            <span key={sourceType} className={`px-2.5 py-1 text-[10px] font-bold rounded-full ${cfg.badge} flex items-center gap-1`}>
+            <span key={sourceType} className={`px-2.5 py-1 text-[11px] font-bold rounded-full ${cfg.badge} flex items-center gap-1`}>
               <cfg.icon className="h-3 w-3" />
               {cfg.label} ({items.length})
             </span>
@@ -130,11 +130,11 @@ export default function MedicalResourcesPanel({ resources }) {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-0.5">
-                    <span className={`text-[9px] font-black uppercase tracking-widest ${cfg.text}`}>
+                    <span className={`text-[11px] font-semibold ${cfg.text}`}>
                       {cfg.label}
                     </span>
                     {resource.topic && (
-                      <span className="text-[9px] font-bold text-gray-400">
+                      <span className="text-[11px] font-bold text-gray-400">
                         · {resource.topic}
                       </span>
                     )}

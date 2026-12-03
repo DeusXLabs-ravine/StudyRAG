@@ -7,15 +7,18 @@ import rehypeKatex from 'rehype-katex';
 import * as flashcardService from '../services/flashcardService';
 import useDocumentStore from '../store/documentStore';
 import { MorphingSquare } from '../components/ui/morphing-square';
+import { Spinner } from '../components/ui/kit';
 import { AILoader } from '../components/ui/ai-loader';
 import TTSButton from '../components/common/TTSButton';
 
 const QUALITY_BUTTONS = [
-  { quality: 1, label: 'Again', color: 'bg-red-50 text-red-600 hover:bg-red-100', desc: 'Forgot completely' },
-  { quality: 2, label: 'Hard', color: 'bg-orange-50 text-orange-600 hover:bg-orange-100', desc: 'Took effort' },
-  { quality: 3, label: 'Good', color: 'bg-blue-50 text-blue-600 hover:bg-blue-100', desc: 'Recalled correctly' },
-  { quality: 4, label: 'Easy', color: 'bg-green-50 text-green-600 hover:bg-green-100', desc: 'Instant recall' },
+  { quality: 1, label: 'Again', color: 'bg-[#FEF3F2] text-[#B42318] hover:bg-[#FEE4E2]', desc: 'Forgot completely' },
+  { quality: 2, label: 'Hard', color: 'bg-tile text-gray-700 hover:bg-[#EBEFF4]', desc: 'Took effort' },
+  { quality: 3, label: 'Good', color: 'bg-sky-50 text-sky-800 hover:bg-sky-100', desc: 'Recalled correctly' },
+  { quality: 4, label: 'Easy', color: 'bg-ink text-white hover:bg-[#1B2740]', desc: 'Instant recall' },
 ];
+
+const MotionDiv = motion.div;
 
 export default function Flashcards() {
   const { documents, fetchDocuments } = useDocumentStore();
@@ -42,7 +45,7 @@ export default function Flashcards() {
     try {
       const data = await flashcardService.listFlashcards();
       setDecks(Array.isArray(data) ? data : []);
-    } catch (err) {
+    } catch {
       // ignore
     } finally {
       setLoading(false);
@@ -110,7 +113,7 @@ export default function Flashcards() {
       const updatedCards = [...currentDeck.cards];
       updatedCards[currentIndex] = updatedCard;
       setCurrentDeck({ ...currentDeck, cards: updatedCards });
-    } catch (err) {
+    } catch {
       // ignore
     }
     // Reset timer for next card or keep it cumulative? 
@@ -144,7 +147,7 @@ export default function Flashcards() {
     try {
       await flashcardService.deleteDeck(deckId);
       setDecks(prev => prev.filter(d => d.id !== deckId));
-    } catch (err) {
+    } catch {
       // ignore
     }
   };
@@ -164,128 +167,100 @@ export default function Flashcards() {
   // Deck selection / generation view
   if (!currentDeck) {
     return (
-      <div className="max-w-xl mx-auto px-4 py-8 md:py-8">
+      <div className="page max-w-2xl stagger">
         {error && (
-          <div className="mb-6 flex items-start gap-3 px-5 py-4 bg-red-50 border border-red-100 rounded-2xl text-sm text-red-700 font-bold">
+          <div className="flex items-start gap-3 rounded-2xl bg-[#FEF3F2] px-4 py-3 text-sm text-[#B42318]">
             <span className="flex-1">{error}</span>
-            <button onClick={() => setError(null)} className="text-red-400 hover:text-red-600 transition-colors shrink-0">✕</button>
+            <button onClick={() => setError(null)} aria-label="Dismiss" className="shrink-0 text-[#B42318]/60 hover:text-[#B42318]">✕</button>
           </div>
         )}
-        <div className="mb-12">
-          <h1 className="text-3xl md:text-5xl font-black text-gray-950 tracking-tight uppercase leading-none">Spaced Repetition</h1>
-          <p className="text-sm md:text-lg text-gray-500 mt-4 font-medium max-w-md">Systematically master key concepts through science-backed recall protocols.</p>
+        <div>
+          <h1 className="title-page">Flashcards</h1>
+          <p className="mt-1.5 max-w-md text-sm text-gray-500">Review what you have learned, and come back to the cards you keep missing.</p>
         </div>
 
-        {/* Generate new deck */}
-        <div className="bg-white rounded-3xl p-6 md:p-8 mb-6 shadow-sm border border-gray-100 relative overflow-hidden">
-          <h2 className="text-[10px] font-black text-gray-950 uppercase tracking-[0.3em] mb-6 flex items-center gap-2">
-            <Library className="h-3.5 w-3.5 text-primary" />
-            Inventory Protocol
-          </h2>
-          <div className="flex flex-col sm:flex-row items-end gap-4 relative z-10">
-            <div className="w-full">
-              <label className="block text-xs font-bold text-gray-500 mb-2">Source Material</label>
-              <div className="relative group">
-                <select
-                  value={selectedDocId || ''}
-                  onChange={e => setSelectedDocId(e.target.value || null)}
-                  className="w-full appearance-none px-5 py-3.5 bg-gray-50 border-0 rounded-2xl text-sm font-bold focus:ring-4 focus:ring-blue-100 transition-all outline-none pr-10 hover:bg-gray-100"
-                >
-                  <option value="">All Documents</option>
-                  {readyDocs.map(doc => (
-                    <option key={doc.id} value={doc.id}>{doc.originalName}</option>
-                  ))}
-                </select>
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400 group-hover:text-blue-500 transition-colors">
-                  <ChevronDown className="h-4 w-4" />
-                </div>
-              </div>
+        <div className="card flex flex-col gap-3.5 p-5">
+          <label htmlFor="fc-source" className="field-label">Build a deck from</label>
+          <div className="flex flex-col items-stretch gap-2 sm:flex-row">
+            <div className="relative flex-1">
+              <select
+                id="fc-source"
+                value={selectedDocId || ''}
+                onChange={e => setSelectedDocId(e.target.value || null)}
+                className="field w-full appearance-none pr-10"
+              >
+                <option value="">All documents</option>
+                {readyDocs.map(doc => (
+                  <option key={doc.id} value={doc.id}>{doc.originalName}</option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
             </div>
-            <button
-              onClick={handleGenerate}
-              disabled={generating}
-              className="w-full sm:w-auto flex items-center justify-center gap-3 px-10 py-4 bg-primary text-white rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-primary/90 transition-all shadow-xl shadow-primary/20 active:scale-95 disabled:opacity-50"
-            >
-              {generating ? <MorphingSquare size="sm" /> : <Play className="h-5 w-5" />}
-              Initialize Deck
+            <button onClick={handleGenerate} disabled={generating} className="btn btn-primary btn-lg">
+              {generating ? <Spinner /> : <Play className="h-4 w-4" />}
+              Create deck
             </button>
           </div>
         </div>
 
-        <div className="p-8 bg-gray-950 rounded-3xl shadow-2xl shadow-gray-200/50 text-white mb-10 relative overflow-hidden group">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-primary/20 rounded-full -mr-32 -mt-32 blur-[80px] transition-transform group-hover:scale-110 duration-700 pointer-events-none" />
-          <div className="relative z-10">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 bg-white/5 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/10">
-                <BookOpen className="h-6 w-6 text-primary" />
-              </div>
-              <h2 className="text-xl font-black tracking-tight uppercase">Smart Review</h2>
-            </div>
-            <p className="text-sm text-gray-400 font-medium mb-6 max-w-md leading-relaxed">
-              Focus specifically on concepts with lower mastery across your entire library.
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] bg-ink p-6 text-white">
+          <div className="max-w-sm">
+            <h2 className="font-wide text-xl">Smart review</h2>
+            <p className="mt-1.5 text-[13px] leading-normal text-[#A9B3C4]">
+              Focus on the concepts you know least across your whole library.
             </p>
-            <button
-              onClick={handleGenerateAdaptive}
-              disabled={generating}
-              className="flex items-center gap-3 px-8 py-3 bg-primary text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-primary/90 transition-all shadow-xl shadow-primary/20 active:scale-95 disabled:opacity-50"
-            >
-              {generating ? <MorphingSquare size="sm" /> : <Play className="h-4 w-4" />}
-              Start Adaptive session
-            </button>
           </div>
+          <button
+            onClick={handleGenerateAdaptive}
+            disabled={generating}
+            className="btn btn-lg bg-white text-ink hover:bg-gray-100 hover:text-ink"
+          >
+            {generating ? <Spinner /> : <BookOpen className="h-4 w-4" />}
+            Start session
+          </button>
         </div>
 
-        {/* Existing decks */}
-        <div className="space-y-6">
-          <div className="flex items-center justify-between px-2">
-            <h2 className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Saved Decks</h2>
-            <span className="text-xs font-bold text-gray-400 bg-gray-100 px-3 py-1 rounded-full">{decks.length} Decks</span>
+        <section className="flex flex-col gap-2.5">
+          <div className="flex items-center justify-between">
+            <h2 className="title-section">Saved decks</h2>
+            <span className="chip">{decks.length} {decks.length === 1 ? 'deck' : 'decks'}</span>
           </div>
 
           {loading ? (
-            <div className="sleek-card p-20 flex flex-col items-center justify-center gap-4">
-              <MorphingSquare size="lg" />
-              <p className="text-xs font-black text-gray-400 uppercase tracking-widest">Loading Library</p>
+            <div className="flex items-center justify-center rounded-2xl border border-line py-16">
+              <Spinner className="h-5 w-5" />
             </div>
           ) : decks.length > 0 ? (
-            <div className="grid grid-cols-1 gap-4">
+            <div className="stagger grid grid-cols-1 gap-2">
               {decks.map(deck => {
                 const stats = getCardStats(deck.cards);
                 return (
-                  <div
-                    key={deck.id}
-                    className="bg-white rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4 hover:shadow-md border border-gray-100 transition-all group hover:border-blue-200"
-                  >
+                  <div key={deck.id} className="card-tile flex flex-col items-stretch gap-3 p-3.5 sm:flex-row sm:items-center">
                     <button
                       onClick={() => { setCurrentDeck(deck); setCurrentIndex(0); setFlipped(false); setStudyMode(false); setSessionStartTime(Date.now()); }}
-                      className="flex items-center gap-4 min-w-0 w-full flex-1 text-left"
+                      className="flex min-w-0 flex-1 items-center gap-3.5 text-left"
                     >
-                      <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:bg-blue-100 transition-colors">
-                        <Layers className="h-6 w-6 text-blue-500 transition-colors" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-base font-bold text-gray-900 truncate mb-1 group-hover:text-blue-600 transition-colors">
-                          {deck.name || `${deck.cards.length} Cards`}
-                        </p>
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[9px] font-bold text-blue-600 bg-blue-50/50 px-2 py-0.5 rounded-md uppercase tracking-wider">{stats.new} New</span>
-                          <span className="text-[9px] font-bold text-amber-600 bg-amber-50/50 px-2 py-0.5 rounded-md uppercase tracking-wider">{stats.learning} Study</span>
-                          <span className="text-[9px] font-bold text-emerald-600 bg-emerald-50/50 px-2 py-0.5 rounded-md uppercase tracking-wider">{stats.mastered} Done</span>
-                        </div>
-                      </div>
+                      <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-white text-sky-700">
+                        <Layers className="h-[18px] w-[18px]" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px] font-semibold">{deck.name || `${deck.cards.length} cards`}</span>
+                        <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <span className="chip">{stats.new ?? 0} new</span>
+                          <span className="chip">{stats.learning ?? 0} learning</span>
+                          <span className="chip chip-accent">{stats.mastered ?? 0} mastered</span>
+                        </span>
+                      </span>
                     </button>
-                    <div className="w-full sm:w-auto flex items-center justify-end gap-2 pt-3 sm:pt-0 border-t sm:border-t-0 border-gray-50">
-                      <button
-                        onClick={() => startSmartStudy(deck.id)}
-                        className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-bold text-[10px] uppercase tracking-widest hover:bg-blue-700 transition-all active:scale-95 shadow-sm shadow-blue-200"
-                        title="Smart Study"
-                      >
-                        <Clock className="h-3.5 w-3.5" /> Smart Study
+                    <div className="flex items-center justify-end gap-1.5">
+                      <button onClick={() => startSmartStudy(deck.id)} className="btn btn-primary btn-sm" title="Smart study">
+                        <Clock className="h-3.5 w-3.5" /> Smart study
                       </button>
                       <button
                         onClick={(e) => handleDeleteDeck(deck.id, e)}
-                        className="p-2.5 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
+                        className="btn btn-icon text-gray-400 hover:bg-white hover:text-[#B42318]"
                         title="Delete deck"
+                        aria-label="Delete deck"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -295,15 +270,12 @@ export default function Flashcards() {
               })}
             </div>
           ) : (
-            <div className="sleek-card p-24 text-center">
-              <div className="w-20 h-20 bg-gray-50 text-gray-300 rounded-3xl flex items-center justify-center mx-auto mb-8">
-                <Layers className="h-10 w-10 opacity-30" />
-              </div>
-              <h3 className="text-xl font-black text-gray-900 mb-2">No flashcards yet</h3>
-              <p className="text-gray-500 max-w-xs mx-auto font-medium">Generate a deck from your documents to start mastering concepts.</p>
+            <div className="rounded-2xl border border-dashed border-gray-300 px-5 py-14 text-center">
+              <div className="text-[15px] font-semibold">No flashcards yet</div>
+              <p className="mx-auto mt-1 max-w-xs text-[13px] text-gray-500">Create a deck from your documents to start reviewing.</p>
             </div>
           )}
-        </div>
+        </section>
       </div>
     );
   }
@@ -321,28 +293,28 @@ export default function Flashcards() {
   }
 
   return (
-    <div className="max-w-xl mx-auto px-4 py-8 md:py-8">
+    <div className="page max-w-2xl">
       <div className="flex items-center justify-between mb-6">
         <button
           onClick={() => { setCurrentDeck(null); setStudyMode(false); loadDecks(); }}
-          className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-xs font-black text-gray-600 hover:text-primary transition-all active:scale-95"
+          className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-xs font-semibold text-gray-600 hover:text-primary transition active:scale-[0.97]"
         >
           <ChevronLeft className="h-4 w-4" /> Back to Decks
         </button>
         <div className="text-center">
-          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Progress</p>
+          <p className="text-[11px] font-semibold text-gray-400 mb-1">Progress</p>
           <div className="flex items-center gap-2">
-            <span className="text-sm font-black text-gray-900">
+            <span className="text-sm font-semibold text-gray-900">
               {currentIndex + 1} / {currentDeck.cards.length}
             </span>
             {studyMode && currentDeck.dueCount !== undefined && (
-              <span className="text-[10px] font-black text-blue-600 bg-blue-50 px-2 py-0.5 rounded-lg uppercase">{currentDeck.dueCount} Due</span>
+              <span className="text-[11px] font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-lg ">{currentDeck.dueCount} Due</span>
             )}
           </div>
         </div>
         <button
           onClick={handleShuffle}
-          className="p-2.5 text-gray-400 hover:text-primary rounded-xl hover:bg-primary/5 border border-transparent hover:border-primary/20 transition-all"
+          className="p-2.5 text-gray-400 hover:text-primary rounded-xl hover:bg-primary/5 border border-transparent hover:border-primary/20 transition"
           title="Shuffle Deck"
         >
           <Shuffle className="h-4 w-4" />
@@ -351,10 +323,10 @@ export default function Flashcards() {
 
       {/* Progress Bar */}
       <div className="w-full bg-gray-100 rounded-full h-2 mb-10 overflow-hidden">
-        <motion.div
+        <MotionDiv
           initial={{ width: 0 }}
           animate={{ width: `${((currentIndex + 1) / currentDeck.cards.length) * 100}%` }}
-          className="bg-primary h-full rounded-full shadow-[0_0_10px_rgba(var(--primary-rgb),0.3)] transition-all"
+          className="bg-primary h-full rounded-full transition"
         />
       </div>
 
@@ -367,33 +339,33 @@ export default function Flashcards() {
             style={{ perspective: '2000px' }}
           >
             <AnimatePresence mode="wait">
-              <motion.div
+              <MotionDiv
                 key={flipped ? 'back' : 'front'}
                 initial={{ rotateY: 90, opacity: 0 }}
                 animate={{ rotateY: 0, opacity: 1 }}
                 exit={{ rotateY: -90, opacity: 0 }}
-                transition={{ type: 'spring', damping: 20, stiffness: 100 }}
-                className={`w-full min-h-[220px] md:min-h-[280px] flex items-center justify-center p-6 md:p-8 rounded-3xl border text-center shadow-xl transition-colors ${flipped
-                  ? 'bg-emerald-50/50 border-emerald-100 shadow-emerald-50/40 text-emerald-900'
-                  : 'bg-white border-blue-100 shadow-blue-50/50'
-                  }`}
+                transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
+                className={`w-full min-h-[220px] md:min-h-[280px] flex items-center justify-center p-6 md:p-8 rounded-[20px] border text-center transition-colors ${flipped
+ ? 'bg-sky-50 border-sky-100 text-ink'
+ : 'bg-white border-line'
+ }`}
               >
                 <div className="max-w-md">
-                  <p className="text-[10px] font-black uppercase tracking-[0.3em] text-gray-400 mb-6">
-                    {flipped ? 'Correct Answer' : 'Question'}
+                  <p className="text-[11px] font-semibold text-gray-400 mb-6">
+                    {flipped ? 'Answer' : 'Question'}
                   </p>
-                  <div className="text-xl md:text-3xl font-black text-gray-900 leading-tight prose prose-xl max-w-none [&_p]:mb-1 [&_ul]:text-left [&_ol]:text-left">
+                  <div className="text-xl md:text-3xl font-semibold text-gray-900 leading-tight prose prose-xl max-w-none [&_p]:mb-1 [&_ul]:text-left [&_ol]:text-left">
                     <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{flipped ? currentCard.back : currentCard.front}</ReactMarkdown>
                   </div>
                   {currentCard.topic && (
                     <div className="mt-8 flex justify-center">
-                      <span className="text-[10px] font-black text-primary/50 bg-primary/5 px-3 py-1 rounded-full uppercase tracking-widest border border-primary/10">
+                      <span className="chip">
                         {currentCard.topic}
                       </span>
                     </div>
                   )}
                 </div>
-              </motion.div>
+              </MotionDiv>
             </AnimatePresence>
           </div>
           <div className="flex justify-center mt-6">
@@ -405,7 +377,7 @@ export default function Flashcards() {
       {/* Rating Buttons */}
       <AnimatePresence>
         {flipped && (
-          <motion.div
+          <MotionDiv
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8"
@@ -414,13 +386,13 @@ export default function Flashcards() {
               <button
                 key={btn.quality}
                 onClick={() => handleReview(btn.quality)}
-                className={`flex flex-col items-center gap-1.5 px-4 py-4 rounded-2xl text-xs font-black ${btn.color} border border-transparent hover:border-current/20 transition-all shadow-sm active:scale-95`}
+                className={`flex flex-col items-center gap-1.5 px-4 py-4 rounded-2xl text-xs font-semibold ${btn.color} border border-transparent hover:border-current/20 transition active:scale-[0.97]`}
               >
                 <span>{btn.label}</span>
-                <span className="text-[9px] font-bold opacity-60 uppercase tracking-tighter">{btn.desc}</span>
+                <span className="text-[11px] font-bold opacity-60 tracking-tighter">{btn.desc}</span>
               </button>
             ))}
-          </motion.div>
+          </MotionDiv>
         )}
       </AnimatePresence>
 
@@ -430,7 +402,7 @@ export default function Flashcards() {
           <button
             onClick={() => { setCurrentIndex(Math.max(0, currentIndex - 1)); setFlipped(false); }}
             disabled={currentIndex === 0}
-            className="w-14 h-14 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-400 hover:text-primary hover:border-primary transition-all disabled:opacity-30 disabled:pointer-events-none shadow-lg shadow-gray-100"
+            className="w-14 h-14 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-400 hover:text-primary hover:border-primary transition disabled:opacity-30 disabled:pointer-events-none"
           >
             <ChevronLeft className="h-6 w-6" />
           </button>
@@ -438,16 +410,16 @@ export default function Flashcards() {
           <button
             onClick={() => { setCurrentIndex(Math.min(currentDeck.cards.length - 1, currentIndex + 1)); setFlipped(false); }}
             disabled={currentIndex === currentDeck.cards.length - 1}
-            className="w-14 h-14 rounded-full bg-primary flex items-center justify-center text-white hover:bg-primary/90 transition-all disabled:opacity-30 disabled:pointer-events-none shadow-lg shadow-primary/20"
+            className="w-14 h-14 rounded-full bg-primary flex items-center justify-center text-white hover:bg-primary/90 transition disabled:opacity-30 disabled:pointer-events-none"
           >
             <ChevronRight className="h-6 w-6" />
           </button>
         </div>
 
-        <div className="flex justify-center gap-6 text-[10px] font-black uppercase tracking-widest text-gray-400">
-          <span className="text-blue-500">New: {stats.new}</span>
-          <span className="text-amber-500">Learning: {stats.learning}</span>
-          <span className="text-emerald-500">Done: {stats.mastered}</span>
+        <div className="flex justify-center gap-6 text-[11px] font-semibold text-gray-400">
+          <span>{stats.new ?? 0} new</span>
+          <span>{stats.learning ?? 0} learning</span>
+          <span className="text-sky-700">{stats.mastered ?? 0} mastered</span>
         </div>
       </div>
     </div>

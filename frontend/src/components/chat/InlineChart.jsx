@@ -121,10 +121,10 @@ function FunctionPlotter({ block }) {
     <div className="bg-white rounded-xl border border-gray-200 overflow-hidden my-2">
       <div className="flex items-center justify-between px-4 pt-3 pb-1">
         <div>
-          {title && <h4 className="text-xs font-black text-gray-700 uppercase tracking-wider">{title}</h4>}
+          {title && <h4 className="text-xs font-semibold text-gray-700 ">{title}</h4>}
           <div className="flex flex-wrap gap-2 mt-1">
             {datasets.map((ds, i) => (
-              <span key={i} className="text-[10px] font-mono font-bold" style={{ color: ds.color }}>
+              <span key={i} className="text-[11px] font-mono font-bold" style={{ color: ds.color }}>
                 y = {ds.expr}
               </span>
             ))}
@@ -167,7 +167,7 @@ function FunctionPlotter({ block }) {
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <div className="px-4 pb-2 flex items-center gap-2 text-[9px] text-gray-400">
+      <div className="px-4 pb-2 flex items-center gap-2 text-[11px] text-gray-400">
         <TrendingUp className="h-3 w-3" />
         <span>x: [{xMin.toFixed(1)}, {xMax.toFixed(1)}] • {mergedData.length} points</span>
       </div>
@@ -288,7 +288,7 @@ export default function InlineChart({ block }) {
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-4 my-2">
       {title && (
-        <h4 className="text-xs font-black text-gray-700 uppercase tracking-wider mb-3">{title}</h4>
+        <h4 className="text-xs font-semibold text-gray-700 mb-3">{title}</h4>
       )}
       <div className="w-full" style={{ height: 250, minWidth: 0 }}>
         <ResponsiveContainer width="100%" height="100%" debounce={50}>

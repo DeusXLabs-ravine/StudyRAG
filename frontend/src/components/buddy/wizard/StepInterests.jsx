@@ -32,14 +32,14 @@ function ChipInput({ values, onAdd, onRemove, suggestions, placeholder, max }) {
           {values.map(v => (
             <span
               key={v}
-              className="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-lg bg-amber-50 text-amber-800 text-[12px] font-medium border border-amber-200"
+              className="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-lg bg-sky-50 text-sky-900 text-[12px] font-medium border border-sky-500"
             >
               {v}
               <button
                 type="button"
                 onClick={() => onRemove(v)}
                 aria-label={`Remove ${v}`}
-                className="h-4 w-4 grid place-items-center rounded hover:bg-amber-100 cursor-pointer transition-colors"
+                className="h-4 w-4 grid place-items-center rounded hover:bg-sky-100 cursor-pointer transition-colors"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -58,7 +58,7 @@ function ChipInput({ values, onAdd, onRemove, suggestions, placeholder, max }) {
           }}
           placeholder={placeholder}
           disabled={values.length >= max}
-          className="flex-1 px-3 py-2 bg-white rounded-lg border border-gray-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-100 focus:outline-none text-[14px] text-gray-900 placeholder-gray-400 disabled:opacity-50 transition-colors"
+          className="flex-1 px-3 py-2 bg-white rounded-lg border border-gray-200 focus:border-sky-500  focus:outline-none text-[14px] text-gray-900 placeholder-gray-400 disabled:opacity-50 transition-colors"
         />
         <button
           type="button"

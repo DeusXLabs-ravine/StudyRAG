@@ -34,41 +34,26 @@ export default function UpgradeModal({ feature, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+    <div className="overlay fade" onClick={onClose}>
       <div
-        className="relative bg-white rounded-3xl shadow-2xl max-w-sm w-full p-8 text-center"
+        className="dialog pop max-w-sm p-8 text-center"
         onClick={e => e.stopPropagation()}
       >
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-gray-100 transition-colors"
-        >
-          <X className="h-4 w-4 text-gray-400" />
+        <button onClick={onClose} aria-label="Close" className="btn btn-soft btn-icon absolute right-4 top-4">
+          <X className="h-4 w-4" />
         </button>
 
-        <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/10 mb-4">
-          <Icon className="h-7 w-7 text-primary" />
-        </div>
+        <span className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-tile text-sky-700">
+          <Icon className="h-6 w-6" />
+        </span>
+        <span className="chip mb-3">{meta.tier} feature</span>
+        <h2 className="font-wide text-[22px]">{meta.label}</h2>
+        <p className="mb-6 mt-2 text-sm text-gray-500">{meta.desc}</p>
 
-        <div className="inline-flex items-center gap-1.5 bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full mb-3">
-          <Sparkles className="h-3 w-3" />
-          {meta.tier} Feature
-        </div>
-
-        <h2 className="text-xl font-black text-gray-900 mb-2">{meta.label}</h2>
-        <p className="text-sm text-gray-500 mb-6">{meta.desc}</p>
-
-        <button
-          onClick={() => setShowPricing(true)}
-          className="w-full bg-primary text-white font-bold py-3 rounded-2xl hover:bg-primary/90 transition-colors mb-2"
-        >
-          View Plans
+        <button onClick={() => setShowPricing(true)} className="btn btn-primary btn-lg mb-1 w-full">
+          View plans
         </button>
-        <button
-          onClick={onClose}
-          className="w-full text-gray-500 text-sm font-medium py-2 hover:text-gray-700 transition-colors"
-        >
+        <button onClick={onClose} className="btn btn-lg w-full text-gray-500">
           Maybe later
         </button>
       </div>

@@ -37,10 +37,10 @@ export default function TTSButton({ text, className = '' }) {
       onClick={handleClick}
       disabled={isLoading}
       title={isPlaying ? 'Stop reading' : 'Listen to this content'}
-      className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all disabled:opacity-50 ${isPlaying
-          ? 'bg-primary-100 text-primary-700 hover:bg-primary-200'
-          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-        } ${className}`}
+      className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition disabled:opacity-50 ${isPlaying
+ ? 'bg-primary-100 text-primary-700 hover:bg-primary-200'
+ : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+ } ${className}`}
     >
       {isLoading ? (
         <MorphingSquare size="sm" />

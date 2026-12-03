@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion'; // eslint-disable-line no-unused-vars
-import { ArrowLeft, ArrowRight, Loader2, Check } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { Spinner } from '../../ui/kit';
 import useBuddyStore from '../../../store/buddyStore';
 import StepPreset from './StepPreset';
 import StepNameVoice from './StepNameVoice';
@@ -10,6 +11,8 @@ import StepInterests from './StepInterests';
 import StepStudyStyle from './StepStudyStyle';
 import StepReview from './StepReview';
 import BuddyOrb from '../BuddyOrb';
+
+const MotionDiv = motion.div;
 
 const STEPS = [
   { id: 'preset',        title: 'Pick a starting vibe',  render: StepPreset },
@@ -113,82 +116,60 @@ export default function BuddyWizard({ initialProfile = null, onDone, onCancel })
   const StepBody = step.render;
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-gray-50">
-      {/* Header */}
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={isFirst ? (onCancel || (() => {})) : handleBack}
-            className="inline-flex items-center gap-1 text-gray-600 hover:text-gray-900 text-sm font-medium transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {isFirst ? 'Cancel' : 'Back'}
-          </button>
-          <span className="text-[11px] uppercase tracking-wider text-gray-500 font-semibold">
-            {isEdit ? 'Edit buddy' : 'New buddy'} · {stepIdx + 1} of {STEPS.length}
-          </span>
-          <span className="w-16" />
-        </div>
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 pb-3">
-          <div className="h-1 bg-gray-100 rounded-full overflow-hidden">
-            <motion.div
-              className="h-full bg-amber-500"
-              initial={false}
-              animate={{ width: `${((stepIdx + 1) / STEPS.length) * 100}%` }}
-              transition={{ duration: 0.3, ease: 'easeOut' }}
-            />
-          </div>
-        </div>
+    <div className="page flex-1">
+      <header className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={isFirst ? (onCancel || (() => {})) : handleBack}
+          className="btn btn-soft btn-sm gap-1.5"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          {isFirst ? 'Cancel' : 'Back'}
+        </button>
+        <div className="flex-1" />
+        <span className="text-xs font-semibold tabular-nums text-gray-500">
+          {isEdit ? 'Edit buddy' : 'New buddy'} · {stepIdx + 1} of {STEPS.length}
+        </span>
       </header>
+      <div className="bar -mt-3">
+        <span style={{ scale: `${(stepIdx + 1) / STEPS.length} 1` }} />
+      </div>
 
-      {/* Body */}
-      <main className="mx-auto max-w-2xl px-4 py-8 sm:py-10">
-        <div className="flex flex-col items-center">
-          <BuddyOrb size={160} />
-          <h2 className="mt-4 text-center text-2xl font-semibold text-gray-900">
-            {step.title}
-          </h2>
+      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col">
+        <div className="flex items-center gap-4">
+          <BuddyOrb size={72} status="idle" />
+          <h1 className="title-page">{step.title}</h1>
         </div>
 
         <AnimatePresence mode="wait">
-          <motion.div
+          <MotionDiv
             key={step.id}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.18 }}
-            className="mt-6 bg-white border border-gray-200 rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.03)] p-5 sm:p-6"
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+            className="mt-6 rounded-2xl border border-line bg-white p-5 sm:p-6"
           >
             <StepBody draft={draft} patch={patch} />
-          </motion.div>
+          </MotionDiv>
         </AnimatePresence>
 
         {error && (
-          <div className="mt-4 px-3 py-2 rounded-lg bg-red-50 text-red-700 text-sm border border-red-200">
+          <div role="alert" className="mt-4 rounded-xl bg-[#FEF3F2] px-3.5 py-2.5 text-[13px] text-[#B42318]">
             {error}
           </div>
         )}
-      </main>
 
-      {/* Footer */}
-      <footer className="sticky bottom-0 inset-x-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 bg-gradient-to-t from-gray-50 via-gray-50/95 to-transparent">
-        <div className="mx-auto max-w-2xl flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={isFirst ? (onCancel || (() => {})) : handleBack}
-            className="px-4 py-2.5 rounded-xl text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 text-sm font-medium transition-colors cursor-pointer"
-          >
-            {isFirst ? 'Cancel' : 'Back'}
-          </button>
+        <div className="mt-auto flex items-center justify-between gap-3 pt-6">
+          <span className="text-[11px] text-gray-400">You can change any of this later.</span>
           {isLast ? (
             <button
               type="button"
               onClick={handleFinish}
               disabled={saving || !draft.name.trim()}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              className="btn btn-ink btn-lg gap-2 active:scale-[0.98]"
             >
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+              {saving ? <Spinner className="h-4 w-4 !border-white/30 !border-t-white" /> : <Check className="h-4 w-4" />}
               {isEdit ? 'Save changes' : 'Finish setup'}
             </button>
           ) : (
@@ -196,17 +177,14 @@ export default function BuddyWizard({ initialProfile = null, onDone, onCancel })
               type="button"
               onClick={handleNext}
               disabled={!canAdvance}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              className="btn btn-ink btn-lg gap-2 active:scale-[0.98]"
             >
               Next
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="h-4 w-4" />
             </button>
           )}
         </div>
-        <div className="mt-2 text-center text-[11px] text-gray-400">
-          You can change any of this later.
-        </div>
-      </footer>
+      </div>
     </div>
   );
 }

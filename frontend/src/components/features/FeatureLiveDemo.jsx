@@ -105,10 +105,10 @@ export default function FeatureLiveDemo({ mode, onClose }) {
         const current = MINI_LEARN_DATA[step];
         if (!current) return (
             <div className="flex flex-col items-center justify-center h-full text-center p-6">
-                <div className="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center text-emerald-500 mb-4">
+                <div className="w-16 h-16 bg-sky-50 rounded-full flex items-center justify-center text-sky-500 mb-4">
                     <CheckCircle2 className="h-10 w-10" />
                 </div>
-                <h3 className="text-xl font-black text-slate-900 mb-2">Lesson Complete!</h3>
+                <h3 className="text-xl font-semibold text-slate-900 mb-2">Lesson Complete!</h3>
                 <p className="text-slate-500 text-sm mb-6">You've mastered the fundamentals of RAG-based learning.</p>
                 <button onClick={() => setStep(0)} className="flex items-center gap-2 text-primary font-bold text-sm">
                     <RotateCcw className="h-4 w-4" /> Restart Demo
@@ -121,10 +121,10 @@ export default function FeatureLiveDemo({ mode, onClose }) {
                 <div className="flex items-center justify-between mb-6">
                     <div className="flex gap-1 h-1 flex-1 bg-slate-100 rounded-full overflow-hidden mr-4">
                         {MINI_LEARN_DATA.map((_, i) => (
-                            <div key={i} className={`flex-1 transition-all duration-500 ${step >= i ? 'bg-primary' : ''}`} />
+                            <div key={i} className={`flex-1 transition duration-500 ${step >= i ? 'bg-primary' : ''}`} />
                         ))}
                     </div>
-                    <span className="text-[10px] font-black uppercase text-slate-400">Section {step + 1}</span>
+                    <span className="text-[11px] font-semibold text-slate-400">Section {step + 1}</span>
                 </div>
 
                 <AnimatePresence mode="wait">
@@ -137,15 +137,15 @@ export default function FeatureLiveDemo({ mode, onClose }) {
                     >
                         {current.question ? (
                             <div className="space-y-4">
-                                <h3 className="text-lg font-black text-slate-900 leading-tight mb-6">{current.question}</h3>
+                                <h3 className="text-lg font-semibold text-slate-900 leading-tight mb-6">{current.question}</h3>
                                 {current.options.map((opt, i) => (
                                     <button
                                         key={i}
                                         onClick={() => handleLearnNext(i)}
-                                        className={`w-full p-4 rounded-2xl border-2 text-left text-sm font-bold transition-all group flex items-center justify-between ${feedback === 'correct' && i === current.correct ? 'border-emerald-500 bg-emerald-50 text-emerald-700' :
-                                                feedback === 'wrong' && i !== current.correct ? 'border-red-200 bg-red-50 text-red-700' :
-                                                    'border-slate-100 bg-white hover:border-primary/30 hover:bg-slate-50'
-                                            }`}
+                                        className={`w-full p-4 rounded-2xl border-2 text-left text-sm font-bold transition group flex items-center justify-between ${feedback === 'correct' && i === current.correct ? 'border-sky-500 bg-sky-50 text-sky-700' :
+ feedback === 'wrong' && i !== current.correct ? 'border-red-200 bg-red-50 text-red-700' :
+ 'border-slate-100 bg-white hover:border-primary/30 hover:bg-slate-50'
+ }`}
                                     >
                                         {opt}
                                         {feedback === 'correct' && i === current.correct && <CheckCircle2 className="h-4 w-4" />}
@@ -154,13 +154,13 @@ export default function FeatureLiveDemo({ mode, onClose }) {
                             </div>
                         ) : (
                             <div className="space-y-4">
-                                <span className="px-2 py-1 bg-blue-50 text-primary text-[10px] font-black rounded uppercase tracking-widest">{current.tag}</span>
-                                <h3 className="text-2xl font-black text-slate-950 leading-tight">{current.title}</h3>
+                                <span className="px-2 py-1 bg-blue-50 text-primary text-[11px] font-semibold rounded ">{current.tag}</span>
+                                <h3 className="text-2xl font-semibold text-slate-950 leading-tight">{current.title}</h3>
                                 <p className="text-slate-600 font-medium leading-relaxed">{current.text}</p>
                                 <div className="pt-6">
                                     <button
                                         onClick={() => handleLearnNext()}
-                                        className="flex items-center gap-2 bg-primary text-white px-6 py-3 rounded-xl font-black text-sm hover:scale-105 active:scale-95 transition-all shadow-lg shadow-primary/20"
+                                        className="flex items-center gap-2 bg-primary text-white px-6 py-3 rounded-xl font-semibold text-sm active:scale-[0.97] transition shadow-lg"
                                     >
                                         Next Concept <ArrowRight className="h-4 w-4" />
                                     </button>
@@ -185,14 +185,14 @@ export default function FeatureLiveDemo({ mode, onClose }) {
                             className={`flex ${msg.role === 'ai' ? 'justify-start' : 'justify-end'}`}
                         >
                             <div className={`max-w-[85%] p-4 rounded-2xl text-sm font-medium leading-relaxed ${msg.role === 'ai' ? 'bg-white border border-slate-100 text-slate-800 rounded-tl-none shadow-sm' : 'bg-primary text-white rounded-tr-none'
-                                }`}>
+ }`}>
                                 {msg.content}
                                 {msg.citation && (
                                     <div className="mt-2 pt-2 border-t border-slate-100 flex items-center gap-2 group cursor-help">
-                                        <div className="flex items-center gap-1.5 px-2 py-1 bg-blue-50 rounded text-[10px] font-black text-primary uppercase">
+                                        <div className="flex items-center gap-1.5 px-2 py-1 bg-blue-50 rounded text-[11px] font-semibold text-primary ">
                                             Citation <Sparkles className="h-2 w-2" />
                                         </div>
-                                        <span className="text-[10px] text-slate-400 italic">{msg.citation}</span>
+                                        <span className="text-[11px] text-slate-400 italic">{msg.citation}</span>
                                     </div>
                                 )}
                             </div>
@@ -202,13 +202,13 @@ export default function FeatureLiveDemo({ mode, onClose }) {
                 <div className="p-4 bg-white border-t border-slate-100 flex gap-2">
                     <button
                         onClick={() => handleChatAction('citations')}
-                        className="flex-1 p-3 rounded-xl border border-slate-100 bg-slate-50 text-[10px] sm:text-xs font-black text-slate-600 hover:border-primary/30 hover:text-primary transition-all flex items-center justify-center gap-2"
+                        className="flex-1 p-3 rounded-xl border border-slate-100 bg-slate-50 text-[11px] sm:text-xs font-semibold text-slate-600 hover:border-primary/30 hover:text-primary transition flex items-center justify-center gap-2"
                     >
                         <CornerDownRight className="h-3 w-3" /> How do citations work?
                     </button>
                     <button
                         onClick={() => handleChatAction('hallucinate')}
-                        className="flex-1 p-3 rounded-xl border border-slate-100 bg-slate-50 text-[10px] sm:text-xs font-black text-slate-600 hover:border-primary/30 hover:text-primary transition-all flex items-center justify-center gap-2"
+                        className="flex-1 p-3 rounded-xl border border-slate-100 bg-slate-50 text-[11px] sm:text-xs font-semibold text-slate-600 hover:border-primary/30 hover:text-primary transition flex items-center justify-center gap-2"
                     >
                         <CornerDownRight className="h-3 w-3" /> Stop hallucinations?
                     </button>
@@ -221,8 +221,8 @@ export default function FeatureLiveDemo({ mode, onClose }) {
         const current = MINI_QUIZ_DATA[step];
         if (!current) return (
             <div className="flex flex-col items-center justify-center h-full text-center p-6">
-                <div className="text-4xl font-black text-primary mb-2">{(score / MINI_QUIZ_DATA.length) * 100}%</div>
-                <h3 className="text-xl font-black text-slate-900 mb-2">Mastery Gained!</h3>
+                <div className="text-4xl font-semibold text-primary mb-2">{(score / MINI_QUIZ_DATA.length) * 100}%</div>
+                <h3 className="text-xl font-semibold text-slate-900 mb-2">Mastery Gained!</h3>
                 <p className="text-slate-500 text-sm mb-6">You've correctly identified the core pillars of the platform.</p>
                 <button onClick={() => { setStep(0); setScore(0); }} className="flex items-center gap-2 text-primary font-bold text-sm">
                     <RotateCcw className="h-4 w-4" /> Take Again
@@ -233,18 +233,18 @@ export default function FeatureLiveDemo({ mode, onClose }) {
         return (
             <div className="p-8 h-full flex flex-col justify-center">
                 <div className="mb-8">
-                    <span className="text-[10px] font-black text-primary uppercase tracking-[0.3em] mb-2 block">Question {step + 1}</span>
-                    <h3 className="text-xl font-black text-slate-900 tracking-tight">{current.q}</h3>
+                    <span className="text-[11px] font-semibold text-primary mb-2 block">Question {step + 1}</span>
+                    <h3 className="text-xl font-semibold text-slate-900 tracking-tight">{current.q}</h3>
                 </div>
                 <div className="space-y-3">
                     {current.options.map((opt, i) => (
                         <button
                             key={i}
                             onClick={() => handleQuizOption(i)}
-                            className={`w-full p-4 rounded-2xl border-2 text-slate-900 font-bold transition-all text-sm text-left flex justify-between items-center ${feedback === 'correct' && i === current.correct ? 'bg-emerald-50 border-emerald-500 text-emerald-700' :
-                                    feedback === 'wrong' && i !== current.correct ? 'bg-red-50 border-red-200' :
-                                        'bg-slate-50 border-transparent hover:border-primary/20'
-                                }`}
+                            className={`w-full p-4 rounded-2xl border-2 text-slate-900 font-bold transition text-sm text-left flex justify-between items-center ${feedback === 'correct' && i === current.correct ? 'bg-sky-50 border-sky-500 text-sky-700' :
+ feedback === 'wrong' && i !== current.correct ? 'bg-red-50 border-red-200' :
+ 'bg-slate-50 border-transparent hover:border-primary/20'
+ }`}
                         >
                             {opt}
                             {feedback === 'correct' && i === current.correct && <CheckCircle2 className="h-4 w-4" />}
@@ -268,14 +268,14 @@ export default function FeatureLiveDemo({ mode, onClose }) {
                             exit={{ rotateX: -90, opacity: 0 }}
                             transition={{ duration: 0.4 }}
                             onClick={() => setIsFlipped(!isFlipped)}
-                            className={`w-full h-full rounded-3xl p-8 flex flex-col items-center justify-center text-center cursor-pointer shadow-2xl transition-all duration-500 ${isFlipped ? 'bg-slate-900 text-white' : 'bg-white border-2 border-orange-100 text-slate-900'
-                                }`}
+                            className={`w-full h-full rounded-[18px] p-8 flex flex-col items-center justify-center text-center cursor-pointer shadow-[0_16px_40px_rgba(11,18,32,0.14)] transition duration-500 ${isFlipped ? 'bg-slate-900 text-white' : 'bg-white border-2 border-gray-100 text-slate-900'
+ }`}
                         >
-                            <span className="text-[10px] font-black uppercase tracking-[0.4em] opacity-40 mb-4">{isFlipped ? 'Answer' : 'Term'}</span>
-                            <div className={`text-2xl font-black ${isFlipped ? 'text-orange-400' : 'text-slate-950'}`}>
+                            <span className="text-[11px] font-semibold opacity-40 mb-4">{isFlipped ? 'Answer' : 'Term'}</span>
+                            <div className={`text-2xl font-semibold ${isFlipped ? 'text-gray-400' : 'text-slate-950'}`}>
                                 {isFlipped ? current.back : current.front}
                             </div>
-                            <div className="mt-8 text-[10px] font-bold text-slate-400 flex items-center gap-2">
+                            <div className="mt-8 text-[11px] font-bold text-slate-400 flex items-center gap-2">
                                 <Sparkles className="h-3 w-3" /> Click to Flip
                             </div>
                         </motion.div>
@@ -288,7 +288,7 @@ export default function FeatureLiveDemo({ mode, onClose }) {
                             setFlashIndex(next);
                             setIsFlipped(false);
                         }}
-                        className="px-8 py-3 bg-slate-900 text-white rounded-xl font-black text-xs hover:scale-105 transition-all shadow-xl"
+                        className="px-8 py-3 bg-slate-900 text-white rounded-xl font-semibold text-xs transition shadow-[0_8px_24px_rgba(11,18,32,0.08)]"
                     >
                         Next Card
                     </button>
@@ -300,9 +300,9 @@ export default function FeatureLiveDemo({ mode, onClose }) {
     const getModeSpecifics = () => {
         switch (mode.toLowerCase()) {
             case 'learn mode': return { icon: BookOpen, color: 'text-blue-500', render: renderLearn };
-            case 'chat mode': return { icon: MessageSquare, color: 'text-emerald-500', render: renderChat };
+            case 'chat mode': return { icon: MessageSquare, color: 'text-sky-500', render: renderChat };
             case 'quiz mode': return { icon: ClipboardCheck, color: 'text-purple-500', render: renderQuiz };
-            case 'flashcards': return { icon: Layers, color: 'text-orange-500', render: renderFlashcards };
+            case 'flashcards': return { icon: Layers, color: 'text-gray-500', render: renderFlashcards };
             default: return { icon: Sparkles, color: 'text-primary', render: () => <div>Demo not found</div> };
         }
     };
@@ -317,13 +317,13 @@ export default function FeatureLiveDemo({ mode, onClose }) {
                         <specs.icon className="h-5 w-5" />
                     </div>
                     <div>
-                        <h2 className="text-xl font-black text-slate-950 leading-none">{mode}</h2>
-                        <span className="text-[9px] font-black uppercase tracking-widest text-primary mt-1 block">Live Prototype</span>
+                        <h2 className="text-xl font-semibold text-slate-950 leading-none">{mode}</h2>
+                        <span className="text-[11px] font-semibold text-primary mt-1 block">Live Prototype</span>
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
-                    <div className="px-2 py-1 bg-emerald-50 text-emerald-600 rounded-full text-[8px] font-black uppercase flex items-center gap-1">
-                        <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" /> Live Now
+                    <div className="px-2 py-1 bg-sky-50 text-sky-600 rounded-full text-[11px] font-semibold flex items-center gap-1">
+                        <div className="w-1.5 h-1.5 bg-sky-500 rounded-full animate-pulse" /> Live Now
                     </div>
                 </div>
             </div>

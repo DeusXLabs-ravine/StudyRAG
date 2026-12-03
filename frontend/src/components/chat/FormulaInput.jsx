@@ -1,7 +1,9 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FunctionSquare, ChevronUp, ChevronDown } from 'lucide-react';
+import { FunctionSquare } from 'lucide-react';
 import katex from 'katex';
+
+const MotionDiv = motion.div;
 
 const FORMULA_GROUPS = [
   {
@@ -150,28 +152,26 @@ export default function FormulaInput({ textareaRef, onInsert }) {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold transition-all ${isOpen ? 'bg-indigo-100 text-indigo-600 border border-indigo-200' : 'text-gray-400 hover:text-indigo-500 hover:bg-indigo-50'
-          }`}
+        className={`flex h-[30px] items-center gap-1 rounded-lg px-2 text-xs font-semibold transition-colors ${isOpen ? 'bg-sky-50 text-sky-700' : 'text-gray-400 hover:bg-gray-100 hover:text-gray-700'}`}
         title="Math formula toolbar"
       >
         <FunctionSquare className="h-3.5 w-3.5" />
         <span className="hidden sm:inline">f(x)</span>
-        {isOpen ? <ChevronDown className="h-2.5 w-2.5" /> : <ChevronUp className="h-2.5 w-2.5" />}
       </button>
 
       {/* Formula Panel */}
       <AnimatePresence>
         {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 10, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.95 }}
-            transition={{ duration: 0.15 }}
-            className="absolute bottom-full left-0 mb-2 w-80 sm:w-96 bg-white rounded-xl border border-gray-200 shadow-xl z-50 overflow-hidden"
+          <MotionDiv
+            initial={{ opacity: 0, transform: 'scale(0.96)' }}
+            animate={{ opacity: 1, transform: 'scale(1)' }}
+            exit={{ opacity: 0, transform: 'scale(0.98)', transition: { duration: 0.1 } }}
+            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+            className="absolute bottom-full left-0 z-50 mb-2 w-80 origin-bottom-left overflow-hidden rounded-[14px] bg-white shadow-[0_12px_32px_rgba(11,18,32,0.16),0_0_0_1px_#E6EAF0] sm:w-96"
           >
             {/* Live Preview */}
             {previewHtml && (
-              <div className="px-3 py-2 bg-indigo-50 border-b border-indigo-100 text-center">
+              <div className="px-3 py-2 bg-sky-50 border-b border-sky-100 text-center">
                 <div dangerouslySetInnerHTML={{ __html: previewHtml }} />
               </div>
             )}
@@ -182,8 +182,8 @@ export default function FormulaInput({ textareaRef, onInsert }) {
                 <button
                   key={i}
                   onClick={() => setActiveGroup(i)}
-                  className={`px-3 py-1.5 text-[9px] font-black uppercase tracking-wider whitespace-nowrap transition-colors ${activeGroup === i ? 'text-indigo-600 border-b-2 border-indigo-500 bg-white' : 'text-gray-400 hover:text-gray-600'
-                    }`}
+                  className={`px-3 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${activeGroup === i ? 'text-sky-600 border-b-2 border-sky-500 bg-white' : 'text-gray-400 hover:text-gray-600'
+ }`}
                 >
                   {group.label}
                 </button>
@@ -199,7 +199,7 @@ export default function FormulaInput({ textareaRef, onInsert }) {
                   onClick={() => handleInsert(item)}
                   onMouseEnter={() => setPreviewText(`$${item.tex}$`)}
                   onMouseLeave={() => setPreviewText('')}
-                  className="flex items-center justify-center px-1 py-2 bg-gray-50 hover:bg-indigo-50 border border-gray-200 hover:border-indigo-300 rounded-lg text-sm font-bold text-gray-700 hover:text-indigo-700 transition-all active:scale-95"
+                  className="flex items-center justify-center px-1 py-2 bg-gray-50 hover:bg-sky-50 border border-gray-200 hover:border-sky-300 rounded-lg text-sm font-bold text-gray-700 hover:text-sky-700 transition active:scale-[0.97]"
                   title={item.insert}
                 >
                   {item.display}
@@ -209,11 +209,11 @@ export default function FormulaInput({ textareaRef, onInsert }) {
 
             {/* Wrap selection tip */}
             <div className="px-3 py-1.5 bg-gray-50 border-t border-gray-100">
-              <p className="text-[9px] text-gray-400 font-medium">
+              <p className="text-[11px] text-gray-400 font-medium">
                 Click to insert at cursor. Use $...$ for inline math, $$...$$ for display math.
               </p>
             </div>
-          </motion.div>
+          </MotionDiv>
         )}
       </AnimatePresence>
     </div>

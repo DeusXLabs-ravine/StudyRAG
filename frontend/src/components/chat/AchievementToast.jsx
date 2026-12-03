@@ -2,14 +2,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Trophy } from 'lucide-react';
 import useGameStore from '../../store/gameStore';
 
-const TIER_COLORS = [
-  'from-gray-400 to-gray-500',     // tier 1 — bronze
-  'from-blue-400 to-blue-600',     // tier 2 — silver
-  'from-yellow-400 to-amber-500',  // tier 3 — gold
-  'from-purple-400 to-pink-500',   // tier 4 — platinum
-  'from-red-400 to-rose-600',      // tier 5 — diamond
-];
-
 const TIER_LABELS = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond'];
 
 export default function AchievementToast() {
@@ -19,25 +11,25 @@ export default function AchievementToast() {
     <AnimatePresence>
       {achievementToast && (
         <motion.div
-          initial={{ opacity: 0, y: -40, scale: 0.8 }}
+          initial={{ opacity: 0, y: -16, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -40, scale: 0.8 }}
-          transition={{ type: 'spring', damping: 15, stiffness: 200 }}
-          className="fixed top-24 right-8 z-50 pointer-events-none"
+          exit={{ opacity: 0, y: -16, scale: 0.97 }}
+          transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
+          className="pointer-events-none fixed right-6 top-6 z-50"
         >
-          <div className={`flex items-center gap-3 px-5 py-4 bg-gradient-to-r ${TIER_COLORS[(achievementToast.tier || 1) - 1] || TIER_COLORS[0]} text-white rounded-2xl shadow-2xl min-w-[280px]`}>
-            <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+          <div className="flex min-w-[260px] items-center gap-3 rounded-2xl bg-ink px-4 py-3.5 text-white shadow-[0_16px_40px_rgba(11,18,32,0.18)]">
+            <div className="grid h-11 w-11 place-items-center rounded-xl bg-white/10">
               <Trophy className="h-6 w-6" />
             </div>
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest opacity-80">
-                Achievement Unlocked!
+              <p className="text-[11px] font-semibold text-[#A9B3C4]">
+                Achievement unlocked
               </p>
-              <p className="text-lg font-black leading-tight">
+              <p className="font-wide text-[17px] leading-tight">
                 {achievementToast.label || achievementToast.key}
               </p>
-              <p className="text-xs font-bold opacity-80">
-                {TIER_LABELS[(achievementToast.tier || 1) - 1]} Tier
+              <p className="text-xs text-[#A9B3C4]">
+                {TIER_LABELS[(achievementToast.tier || 1) - 1]} tier
               </p>
             </div>
           </div>

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, Suspense, Component } from 'r
 import { Canvas, useFrame } from '@react-three/fiber';
 import { PerspectiveCamera } from '@react-three/drei';
 import { AnimatePresence, motion } from 'framer-motion'; // eslint-disable-line no-unused-vars
-import { X, Mic, MicOff, Send, Loader2, MessageSquare, AlertCircle } from 'lucide-react';
+import { X, Mic, MicOff, Send, Loader2, GraduationCap, AlertCircle } from 'lucide-react';
 import * as THREE from 'three';
 import mermaid from 'mermaid';
 import useGeminiLive from '../../hooks/useGeminiLive';
@@ -626,13 +626,16 @@ function WaveBar({ active, color }) {
   );
 }
 
+const GLASS = 'rounded-full bg-black/45 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] backdrop-blur-md';
+const GLASS_BAR = 'rounded-full bg-black/55 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] backdrop-blur-[14px]';
+
 const STATE_LABELS = {
-  connecting: { text: 'Connecting to Sage...', color: '#FCD34D' },
-  ready:      { text: 'Initialising...',        color: '#93C5FD' },
-  teaching:   { text: 'Sage is explaining',     color: '#6EE7B7' },
-  listening:  { text: 'Listening to you',       color: '#C4B5FD' },
-  thinking:   { text: 'Sage is thinking...',    color: '#93C5FD' },
-  error:      { text: 'Connection lost',        color: '#FCA5A5' },
+  connecting: { text: 'Connecting',   color: '#A9B3C4' },
+  ready:      { text: 'Getting ready', color: '#7DD3FC' },
+  teaching:   { text: 'Sage is teaching', color: '#6EE7B7' },
+  listening:  { text: 'Listening',       color: '#7DD3FC' },
+  thinking:   { text: 'Sage is thinking', color: '#7DD3FC' },
+  error:      { text: 'Connection lost', color: '#FCA5A5' },
 };
 
 // ── WebGL error boundary ──────────────────────────────────────────────────────
@@ -643,8 +646,8 @@ class WebGLErrorBoundary extends Component {
   render() {
     if (this.state.crashed) {
       return (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#2A1E0E]">
-          <p className="text-amber-100/40 text-sm">3D scene unavailable — reload to try again</p>
+        <div className="absolute inset-0 flex items-center justify-center bg-[#15130F]">
+          <p className="text-sm text-[#7D889B]">The classroom could not load. Reload to try again.</p>
         </div>
       );
     }
@@ -766,7 +769,7 @@ export default function GeminiLiveTeacher({
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           transition={{ duration: 0.5 }}
           className="fixed inset-0 z-[200] flex flex-col"
-          style={{ fontFamily: "'Outfit', sans-serif" }}
+          style={{ fontFamily: "'Outfit', sans-serif", background: 'radial-gradient(1200px 700px at 50% 30%, #2A2520 0%, #15130F 55%, #0B0E13 100%)' }}
         >
           {/* ── 3D Canvas ──────────────────────────────────────────────── */}
           <WebGLErrorBoundary>
@@ -800,121 +803,124 @@ export default function GeminiLiveTeacher({
           </WebGLErrorBoundary>
 
           {/* ── Top bar ────────────────────────────────────────────────── */}
-          <div className="relative z-10 flex items-center justify-between px-5 py-3 flex-shrink-0">
-            <div className="flex items-center gap-3">
+          <div className="relative z-10 flex flex-shrink-0 items-center gap-2 px-[18px] py-3.5">
+            <div className={`${GLASS} flex h-9 min-w-0 items-center gap-2.5 pl-1.5 pr-3.5`}>
+              <span className="grid h-[26px] w-[26px] flex-none place-items-center rounded-full bg-white text-ink">
+                <GraduationCap className="h-3.5 w-3.5" />
+              </span>
+              <span className="text-[13px] font-semibold">Teach me</span>
               {(contextLabel || moduleTitle) && (
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-black/40 border border-white/10 backdrop-blur-sm">
-                  <span className="text-xs font-bold truncate max-w-[180px] text-amber-100/70">
-                    {contextLabel || moduleTitle}
-                  </span>
-                </div>
-              )}
-              <motion.div
-                key={state} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/40 border border-white/10 backdrop-blur-sm"
-              >
-                <motion.span
-                  className="w-2 h-2 rounded-full flex-shrink-0"
-                  style={{ background: stateLabel.color }}
-                  animate={{ opacity: [1, 0.3, 1] }}
-                  transition={{ duration: 1.5, repeat: Infinity }}
-                />
-                <span className="text-[10px] font-black uppercase tracking-[0.15em]" style={{ color: stateLabel.color }}>
-                  {stateLabel.text}
+                <span className="hidden max-w-[260px] truncate text-[13px] text-[#A9B3C4] sm:inline">
+                  {contextLabel || moduleTitle}
                 </span>
-              </motion.div>
+              )}
             </div>
+            <motion.span
+              key={state}
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+              className={`${GLASS} flex h-7 items-center gap-1.5 px-3 text-xs font-semibold`}
+              style={{ color: stateLabel.color }}
+            >
+              <motion.span
+                className="h-1.5 w-1.5 flex-none rounded-full bg-current"
+                animate={{ opacity: [1, 0.35, 1] }}
+                transition={{ duration: 1.5, repeat: Infinity }}
+              />
+              {stateLabel.text}
+            </motion.span>
+            <div className="flex-1" />
             <button
+              type="button"
               onClick={handleClose}
-              className="w-9 h-9 rounded-full flex items-center justify-center bg-black/40 border border-white/10 backdrop-blur-sm hover:bg-red-900/50 hover:border-red-500/30 text-white/60 hover:text-red-300 transition-all"
+              title="Leave"
+              aria-label="Leave"
+              className={`${GLASS} grid h-[34px] w-[34px] place-items-center text-[#CBD3DF] transition-[background-color,scale] duration-150 hover:bg-black/70 hover:text-white active:scale-95`}
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="flex-1 pointer-events-none" />
+          <div className="pointer-events-none flex-1" />
 
-          {/* ── Bottom control bar ─────────────────────────────────────── */}
-          <div className="relative z-10 mx-4 mb-4 rounded-2xl overflow-hidden flex-shrink-0"
-            style={{ background: 'rgba(0,0,0,0.55)', border: '1px solid rgba(255,255,255,0.08)', backdropFilter: 'blur(14px)' }}
-          >
+          {/* ── Bottom controls ────────────────────────────────────────── */}
+          <div className="relative z-10 flex flex-shrink-0 flex-col items-center gap-2 px-4 pb-5">
             {state === 'error' && error && (
-              <div className="px-5 py-3 flex items-center gap-3 border-b border-red-500/20 bg-red-900/20">
-                <AlertCircle className="h-4 w-4 text-red-400 flex-shrink-0" />
-                <p className="text-red-300 text-xs font-medium">{error}</p>
+              <div role="alert" className="flex w-full max-w-[640px] items-center gap-2.5 rounded-full bg-red-950/70 px-4 py-2.5 text-xs font-medium text-red-300 shadow-[inset_0_0_0_1px_rgba(248,113,113,0.25)]">
+                <AlertCircle className="h-4 w-4 flex-none" />
+                {error}
               </div>
             )}
 
             <AnimatePresence>
               {showInterrupt && (
                 <motion.div
-                  initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }} className="overflow-hidden border-b border-white/10"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 8 }}
+                  transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                  className={`${GLASS_BAR} flex w-full max-w-[640px] items-center gap-2 py-1.5 pl-4 pr-1.5`}
                 >
-                  <div className="flex items-center gap-3 px-5 py-3">
-                    <MessageSquare className="h-4 w-4 text-white/30 flex-shrink-0" />
-                    <input
-                      ref={inputRef}
-                      value={interruptInput}
-                      onChange={e => setInterruptInput(e.target.value)}
-                      onKeyDown={e => e.key === 'Enter' && handleSend()}
-                      placeholder="Ask Sage a question..."
-                      className="flex-1 bg-transparent text-white/80 placeholder:text-white/20 text-sm outline-none"
-                    />
-                    <button
-                      onClick={handleSend} disabled={!interruptInput.trim()}
-                      className="w-8 h-8 rounded-lg flex items-center justify-center bg-primary/80 text-white disabled:opacity-30 active:scale-95 transition-all"
-                    >
-                      <Send className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+                  <input
+                    ref={inputRef}
+                    value={interruptInput}
+                    onChange={e => setInterruptInput(e.target.value)}
+                    onKeyDown={e => e.key === 'Enter' && handleSend()}
+                    placeholder="Ask Sage a question"
+                    className="h-[34px] min-w-0 flex-1 bg-transparent text-[13px] text-white outline-none placeholder:text-[#7D889B]"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSend}
+                    disabled={!interruptInput.trim()}
+                    aria-label="Send"
+                    className="grid h-[34px] w-[34px] flex-none place-items-center rounded-full bg-white text-ink transition-[scale,opacity] duration-150 active:scale-95 disabled:opacity-40"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                  </button>
                 </motion.div>
               )}
             </AnimatePresence>
 
-            <div className="flex items-center gap-3 px-5 py-4">
-              <div className="relative flex-shrink-0">
-                <div className={`w-11 h-11 rounded-full flex items-center justify-center transition-all ${isListening ? 'bg-primary shadow-lg shadow-primary/40' : 'bg-white/10'}`}>
-                  {isListening ? <Mic className="h-5 w-5 text-white" /> : <MicOff className="h-5 w-5 text-white/40" />}
-                </div>
+            <div className={`${GLASS_BAR} flex w-full max-w-[640px] items-center gap-3 p-2`}>
+              <div className={`relative grid h-11 w-11 flex-none place-items-center rounded-full transition-colors duration-200 ${isListening ? 'bg-sky-500 text-white' : 'bg-white/10 text-[#A9B3C4]'}`}>
+                {isListening ? <Mic className="h-[18px] w-[18px]" /> : <MicOff className="h-[18px] w-[18px]" />}
                 {isListening && (
-                  <motion.div
-                    className="absolute inset-0 rounded-full border-2 border-primary"
+                  <motion.span
+                    className="absolute inset-0 rounded-full border-2 border-sky-500"
                     animate={{ scale: [1, 1.7], opacity: [0.6, 0] }}
-                    transition={{ duration: 1.2, repeat: Infinity, ease: 'easeOut' }}
+                    transition={{ duration: 1.3, repeat: Infinity, ease: 'easeOut' }}
                   />
                 )}
               </div>
 
-              <div className="flex-1">
-                <WaveBar active={isSpeaking} color={isSpeaking ? (isLightningRound ? '#FCD34D' : '#6EE7B7') : '#FFFFFF'} />
+              <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                <WaveBar active={isSpeaking} color={isSpeaking ? (isLightningRound ? '#FDE68A' : '#6EE7B7') : 'rgba(255,255,255,0.35)'} />
+                <span className="hidden truncate text-[13px] text-[#A9B3C4] sm:block">
+                  {isConnecting ? 'Connecting…'
+                    : isSpeaking ? 'Speak to interrupt'
+                      : isListening ? 'Mic on, ask anything'
+                        : 'Getting ready…'}
+                </span>
               </div>
 
-              <p className="hidden sm:block text-xs text-white/30 font-medium w-44 text-center">
-                {isConnecting ? 'Connecting...'
-                  : isSpeaking ? 'Speak to interrupt'
-                    : isListening ? 'Mic active — ask anything'
-                      : 'Calibrating...'}
-              </p>
-
               <button
+                type="button"
                 onClick={() => setShowInterrupt(v => !v)}
                 disabled={!isActive || isConnecting}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-30 ${showInterrupt
-                  ? 'bg-primary/20 text-primary border border-primary/30'
-                  : 'bg-white/10 text-white/60 hover:bg-white/15 border border-white/10'
-                }`}
+                className={`flex h-9 flex-none items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-[background-color,color,scale] duration-150 active:scale-[0.97] disabled:opacity-40 ${showInterrupt ? 'bg-white text-ink' : 'bg-white/10 text-white hover:bg-white/15'}`}
               >
-                {isConnecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MessageSquare className="h-3.5 w-3.5" />}
-                <span className="hidden sm:inline">{showInterrupt ? 'Hide' : 'Ask'}</span>
+                {isConnecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                Ask
               </button>
 
               <button
+                type="button"
                 onClick={handleClose}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider bg-red-900/40 text-red-400 border border-red-500/20 hover:bg-red-900/60 transition-all"
+                className="flex h-9 flex-none items-center rounded-full bg-[#DC2626] px-3.5 text-xs font-semibold text-white transition-[background-color,scale] duration-150 hover:bg-[#B91C1C] active:scale-[0.97]"
               >
-                <X className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Leave</span>
+                Leave
               </button>
             </div>
           </div>

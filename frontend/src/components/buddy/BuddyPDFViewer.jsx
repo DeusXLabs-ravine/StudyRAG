@@ -140,90 +140,80 @@ export default function BuddyPDFViewer({
 
   return (
     <div
-      className="flex flex-col h-full rounded-2xl bg-white/80 backdrop-blur-sm border border-white/60 shadow-sm overflow-hidden"
+      className="flex h-full flex-col overflow-hidden rounded-2xl bg-[#F4F1EA] outline-none"
       onKeyDown={onKeyDown}
       tabIndex={0}
     >
-      <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-stone-100 bg-white/70">
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] uppercase tracking-[0.14em] text-stone-500 font-medium">Reading together</p>
-          <p className="text-sm font-medium text-stone-900 truncate" title={documentTitle}>
-            {documentTitle || 'Document'}
-          </p>
-        </div>
-        {onClose && (
+      <div className="flex items-center justify-between gap-3 border-b border-[#E6E0D3] px-3.5 py-2.5 text-xs text-[#5B5547]">
+        <span className="min-w-0 flex-1 truncate font-semibold text-[#2B2720]" title={documentTitle}>
+          {documentTitle || 'Document'}
+        </span>
+        <span className="flex flex-none items-center gap-1.5 tabular-nums">
           <button
             type="button"
-            onClick={onClose}
-            aria-label="Close PDF"
-            className="h-8 w-8 grid place-items-center rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-100 cursor-pointer transition-colors"
+            onClick={goPrev}
+            disabled={pageNumber <= 1 || loading || !!error}
+            aria-label="Previous page"
+            className="grid h-7 w-7 place-items-center rounded-full transition-[background-color,scale] duration-150 hover:bg-[#E6E0D3] active:scale-95 disabled:opacity-40"
           >
-            <X className="w-4 h-4" />
+            <ChevronLeft className="h-4 w-4" />
           </button>
-        )}
+          <span>
+            <input
+              type="number"
+              min={1}
+              max={totalPages || 1}
+              value={pageNumber}
+              onChange={(e) => {
+                const v = Math.floor(Number(e.target.value) || 1);
+                if (v >= 1 && v <= (totalPages || v)) setPageNumber(v);
+              }}
+              className="w-10 rounded-md border border-[#E6E0D3] bg-white/70 px-1 py-0.5 text-center text-[#2B2720] outline-none focus:border-sky-500"
+              aria-label="Go to page"
+            />
+            <span className="ml-1.5">/ {totalPages || '–'}</span>
+          </span>
+          <button
+            type="button"
+            onClick={goNext}
+            disabled={!totalPages || pageNumber >= totalPages || loading || !!error}
+            aria-label="Next page"
+            className="grid h-7 w-7 place-items-center rounded-full transition-[background-color,scale] duration-150 hover:bg-[#E6E0D3] active:scale-95 disabled:opacity-40"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close PDF"
+              className="ml-1 grid h-7 w-7 place-items-center rounded-full transition-[background-color,scale] duration-150 hover:bg-[#E6E0D3] active:scale-95"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </span>
       </div>
 
-      <div
-        ref={wrapperRef}
-        className="flex-1 min-h-0 overflow-auto p-3 flex items-start justify-center bg-gradient-to-b from-stone-50/50 to-white"
-      >
+      <div ref={wrapperRef} className="flex min-h-0 flex-1 items-start justify-center overflow-auto p-3">
         {loading && (
-          <div className="h-full flex items-center justify-center text-gray-500 text-sm gap-2">
-            <Loader2 className="w-4 h-4 animate-spin" />
+          <div className="flex h-full items-center justify-center gap-2 text-sm text-[#5B5547]">
+            <Loader2 className="h-4 w-4 animate-spin" />
             Loading PDF…
           </div>
         )}
         {error && !loading && (
-          <div className="h-full flex items-center justify-center text-red-600 text-sm px-6 text-center">
+          <div className="flex h-full items-center justify-center px-6 text-center text-sm text-[#B42318]">
             {error}
           </div>
         )}
         {!loading && !error && (
           <canvas
             ref={canvasRef}
-            className="rounded-lg shadow-md bg-white"
+            className="fade rounded-md bg-white shadow-[0_1px_3px_rgba(43,39,32,0.12)]"
             aria-label={`Page ${pageNumber} of ${totalPages}`}
           />
         )}
-      </div>
-
-      <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-t border-stone-100 bg-white/70">
-        <button
-          type="button"
-          onClick={goPrev}
-          disabled={pageNumber <= 1 || loading || !!error}
-          aria-label="Previous page"
-          className="h-9 w-9 grid place-items-center rounded-lg bg-white border border-stone-200 text-stone-700 hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-        >
-          <ChevronLeft className="w-5 h-5" />
-        </button>
-
-        <div className="text-[13px] text-stone-700 tabular-nums">
-          Page
-          <input
-            type="number"
-            min={1}
-            max={totalPages || 1}
-            value={pageNumber}
-            onChange={(e) => {
-              const v = Math.floor(Number(e.target.value) || 1);
-              if (v >= 1 && v <= (totalPages || v)) setPageNumber(v);
-            }}
-            className="mx-2 w-14 px-2 py-0.5 text-center rounded-md border border-stone-200 bg-white focus:border-stone-400 focus:ring-2 focus:ring-stone-100 outline-none"
-            aria-label="Go to page"
-          />
-          of <span className="font-medium">{totalPages || '—'}</span>
-        </div>
-
-        <button
-          type="button"
-          onClick={goNext}
-          disabled={!totalPages || pageNumber >= totalPages || loading || !!error}
-          aria-label="Next page"
-          className="h-9 w-9 grid place-items-center rounded-lg bg-white border border-stone-200 text-stone-700 hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-        >
-          <ChevronRight className="w-5 h-5" />
-        </button>
       </div>
     </div>
   );

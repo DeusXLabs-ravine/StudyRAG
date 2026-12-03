@@ -1,29 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  BookOpen,
-  MessageCircle,
-  ClipboardCheck,
-  Layers,
-  FileText,
-  Upload,
-  ArrowRight,
-  Brain,
-  Sparkles,
-  Shield,
-  Target,
-  Play,
-  X,
-} from 'lucide-react';
+import { BookOpen, MessageCircle, ClipboardCheck, Layers, FileText, Upload, ArrowRight, Play, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import Footer from '../components/layout/Footer';
-import PublicNavbar from '../components/layout/PublicNavbar';
-import Logo from '../components/common/Logo';
-import { LampContainer } from '../components/ui/lamp';
+import PublicShell from '../components/layout/PublicShell';
+import SageMark from '../components/ui/SageMark';
 import FeatureLiveDemo from '../components/features/FeatureLiveDemo';
 import useAuthStore from '../store/authStore';
 import SEO from '../components/common/SEO';
 import { ArcadeEmbed } from '../components/common/ArcadeEmbed';
+
+const MotionDiv = motion.div;
 
 const features = [
   {
@@ -275,22 +261,23 @@ const homeSchema = [
   },
 ];
 
+const steps = [
+  { n: '1', title: 'Upload and index', text: 'Add PDFs, lecture notes, study guides or links. StudyRAG parses and indexes them.' },
+  { n: '2', title: 'Retrieve context', text: 'For every question, the passages most relevant to it are pulled from your material.' },
+  { n: '3', title: 'Learn and recall', text: 'Move into chat, quizzes and flashcards to understand concepts and remember them longer.' },
+];
+
+const H2 = 'font-wide text-2xl';
+
 export default function Home() {
   const { initialize } = useAuthStore();
-  const [scrolled, setScrolled] = useState(false);
-  const [hoveredIdx, setHoveredIdx] = useState(null);
   const [activePreview, setActivePreview] = useState(null);
   const [showArcade, setShowArcade] = useState(false);
 
-  useEffect(() => {
-    initialize();
-    const handleScroll = () => setScrolled(window.scrollY > 50);
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [initialize]);
+  useEffect(() => { initialize(); }, [initialize]);
 
   return (
-    <div className="min-h-screen bg-slate-950 selection:bg-primary selection:text-white">
+    <PublicShell sheetClassName="gap-9">
       <SEO
         title="AI Study Platform for Notes, PDFs, Flashcards, and Exam Prep"
         description="StudyRAG turns lecture notes, PDFs, textbooks, and research papers into grounded AI chat, study modules, quizzes, and flashcards for exam prep and deep understanding."
@@ -307,344 +294,183 @@ export default function Home() {
         ]}
         schema={homeSchema}
       />
-      <PublicNavbar transparent={!scrolled} />
 
-      <main>
-        <LampContainer>
-          <motion.div
-            initial={{ opacity: 0, y: 100 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3, duration: 0.8, ease: 'easeInOut' }}
-            className="relative z-50 flex flex-col items-center justify-center px-4"
-          >
-            <div className="inline-flex items-center px-4 py-1.5 bg-white/5 backdrop-blur-md rounded-full border border-white/10 text-[10px] sm:text-xs font-bold mb-8 text-blue-200 uppercase tracking-widest">
-              <span>AI-Powered Learning Context Retrieval</span>
-            </div>
-
-            <h1 className="bg-gradient-to-br from-slate-100 to-slate-400 py-4 bg-clip-text text-center text-4xl font-black tracking-tight text-transparent sm:text-6xl md:text-8xl leading-tight">
-              Master Any Subject <br />
-              <span className="text-white drop-shadow-2xl">the right way</span>
-            </h1>
-
-            <p className="mt-6 text-slate-400 text-center max-w-2xl mx-auto text-base sm:text-lg font-medium leading-relaxed">
-              Upload lecture slides, notes, textbooks, and PDFs, then turn them into immersive learning journeys, grounded AI chat, revision quizzes, and flashcards built for real exam prep.
-            </p>
-
-            <div className="mt-10 flex flex-row gap-4 justify-center w-full max-w-md mx-auto">
-              <Link
-                to="/documents"
-                className="inline-flex items-center justify-center gap-2.5 bg-white text-slate-950 px-5 sm:px-8 py-3 rounded-xl font-black text-sm sm:text-base hover:bg-slate-200 transition-all shadow-2xl shadow-cyan-500/20 active:scale-95 whitespace-nowrap"
-              >
-                <Upload className="h-4 w-4 sm:h-5" />
-                Get Started
-              </Link>
-              <button
-                onClick={() => setShowArcade(true)}
-                className="inline-flex items-center justify-center gap-2.5 bg-slate-900 border border-white/10 text-white px-5 sm:px-8 py-3 rounded-xl font-black text-sm sm:text-base hover:bg-slate-800 transition-all active:scale-95 whitespace-nowrap"
-              >
-                <Play className="h-4 w-4 sm:h-5" />
-                Watch Demo
-              </button>
-            </div>
-          </motion.div>
-        </LampContainer>
-
-        <section className="py-32 px-6 bg-white border-t border-slate-100">
-          <div className="max-w-7xl mx-auto">
-            <div className="text-center mb-20">
-              <h2 className="text-sm font-black text-primary uppercase tracking-[0.4em] mb-4">Core Ecosystem</h2>
-              <h3 className="text-4xl md:text-6xl font-black text-slate-900 tracking-tighter leading-none">Four Pillars of Mastery</h3>
-              <p className="max-w-3xl mx-auto mt-6 text-slate-500 text-base sm:text-lg font-medium leading-relaxed">
-                StudyRAG is built for students who learn from their own material. Instead of generic AI answers, these four study modes help you review notes, lecture slides, textbooks, and research papers with structure and context.
-              </p>
-            </div>
-
-            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-              {features.map((item, i) => {
-                const isHovered = hoveredIdx === i;
-                return (
-                  <motion.div
-                    key={i}
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: i * 0.1 }}
-                    onMouseEnter={() => setHoveredIdx(i)}
-                    onMouseLeave={() => setHoveredIdx(null)}
-                    onClick={() => setActivePreview(item.title)}
-                    className="group relative flex flex-col p-8 rounded-3xl bg-slate-50 border border-slate-100 transition-all hover:shadow-[0_20px_50px_rgba(14,165,233,0.08)] overflow-hidden cursor-pointer active:scale-95"
-                  >
-                    <div className="absolute top-0 right-0 w-32 h-32 bg-white rounded-full blur-2xl -mr-16 -mt-16 opacity-0 group-hover:opacity-100 transition-opacity" />
-
-                    <div className="w-14 h-14 bg-white text-slate-400 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-primary group-hover:text-white transition-all duration-500 shadow-sm relative z-10">
-                      <item.icon className="h-7 w-7" />
-                    </div>
-
-                    <div className="flex-1 relative z-10 text-left">
-                      <h3 className="text-xl font-black text-slate-900 mb-3 flex items-center gap-2">
-                        {item.title}
-                        <Target className="h-3 w-3 text-primary opacity-20" />
-                      </h3>
-                      <p className="text-slate-500 text-sm font-medium leading-relaxed">
-                        {item.text}
-                      </p>
-                    </div>
-
-                    <div className="mt-8 flex items-center justify-between relative z-10 pt-4 border-t border-slate-200/50">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-primary">
-                        Try It Now
-                      </span>
-                      <div className="p-2 rounded-xl bg-white text-slate-300 group-hover:bg-primary group-hover:text-white transition-all duration-500">
-                        <ArrowRight className="h-3 w-3" />
-                      </div>
-                    </div>
-                  </motion.div>
-                );
-              })}
-            </div>
-
-            <div className="mt-16 text-center">
-              <Link
-                to="/features"
-                className="inline-flex items-center gap-2 text-sm font-black text-slate-400 hover:text-primary transition-colors uppercase tracking-[0.2em]"
-              >
-                Explore Detailed Capabilities <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        <section className="py-32 px-6 bg-slate-950 text-white relative overflow-hidden">
-          <div
-            className="absolute inset-0 opacity-[0.03] mix-blend-overlay pointer-events-none"
-            style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")` }}
-          />
-
-          <div className="max-w-6xl mx-auto relative z-10">
-            <div className="grid lg:grid-cols-2 gap-20 items-center">
-              <motion.div
-                initial={{ opacity: 0, x: -50 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-              >
-                <span className="text-sm font-black text-primary uppercase tracking-[0.4em] mb-6 block">Our Mission</span>
-                <h2 className="text-4xl md:text-6xl font-black mb-8 tracking-tighter leading-none text-white">
-                  The Science of <br />
-                  <span className="bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">Perfect Recall</span>
-                </h2>
-                <p className="text-xl text-slate-400 font-medium leading-relaxed mb-8">
-                  StudyRAG is built for students, researchers, and professionals who need AI study help grounded in their own material. We use retrieval-augmented generation so answers stay closer to your notes, PDFs, and source documents instead of drifting into generic guesses.
-                </p>
-                <div className="grid sm:grid-cols-2 gap-6">
-                  {[
-                    { icon: Shield, title: 'Evidence-First', desc: 'Source-grounded responses for serious studying.' },
-                    { icon: Target, title: 'Exam-Ready', desc: 'Built for revision, recall, and concept mastery.' },
-                  ].map((box, i) => (
-                    <div key={i} className="p-6 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm">
-                      <box.icon className="h-6 w-6 text-primary mb-3" />
-                      <h4 className="font-black text-white text-lg mb-1">{box.title}</h4>
-                      <p className="text-slate-400 text-sm">{box.desc}</p>
-                    </div>
-                  ))}
-                </div>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, scale: 0.8 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-                className="relative aspect-square rounded-[3rem] overflow-hidden border border-white/10 group"
-              >
-                <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-purple-500/20 mix-blend-overlay" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="p-8 rounded-[2rem] bg-slate-900 shadow-2xl border border-white/10 text-center max-w-xs rotate-3 group-hover:rotate-0 transition-transform duration-700">
-                    <div className="w-12 h-12 bg-white/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                      <Logo className="h-6 w-6" />
-                    </div>
-                    <h4 className="text-xl font-black mb-2 italic font-serif">"Education is what remains after one has forgotten what one has learned in school."</h4>
-                    <p className="text-xs text-slate-500 font-bold uppercase tracking-widest">Albert Einstein</p>
-                  </div>
-                </div>
-              </motion.div>
-            </div>
-          </div>
-        </section>
-
-        <section className="bg-white py-32 px-6 border-b border-slate-100">
-          <div className="max-w-6xl mx-auto">
-            <div className="text-center mb-20">
-              <h2 className="text-sm font-black text-primary uppercase tracking-[0.4em] mb-4">The Process</h2>
-              <h3 className="text-4xl font-black text-slate-900 tracking-tight leading-none">How StudyRAG Works</h3>
-              <p className="max-w-3xl mx-auto mt-6 text-slate-500 text-base sm:text-lg font-medium leading-relaxed">
-                The workflow is simple: bring your material in, let StudyRAG organize and retrieve the right context, then move into active learning with chat, quizzes, and flashcards.
-              </p>
-            </div>
-            <div className="grid sm:grid-cols-3 gap-16 relative">
-              {[
-                { step: '1', icon: FileText, title: 'Upload and Index', desc: 'Securely upload PDFs, lecture notes, study guides, or research links. StudyRAG parses and indexes the content for fast retrieval.' },
-                { step: '2', icon: Brain, title: 'Retrieve Context', desc: 'The RAG engine finds the passages most relevant to your question or study goal so the AI has better context to work from.' },
-                { step: '3', icon: ClipboardCheck, title: 'Learn and Recall', desc: 'Use grounded chat, adaptive quizzes, and flashcards to understand concepts, rehearse them, and remember them longer.' },
-              ].map((item, idx) => (
-                <div key={idx} className="text-center group">
-                  <div className="w-20 h-20 bg-slate-50 text-slate-400 rounded-3xl flex items-center justify-center mx-auto mb-8 text-2xl font-black border border-slate-100 group-hover:bg-primary group-hover:text-white transition-all duration-500 shadow-sm relative overflow-hidden">
-                    <span className="relative z-10">{item.step}</span>
-                    <item.icon className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-12 w-12 opacity-5 scale-150 rotate-12" />
-                  </div>
-                  <h3 className="text-xl font-black text-slate-900 mb-4">{item.title}</h3>
-                  <p className="text-slate-500 font-medium leading-relaxed">{item.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="py-32 px-6 bg-slate-50">
-          <div className="max-w-6xl mx-auto">
-            <div className="text-center mb-20">
-              <h2 className="text-sm font-black text-primary uppercase tracking-[0.4em] mb-4">Best For</h2>
-              <h3 className="text-4xl md:text-5xl font-black text-slate-900 tracking-tight leading-none">Built for how students actually study</h3>
-              <p className="max-w-3xl mx-auto mt-6 text-slate-500 text-base sm:text-lg font-medium leading-relaxed">
-                Whether you are revising for finals, understanding a difficult STEM topic, or summarizing a stack of research PDFs, StudyRAG is designed to turn passive reading into active study.
-              </p>
-            </div>
-
-            <div className="grid md:grid-cols-3 gap-8">
-              {studyUseCases.map((item, index) => (
-                <motion.div
-                  key={item.title}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: index * 0.1 }}
-                  className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm"
-                >
-                  <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-6">
-                    <item.icon className="h-6 w-6" />
-                  </div>
-                  <h3 className="text-2xl font-black text-slate-900 mb-4">{item.title}</h3>
-                  <p className="text-slate-600 font-medium leading-relaxed">{item.text}</p>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="py-32 px-6 bg-white border-y border-slate-100">
-          <div className="max-w-7xl mx-auto">
-            <div className="max-w-4xl mb-16">
-              <h2 className="text-sm font-black text-primary uppercase tracking-[0.4em] mb-4">Comparison Guide</h2>
-              <h3 className="text-4xl md:text-5xl font-black text-slate-900 tracking-tight leading-none">10 popular study platforms students compare</h3>
-              <p className="mt-6 text-slate-500 text-base sm:text-lg font-medium leading-relaxed">
-                There is no single best study platform for everyone. Some tools are best for flashcards, some for full online courses, and some for document-grounded AI learning. This quick landscape is here to help students understand where StudyRAG fits.
-              </p>
-            </div>
-
-            <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-6">
-              {studyPlatformLandscape.map((platform, index) => (
-                <motion.article
-                  key={platform.name}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: index * 0.04 }}
-                  className="rounded-[1.75rem] border border-slate-200 bg-slate-50 p-6"
-                >
-                  <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary mb-3">
-                    Best For
-                  </p>
-                  <h3 className="text-xl font-black text-slate-900 mb-2">{platform.name}</h3>
-                  <p className="text-sm font-bold text-slate-700 mb-4">{platform.bestFor}</p>
-                  <p className="text-sm text-slate-600 font-medium leading-relaxed">{platform.text}</p>
-                </motion.article>
-              ))}
-            </div>
-
-            <div className="mt-12 rounded-[2rem] bg-slate-950 p-8 md:p-8 text-white">
-              <h4 className="text-2xl font-black mb-4">Where StudyRAG stands out</h4>
-              <p className="text-slate-300 text-base sm:text-lg font-medium leading-relaxed max-w-4xl">
-                StudyRAG is not trying to replace every course platform or every flashcard tool. It is strongest when your studying starts with your own material and you want one place to chat with it, understand it, test yourself on it, and remember it with better context.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="py-32 px-6 bg-slate-50">
-          <div className="max-w-7xl mx-auto">
-            <div className="max-w-4xl mb-16">
-              <h2 className="text-sm font-black text-primary uppercase tracking-[0.4em] mb-4">FAQ</h2>
-              <h3 className="text-4xl md:text-5xl font-black text-slate-900 tracking-tight leading-none">StudyRAG questions and answers</h3>
-              <p className="mt-6 text-slate-500 text-base sm:text-lg font-medium leading-relaxed">
-                These answers are visible on-page so students, search engines, and AI assistants can understand what StudyRAG does, who it is for, and how it compares with other study tools.
-              </p>
-            </div>
-
-            <div className="grid lg:grid-cols-2 gap-6">
-              {faqItems.map((item, index) => (
-                <motion.article
-                  key={item.question}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: index * 0.05 }}
-                  className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm"
-                >
-                  <h3 className="text-2xl font-black text-slate-900 mb-4">{item.question}</h3>
-                  <p className="text-slate-600 font-medium leading-relaxed">{item.answer}</p>
-                </motion.article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="py-32 px-6 bg-primary relative overflow-hidden">
-          <div className="absolute inset-0 z-0 opacity-20 bg-[radial-gradient(circle_at_center,white,transparent)]" />
-          <div className="max-w-4xl mx-auto text-center text-white relative z-10">
-            <h2 className="text-4xl md:text-6xl font-black mb-10 leading-[0.9] tracking-tighter">
-              Ready to stop skimming <br />
-              and start mastering?
-            </h2>
-            <Link to="/documents" className="bg-white text-primary px-12 py-6 rounded-[2rem] font-black text-xl hover:scale-105 active:scale-95 transition-all shadow-[0_20px_50px_rgba(0,0,0,0.2)] inline-flex items-center gap-4 group">
-              Start Your First Session
-              <ArrowRight className="h-7 w-7 transition-transform group-hover:translate-x-1" />
+      <section className="grid items-center gap-7 [grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))]">
+        <div className="stagger flex flex-col gap-4">
+          <h1 className="font-wide text-[clamp(36px,4.4vw,54px)] leading-none [text-wrap:balance]" style={{ letterSpacing: '-0.03em' }}>
+            Master any subject from your own notes.
+          </h1>
+          <p className="max-w-[440px] text-[15px] leading-[1.55] text-gray-500 [text-wrap:pretty]">
+            Upload lecture slides, textbooks and PDFs. StudyRAG turns them into guided lessons, source-cited chat, quizzes and flashcards built for exam prep.
+          </p>
+          <div className="mt-1 flex flex-wrap gap-1.5">
+            <Link to="/documents" className="btn btn-primary btn-lg gap-1.5 hover:text-white">
+              <Upload className="h-4 w-4" />
+              Upload a document
             </Link>
+            <button type="button" onClick={() => setShowArcade(true)} className="btn btn-soft btn-lg gap-1.5">
+              <Play className="h-4 w-4" />
+              Watch demo
+            </button>
           </div>
-        </section>
-      </main>
+          <span className="text-xs text-gray-400">Free plan includes 3 documents and 75 chats a month.</span>
+        </div>
+
+        <div className="rise flex flex-col gap-2 rounded-[20px] bg-[#EEF3F8] p-3.5" style={{ animationDelay: '80ms' }} aria-hidden="true">
+          <div className="max-w-[80%] self-end rounded-[14px] rounded-br-[4px] bg-white px-3.5 py-2.5 text-[13px] leading-normal">
+            What&apos;s the difference between fiscal and monetary policy?
+          </div>
+          <div className="flex flex-col gap-2 rounded-[14px] bg-white px-4 py-3.5 text-[13px] leading-[1.6] text-gray-800">
+            <div className="flex items-center gap-2">
+              <span className="grid h-[22px] w-[22px] place-items-center rounded-full bg-ink text-white"><SageMark size={13} /></span>
+              <span className="text-xs font-semibold text-ink">Sage</span>
+            </div>
+            <p>
+              <b>Fiscal policy</b> is the government changing taxes and spending. <b>Monetary policy</b> is the central bank changing interest rates and the money supply.
+              <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded bg-sky-100 align-[1px] text-[10px] font-bold text-sky-800">1</span>
+            </p>
+            <div className="rounded-lg bg-[#F6F8FA] px-2.5 py-2 text-xs text-gray-500">
+              <b className="text-ink">1 · Macroeconomics Lecture 6, slide 12</b>
+              <br />
+              &ldquo;Fiscal policy operates through the government budget…&rdquo;
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {[['Quiz', '8 / 10'], ['Cards due', '18'], ['Module', '5 of 12']].map(([label, value]) => (
+              <div key={label} className="rounded-xl bg-white px-3 py-2.5">
+                <div className="text-[11px] text-gray-500">{label}</div>
+                <div className="mt-0.5 text-[13px] font-semibold">{value}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="features" className="flex flex-col gap-3.5">
+        <h2 className={H2}>Four ways to study</h2>
+        <div className="stagger grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+          {features.map((item, i) => (
+            <button
+              key={item.title}
+              type="button"
+              onClick={() => setActivePreview(item.title)}
+              className="group flex flex-col gap-1.5 rounded-2xl bg-tile p-4 text-left transition-[background-color,scale] duration-150 hover:bg-[#EBEFF4] active:scale-[0.98]"
+            >
+              <span className="text-[11px] font-bold tabular-nums text-sky-700">{String(i + 1).padStart(2, '0')}</span>
+              <span className="text-[15px] font-semibold">{item.title.replace(' Mode', '')}</span>
+              <span className="text-[13px] leading-normal text-gray-500 [text-wrap:pretty]">{item.text}</span>
+              <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-sky-700">
+                Try it
+                <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="grid gap-7 border-t border-gray-100 pt-8 [grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))]">
+        <div className="flex flex-col gap-2.5">
+          <h2 className={`${H2} leading-[1.05]`}>How it works</h2>
+          <p className="max-w-[320px] text-sm leading-[1.55] text-gray-500">
+            Answers stay close to your material instead of drifting into generic guesses.
+          </p>
+        </div>
+        <div className="flex flex-col">
+          {steps.map((s) => (
+            <div key={s.n} className="grid gap-3 border-b border-gray-100 py-3.5 [grid-template-columns:44px_minmax(0,1fr)]">
+              <span className="font-wide text-xl text-[#A9B3C4]">{s.n}</span>
+              <div>
+                <div className="text-[15px] font-semibold">{s.title}</div>
+                <div className="mt-0.5 text-[13px] leading-normal text-gray-500">{s.text}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-3.5">
+        <h2 className={H2}>Built for how students study</h2>
+        <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
+          {studyUseCases.map((u) => (
+            <div key={u.title} className="flex flex-col gap-1.5 rounded-2xl border border-line p-4">
+              <span className="text-[15px] font-semibold">{u.title}</span>
+              <span className="text-[13px] leading-normal text-gray-500 [text-wrap:pretty]">{u.text}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-3.5 border-t border-gray-100 pt-8">
+        <h2 className={H2}>Where StudyRAG fits</h2>
+        <p className="max-w-[560px] text-sm leading-[1.55] text-gray-500">
+          StudyRAG is strongest when your studying starts with your own material and you want one place to chat with it, understand it, test yourself on it and remember it. Other tools do other jobs well.
+        </p>
+        <div className="grid gap-x-7 [grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))]">
+          {studyPlatformLandscape.map((p) => (
+            <div key={p.name} className="border-b border-gray-100 py-3">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-sm font-semibold">{p.name}</span>
+                <span className="text-xs text-gray-500">{p.bestFor}</span>
+              </div>
+              <p className="mt-1 text-[13px] leading-normal text-gray-500">{p.text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-3.5">
+        <h2 className={H2}>Questions and answers</h2>
+        <div className="grid gap-x-7 [grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))]">
+          {faqItems.map((item) => (
+            <article key={item.question} className="border-b border-gray-100 py-3.5">
+              <h3 className="text-[15px] font-semibold">{item.question}</h3>
+              <p className="mt-1 text-[13px] leading-normal text-gray-500">{item.answer}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="flex flex-wrap items-center justify-between gap-5 rounded-[20px] bg-ink p-7 text-white">
+        <div>
+          <h2 className="font-wide text-[26px]">Bring your first document.</h2>
+          <p className="mt-1.5 text-sm text-[#A9B3C4]">Free to start. No card needed.</p>
+        </div>
+        <div className="flex gap-1.5">
+          <Link to="/documents" className="btn btn-lg bg-white text-ink hover:bg-gray-100 hover:text-ink">Get started</Link>
+          <Link to="/pricing" className="btn btn-lg bg-white/10 text-white hover:bg-white/15 hover:text-white">See pricing</Link>
+        </div>
+      </section>
 
       <AnimatePresence>
         {showArcade && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
-            <motion.div
+            <MotionDiv
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => setShowArcade(false)}
-              className="absolute inset-0 bg-slate-950/70 backdrop-blur-md"
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 16 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 16 }}
               transition={{ duration: 0.2 }}
-              className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl overflow-hidden z-10"
+              onClick={() => setShowArcade(false)}
+              className="absolute inset-0 bg-ink/60"
+            />
+            <MotionDiv
+              initial={{ opacity: 0, scale: 0.97, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 12 }}
+              transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+              className="relative z-10 w-full max-w-4xl overflow-hidden rounded-[20px] bg-white shadow-[0_16px_40px_rgba(11,18,32,0.14)]"
             >
-              <div className="absolute top-4 right-4 z-[120]">
-                <button
-                  onClick={() => setShowArcade(false)}
-                  className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-400 hover:text-slate-900 rounded-full transition-all active:scale-95"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setShowArcade(false)}
+                aria-label="Close demo"
+                className="btn btn-soft btn-icon absolute right-4 top-4 z-[120]"
+              >
+                <X className="h-4 w-4" />
+              </button>
               <div className="p-4 sm:p-6">
                 <ArcadeEmbed />
               </div>
-              <div className="px-6 pb-4 text-center">
-                <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">
-                  Interactive Demo &bull; StudyRAG 2026
-                </p>
-              </div>
-            </motion.div>
+            </MotionDiv>
           </div>
         )}
       </AnimatePresence>
@@ -652,45 +478,36 @@ export default function Home() {
       <AnimatePresence>
         {activePreview && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
-            <motion.div
+            <MotionDiv
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
               onClick={() => setActivePreview(null)}
-              className="absolute inset-0 bg-slate-950/60 backdrop-blur-md"
+              className="absolute inset-0 bg-ink/60"
             />
-
-            <motion.div
-              layoutId={`card-${activePreview}`}
-              className="relative w-full max-w-3xl bg-white rounded-[3rem] shadow-2xl overflow-hidden flex flex-col max-h-[90vh] z-10"
+            <MotionDiv
+              initial={{ opacity: 0, scale: 0.97, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 12 }}
+              transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+              className="relative z-10 flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-[20px] bg-white shadow-[0_16px_40px_rgba(11,18,32,0.14)]"
             >
-              <div className="absolute top-6 right-8 z-[120]">
-                <button
-                  onClick={() => setActivePreview(null)}
-                  className="p-3 bg-slate-100 hover:bg-slate-200 text-slate-400 hover:text-slate-900 rounded-full transition-all active:scale-95"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
+              <button
+                type="button"
+                onClick={() => setActivePreview(null)}
+                aria-label="Close demo"
+                className="btn btn-soft btn-icon absolute right-5 top-5 z-[120]"
+              >
+                <X className="h-4 w-4" />
+              </button>
               <div className="flex-1 overflow-y-auto overflow-x-hidden pt-4">
-                <FeatureLiveDemo
-                  mode={activePreview}
-                  onClose={() => setActivePreview(null)}
-                />
+                <FeatureLiveDemo mode={activePreview} onClose={() => setActivePreview(null)} />
               </div>
-
-              <div className="p-6 bg-slate-50 border-t border-slate-100 text-center">
-                <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">
-                  Interactive Concept Demo &bull; StudyRAG 2026
-                </p>
-              </div>
-            </motion.div>
+            </MotionDiv>
           </div>
         )}
       </AnimatePresence>
-
-      <Footer />
-    </div>
+    </PublicShell>
   );
 }

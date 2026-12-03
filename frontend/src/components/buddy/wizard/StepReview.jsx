@@ -3,7 +3,7 @@ import useBuddyStore from '../../../store/buddyStore';
 function Row({ label, value }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2 border-b border-gray-100 last:border-b-0">
-      <span className="text-[12px] uppercase tracking-wider text-gray-500 font-semibold">{label}</span>
+      <span className="text-[12px] text-gray-500 font-semibold">{label}</span>
       <span className="text-[14px] text-gray-900 text-right">{value}</span>
     </div>
   );
@@ -48,7 +48,7 @@ export default function StepReview({ draft }) {
         />
         {draft.study_style && (
           <div className="mt-3 pt-3 border-t border-gray-100">
-            <div className="text-[12px] uppercase tracking-wider text-gray-500 font-semibold mb-1.5">Study style</div>
+            <div className="text-[12px] text-gray-500 font-semibold mb-1.5">Study style</div>
             <p className="text-[13.5px] text-gray-700 leading-snug">&ldquo;{draft.study_style}&rdquo;</p>
           </div>
         )}

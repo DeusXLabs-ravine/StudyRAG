@@ -222,15 +222,15 @@ export default function PricingModal({ isOpen, onClose, highlightTier, currentTi
   if (paymentSuccess) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6" onClick={onClose}>
-        <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+        <div className="absolute inset-0 bg-black/40" />
         <div
-          className="relative bg-white rounded-3xl shadow-2xl w-full max-w-sm p-8 text-center"
+          className="relative bg-white rounded-[18px] shadow-[0_16px_40px_rgba(11,18,32,0.14)] w-full max-w-sm p-8 text-center"
           onClick={e => e.stopPropagation()}
         >
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-100 mb-5">
-            <Check className="h-8 w-8 text-emerald-600" />
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-sky-100 mb-5">
+            <Check className="h-8 w-8 text-sky-600" />
           </div>
-          <h2 className="text-2xl font-black text-gray-900 mb-2">You're on {paymentSuccess}!</h2>
+          <h2 className="text-2xl font-semibold text-gray-900 mb-2">You're on {paymentSuccess}!</h2>
           <p className="text-sm text-gray-500 mb-6">Your upgrade is active. Start exploring your new features.</p>
           <button
             onClick={() => { setPaymentSuccess(null); onClose(); }}
@@ -245,16 +245,16 @@ export default function PricingModal({ isOpen, onClose, highlightTier, currentTi
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+      <div className="absolute inset-0 bg-black/40" />
 
       <div
-        className="relative bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[92vh] overflow-hidden flex flex-col"
+        className="relative bg-white rounded-[18px] shadow-[0_16px_40px_rgba(11,18,32,0.14)] w-full max-w-3xl max-h-[92vh] overflow-hidden flex flex-col"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-6 sm:px-8 py-5 border-b border-gray-100 flex-shrink-0">
           <div>
-            <h2 className="text-xl font-black text-gray-900">Upgrade Your Plan</h2>
+            <h2 className="text-xl font-semibold text-gray-900">Upgrade Your Plan</h2>
             <p className="text-sm text-gray-500 font-medium mt-0.5">Unlock more features and higher limits</p>
           </div>
           <button
@@ -271,16 +271,16 @@ export default function PricingModal({ isOpen, onClose, highlightTier, currentTi
             <div className="inline-flex items-center gap-1 bg-gray-100 p-1 rounded-2xl">
               <button
                 onClick={() => setBilling('monthly')}
-                className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${billing === 'monthly' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'}`}
+                className={`px-4 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${billing === 'monthly' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'}`}
               >
                 Monthly
               </button>
               <button
                 onClick={() => setBilling('annual')}
-                className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${billing === 'annual' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'}`}
+                className={`px-4 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${billing === 'annual' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'}`}
               >
                 Annual
-                <span className="bg-emerald-100 text-emerald-700 text-[9px] font-black px-1.5 py-0.5 rounded-full">2mo free</span>
+                <span className="bg-sky-100 text-sky-700 text-[11px] font-semibold px-1.5 py-0.5 rounded-full">2mo free</span>
               </button>
             </div>
           </div>
@@ -299,11 +299,11 @@ export default function PricingModal({ isOpen, onClose, highlightTier, currentTi
               </button>
 
               <div className="text-center mb-6">
-                <div className="inline-flex items-center gap-2 bg-primary/10 text-primary font-black text-sm px-4 py-2 rounded-full mb-3">
+                <div className="inline-flex items-center gap-2 bg-primary/10 text-primary font-semibold text-sm px-4 py-2 rounded-full mb-3">
                   <Star className="h-4 w-4" />
                   {selectedTier.name}
                 </div>
-                <p className="text-2xl font-black text-gray-900">
+                <p className="text-2xl font-semibold text-gray-900">
                   {formatTierPrice(
                     billing === 'annual' ? selectedTier.ngn * 10 : selectedTier.ngn,
                     billing === 'annual' ? selectedTier.usd * 10 : selectedTier.usd
@@ -313,7 +313,7 @@ export default function PricingModal({ isOpen, onClose, highlightTier, currentTi
                   </span>
                 </p>
                 {billing === 'annual' && (
-                  <p className="text-xs text-emerald-600 font-bold mt-1">2 months free vs monthly</p>
+                  <p className="text-xs text-sky-600 font-bold mt-1">2 months free vs monthly</p>
                 )}
               </div>
 
@@ -341,7 +341,7 @@ export default function PricingModal({ isOpen, onClose, highlightTier, currentTi
                       key={ch.id}
                       onClick={() => handleCheckout(ch.id)}
                       disabled={isLoading}
-                      className="w-full group flex items-center gap-3 p-4 rounded-2xl bg-gray-50 border border-gray-100 hover:border-primary/40 hover:bg-primary/5 transition-all active:scale-[0.98] disabled:opacity-50 text-left cursor-pointer"
+                      className="w-full group flex items-center gap-3 p-4 rounded-2xl bg-gray-50 border border-gray-100 hover:border-primary/40 hover:bg-primary/5 transition active:scale-[0.98] disabled:opacity-50 text-left cursor-pointer"
                     >
                       <div className="h-10 w-10 rounded-xl bg-white flex items-center justify-center group-hover:bg-primary/10 transition-colors">
                         <Icon className="h-5 w-5 text-gray-400 group-hover:text-primary transition-colors" />
@@ -355,7 +355,7 @@ export default function PricingModal({ isOpen, onClose, highlightTier, currentTi
                 })}
               </div>
 
-              <p className="text-center text-[10px] font-semibold text-gray-300 mt-5 uppercase tracking-wider">
+              <p className="text-center text-[11px] font-semibold text-gray-300 mt-5 ">
                 Secured by Flutterwave &amp; Paystack
               </p>
             </div>
@@ -383,16 +383,16 @@ export default function PricingModal({ isOpen, onClose, highlightTier, currentTi
                 return (
                   <div
                     key={tier.id}
-                    className={`relative rounded-2xl p-4 sm:p-5 flex flex-col transition-all cursor-pointer
-                      ${tier.popular || isHighlighted
-                        ? 'bg-primary/5 border-2 border-primary ring-2 ring-primary/10'
-                        : 'bg-gray-50 border border-gray-100 hover:border-gray-200'}
-                      ${isCurrent ? 'opacity-60 cursor-default' : 'hover:shadow-lg'}
-                    `}
+                    className={`relative rounded-2xl p-4 sm:p-5 flex flex-col transition cursor-pointer
+ ${tier.popular || isHighlighted
+ ? 'bg-primary/5 border-2 border-primary ring-2 ring-primary/10'
+ : 'bg-gray-50 border border-gray-100 hover:border-gray-200'}
+ ${isCurrent ? 'opacity-60 cursor-default' : 'hover:shadow-lg'}
+ `}
                     onClick={() => !isCurrent && handleSelectTier(tier)}
                   >
                     {tier.popular && (
-                      <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-primary text-white text-[8px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full whitespace-nowrap">
+                      <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-primary text-white text-[11px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap">
                         Popular
                       </div>
                     )}
@@ -401,21 +401,21 @@ export default function PricingModal({ isOpen, onClose, highlightTier, currentTi
                       <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${tier.popular ? 'bg-primary/10' : 'bg-gray-100'}`}>
                         <Icon className={`h-4 w-4 ${tier.popular ? 'text-primary' : 'text-gray-400'}`} />
                       </div>
-                      <span className="font-black text-gray-900 text-sm">{tier.name}</span>
+                      <span className="font-semibold text-gray-900 text-sm">{tier.name}</span>
                     </div>
 
                     <div className="mb-3">
-                      <span className="text-2xl font-black text-gray-900">{price.primary}</span>
+                      <span className="text-2xl font-semibold text-gray-900">{price.primary}</span>
                       {tier.id !== 'free' && (
-                        <span className="text-[10px] text-gray-400 font-bold ml-0.5">
+                        <span className="text-[11px] text-gray-400 font-bold ml-0.5">
                           {billing === 'annual' ? '/yr' : '/mo'}
                         </span>
                       )}
                       {billing === 'annual' && annualNote && (
-                        <p className="text-[10px] text-emerald-600 font-bold mt-0.5">{annualNote} equiv.</p>
+                        <p className="text-[11px] text-sky-600 font-bold mt-0.5">{annualNote} equiv.</p>
                       )}
                       {billing === 'monthly' && price.secondary && (
-                        <p className="text-[10px] text-gray-400 font-medium mt-0.5">{price.secondary}</p>
+                        <p className="text-[11px] text-gray-400 font-medium mt-0.5">{price.secondary}</p>
                       )}
                     </div>
 
@@ -424,7 +424,7 @@ export default function PricingModal({ isOpen, onClose, highlightTier, currentTi
                     <div className="space-y-1.5 flex-1 mb-4">
                       {tier.features.map((f) => (
                         <div key={f} className="flex items-start gap-1.5">
-                          <Check className="h-3.5 w-3.5 text-emerald-500 flex-shrink-0 mt-0.5" />
+                          <Check className="h-3.5 w-3.5 text-sky-500 flex-shrink-0 mt-0.5" />
                           <span className="text-xs text-gray-600 font-medium">{f}</span>
                         </div>
                       ))}
@@ -432,13 +432,13 @@ export default function PricingModal({ isOpen, onClose, highlightTier, currentTi
 
                     <button
                       disabled={isCurrent || isDowngrade}
-                      className={`w-full py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all
-                        ${isCurrent
-                          ? 'bg-gray-100 text-gray-400 cursor-default'
-                          : tier.popular || isHighlighted
-                            ? 'bg-primary text-white shadow-md shadow-primary/20 hover:bg-primary/90 active:scale-95'
-                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200 active:scale-95'}
-                      `}
+                      className={`w-full py-2.5 rounded-xl text-xs font-semibold transition
+ ${isCurrent
+ ? 'bg-gray-100 text-gray-400 cursor-default'
+ : tier.popular || isHighlighted
+ ? 'bg-primary text-white shadow-md hover:bg-primary/90 active:scale-[0.97]'
+ : 'bg-gray-100 text-gray-700 hover:bg-gray-200 active:scale-[0.97]'}
+ `}
                     >
                       {isCurrent ? 'Current' : tier.cta}
                     </button>
@@ -451,7 +451,7 @@ export default function PricingModal({ isOpen, onClose, highlightTier, currentTi
 
         {/* Loading overlay */}
         {isLoading && (
-          <div className="absolute inset-0 bg-white/80 backdrop-blur-[2px] z-20 flex flex-col items-center justify-center rounded-3xl">
+          <div className="absolute inset-0 bg-white/80-[2px] z-20 flex flex-col items-center justify-center rounded-[18px]">
             <Loader2 className="h-8 w-8 text-primary animate-spin mb-3" />
             <p className="text-sm font-bold text-gray-900 animate-pulse">Initializing Checkout...</p>
           </div>

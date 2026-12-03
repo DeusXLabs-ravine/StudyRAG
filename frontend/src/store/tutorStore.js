@@ -42,6 +42,23 @@ const useTutorStore = create((set, get) => ({
     });
   },
 
+  // Update an in-flight streaming message by _streamId
+  patchMessage: (moduleId, streamId, updater) => {
+    set(state => {
+      const conv = state.conversations[moduleId];
+      if (!conv) return state;
+      return {
+        conversations: {
+          ...state.conversations,
+          [moduleId]: {
+            ...conv,
+            messages: conv.messages.map(m => (m._streamId === streamId ? updater(m) : m)),
+          },
+        },
+      };
+    });
+  },
+
   setTutorInput: (input) => set({ tutorInput: input }),
   setTutorLoading: (loading) => set({ tutorLoading: loading }),
 

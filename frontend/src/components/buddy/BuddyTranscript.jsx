@@ -1,23 +1,19 @@
 import { useEffect, useRef, useMemo, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Search, 
-  Bookmark, 
-  BookOpen, 
-  Loader2, 
-  ExternalLink, 
-  Image as ImageIcon,
-  BrainCircuit,
-  ArrowDown
-} from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Search, Bookmark, Loader2, ExternalLink, Image as ImageIcon, BrainCircuit, ArrowDown } from 'lucide-react';
 import useBuddyStore from '../../store/buddyStore';
 import { getGeneratedDiagramImageUrl } from '../../services/diagramService';
 
+const MotionDiv = motion.div;
+const MotionButton = motion.button;
+const EASE = [0.23, 1, 0.32, 1];
+
+const toolCard = 'rounded-xl bg-white/[0.06] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]';
+
 function ToolEvent({ tool }) {
-  const isPending = tool.state === 'pending';
+  const pending = tool.state === 'pending';
   const [imageUrl, setImageUrl] = useState(null);
 
-  // Load image if it's an illustration tool and done
   useEffect(() => {
     if (tool.name === 'generate_illustration' && tool.state === 'done' && tool.result?.diagramId) {
       getGeneratedDiagramImageUrl(tool.result.diagramId).then(setImageUrl).catch(() => {});
@@ -26,56 +22,40 @@ function ToolEvent({ tool }) {
 
   if (tool.name === 'search_external_knowledge') {
     const result = tool.result;
+    if (pending) {
+      return (
+        <div className={`${toolCard} flex items-center gap-2.5 px-3.5 py-2.5 text-xs text-[#A9B3C4]`}>
+          <Search className="h-3.5 w-3.5 shimmer" />
+          <span className="shimmer">Searching the web…</span>
+        </div>
+      );
+    }
     return (
-      <div className="my-3 mx-1">
-        {isPending ? (
-          <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/40 backdrop-blur-md border border-stone-200/50 text-stone-500 text-[13px] shadow-sm animate-pulse">
-            <div className="w-8 h-8 rounded-full bg-stone-100 flex items-center justify-center">
-              <Search className="w-4 h-4 text-stone-400" />
-            </div>
-            <span>Buddy is searching the web...</span>
-          </div>
-        ) : (
-          <div className="rounded-2xl bg-white/80 backdrop-blur-xl border border-stone-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden transition-all hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)]">
-            <div className="flex items-center justify-between px-4 py-2.5 bg-stone-50/50 border-b border-stone-100">
-              <div className="flex items-center gap-2 text-[11px] font-semibold text-stone-500 uppercase tracking-wider">
-                <Search className="w-3.5 h-3.5" />
-                Web Intelligence
-              </div>
-              <span className="text-[10px] text-stone-400 font-medium px-2 py-0.5 rounded-full bg-white border border-stone-100">
-                {result?.query || tool.args?.query}
-              </span>
-            </div>
-            
-            <div className="p-4">
-              {result?.summary && (
-                <p className="text-[13.5px] text-stone-700 leading-relaxed font-light mb-4">
-                  {result.summary}
-                </p>
-              )}
-              
-              {result?.sources?.length > 0 && (
-                <div className="space-y-1.5">
-                  <p className="text-[10px] text-stone-400 uppercase font-bold tracking-tight px-1">Sources</p>
-                  <div className="flex flex-wrap gap-2">
-                    {result.sources.map((s, i) => (
-                      <a
-                        key={i}
-                        href={s.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="group flex items-center gap-2 pl-1 pr-3 py-1 rounded-full bg-stone-50 border border-stone-100 text-[11px] text-stone-600 hover:bg-stone-900 hover:text-white hover:border-stone-900 transition-all duration-300 cursor-pointer max-w-[200px]"
-                      >
-                        <div className="w-5 h-5 rounded-full bg-white border border-stone-100 flex items-center justify-center group-hover:bg-white/10 group-hover:border-transparent">
-                          <ExternalLink className="w-2.5 h-2.5 text-stone-400 group-hover:text-white" />
-                        </div>
-                        <span className="truncate">{s.title || s.url}</span>
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+      <div className={`${toolCard} p-3.5`}>
+        <div className="mb-2 flex items-center justify-between gap-3 text-[11px] text-[#7D889B]">
+          <span className="flex items-center gap-1.5 font-semibold text-[#CBD3DF]">
+            <Search className="h-3.5 w-3.5" />
+            From the web
+          </span>
+          <span className="truncate">{result?.query || tool.args?.query}</span>
+        </div>
+        {result?.summary && (
+          <p className="text-[13px] leading-relaxed text-[#CBD3DF]">{result.summary}</p>
+        )}
+        {result?.sources?.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {result.sources.map((s, i) => (
+              <a
+                key={i}
+                href={s.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex max-w-[200px] items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-[#CBD3DF] transition-colors duration-150 hover:bg-white/20 hover:text-white"
+              >
+                <ExternalLink className="h-3 w-3 flex-none" />
+                <span className="truncate">{s.title || s.url}</span>
+              </a>
+            ))}
           </div>
         )}
       </div>
@@ -83,46 +63,29 @@ function ToolEvent({ tool }) {
   }
 
   if (tool.name === 'generate_illustration') {
+    if (pending) {
+      return (
+        <div className={`${toolCard} flex items-center gap-2.5 px-3.5 py-2.5 text-xs text-[#A9B3C4]`}>
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          Drawing a visual…
+        </div>
+      );
+    }
     return (
-      <div className="my-4 mx-1">
-        {isPending ? (
-          <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/40 backdrop-blur-md border border-stone-200/50 text-stone-500 text-[13px] shadow-sm">
-            <div className="w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center">
-              <Loader2 className="w-4 h-4 text-indigo-400 animate-spin" />
-            </div>
-            <span>Creating a visual for you...</span>
-          </div>
+      <div className={`${toolCard} overflow-hidden p-2.5`}>
+        {imageUrl ? (
+          <img
+            src={imageUrl}
+            alt={tool.args?.prompt || 'Illustration'}
+            className="aspect-video w-full rounded-lg bg-white object-cover"
+          />
         ) : (
-          <div className="rounded-2xl bg-white/90 backdrop-blur-xl border border-stone-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.06)] overflow-hidden">
-             <div className="flex items-center gap-2 px-4 py-2.5 bg-indigo-50/30 border-b border-indigo-100/50 text-[11px] font-semibold text-indigo-600 uppercase tracking-wider">
-                <ImageIcon className="w-3.5 h-3.5" />
-                Visual Illustration
-              </div>
-              <div className="p-3">
-                {imageUrl ? (
-                  <div className="relative group rounded-xl overflow-hidden aspect-video bg-stone-100 border border-stone-100">
-                    <img 
-                      src={imageUrl} 
-                      alt={tool.args?.prompt || 'Illustration'} 
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4">
-                       <p className="text-[12px] text-white font-medium line-clamp-1">{tool.args?.prompt}</p>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="aspect-video bg-stone-100 rounded-xl flex flex-col items-center justify-center text-stone-400 gap-2">
-                    <ImageIcon className="w-8 h-8 opacity-20" />
-                    <span className="text-[11px] font-medium">Image processing...</span>
-                  </div>
-                )}
-                {tool.result?.explanation && (
-                  <p className="mt-3 px-1 text-[13px] text-stone-600 leading-relaxed italic">
-                    "{tool.result.explanation}"
-                  </p>
-                )}
-              </div>
+          <div className="grid aspect-video place-items-center rounded-lg bg-white/5 text-[#7D889B]">
+            <ImageIcon className="h-6 w-6" />
           </div>
+        )}
+        {tool.result?.explanation && (
+          <p className="mt-2.5 px-1 text-[13px] leading-relaxed text-[#CBD3DF]">{tool.result.explanation}</p>
         )}
       </div>
     );
@@ -130,31 +93,23 @@ function ToolEvent({ tool }) {
 
   if (tool.name === 'save_note') {
     return (
-      <div className="my-2 mx-1">
-        <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-amber-50/80 backdrop-blur-sm border border-amber-200/60 shadow-sm text-amber-900 text-[12.5px] transition-all hover:bg-amber-100">
-          <div className="w-5 h-5 rounded-full bg-amber-200/50 flex items-center justify-center">
-            <Bookmark className="w-3 h-3 text-amber-700" />
-          </div>
-          {isPending ? 'Saving note...' : (
-            <div className="flex items-center gap-1.5">
-              <span className="font-semibold">Clipped to Notebook</span>
-              {tool.args?.content && (
-                <span className="text-amber-700/70 font-normal truncate max-w-[140px]">· {tool.args.content}</span>
-              )}
-            </div>
-          )}
-        </div>
+      <div className="inline-flex max-w-full items-center gap-2 rounded-full bg-sky-500/15 px-3 py-1.5 text-xs text-sky-200">
+        <Bookmark className="h-3.5 w-3.5 flex-none" />
+        {pending ? 'Saving note…' : (
+          <>
+            <span className="font-semibold">Saved to your notes</span>
+            {tool.args?.content && <span className="max-w-[160px] truncate text-sky-200/70">· {tool.args.content}</span>}
+          </>
+        )}
       </div>
     );
   }
 
-  if (tool.name === 'glance_document' && isPending) {
+  if (tool.name === 'glance_document' && pending) {
     return (
-      <div className="my-2 mx-1">
-        <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-stone-100/80 backdrop-blur-sm border border-stone-200/50 text-stone-600 text-[12.5px]">
-          <BrainCircuit className="w-3.5 h-3.5 text-stone-400 animate-pulse" />
-          <span>Buddy is skimming context...</span>
-        </div>
+      <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs text-[#A9B3C4]">
+        <BrainCircuit className="h-3.5 w-3.5 shimmer" />
+        <span className="shimmer">Skimming the document…</span>
       </div>
     );
   }
@@ -162,30 +117,24 @@ function ToolEvent({ tool }) {
   return null;
 }
 
+const VISIBLE_TOOLS = ['search_external_knowledge', 'save_note', 'generate_illustration'];
+
+/** Dark transcript panel for the live call. */
 export default function BuddyTranscript({ className = '', maxLines = 80 }) {
   const transcript = useBuddyStore(s => s.live.transcript);
   const tools = useBuddyStore(s => s.live.tools);
+  const name = useBuddyStore(s => s.profile?.name) || 'Buddy';
   const scrollRef = useRef(null);
-  const bottomRef = useRef(null);
-  const [showScrollBottom, setShowScrollBottom] = useState(false);
+  const [away, setAway] = useState(false);
 
-  // Merge transcript messages and tool events into a single chronological feed.
-  const feed = useMemo(() => {
+  const grouped = useMemo(() => {
     const messages = transcript.slice(-maxLines).map(t => ({ kind: 'message', ...t }));
     const events = tools.slice(-30).map(t => ({ kind: 'tool', ...t }));
-    return [...messages, ...events].sort((a, b) => a.ts - b.ts);
-  }, [transcript, tools, maxLines]);
-
-  // Group consecutive same-role messages together for compactness.
-  const grouped = useMemo(() => {
+    const feed = [...messages, ...events].sort((a, b) => a.ts - b.ts);
     const out = [];
     for (const item of feed) {
-      if (item.kind === 'tool') {
-        out.push(item);
-        continue;
-      }
       const prev = out[out.length - 1];
-      if (prev && prev.kind === 'message' && prev.role === item.role && (item.ts - prev.lastTs) < 4000) {
+      if (item.kind === 'message' && prev && prev.kind === 'message' && prev.role === item.role && (item.ts - prev.lastTs) < 4000) {
         prev.text += ' ' + item.text;
         prev.lastTs = item.ts;
       } else {
@@ -193,128 +142,93 @@ export default function BuddyTranscript({ className = '', maxLines = 80 }) {
       }
     }
     return out;
-  }, [feed]);
+  }, [transcript, tools, maxLines]);
 
-  // Smooth scroll to bottom whenever the feed grows
-  useEffect(() => {
-    if (bottomRef.current && !showScrollBottom) {
-      bottomRef.current.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [grouped.length, grouped[grouped.length - 1]?.text, grouped[grouped.length - 1]?.state, showScrollBottom]);
+  const last = grouped[grouped.length - 1];
 
-  // Track scroll position to show/hide "Jump to bottom"
+  // Scroll only this panel, never the page.
   useEffect(() => {
     const el = scrollRef.current;
-    if (!el) return;
-    const handleScroll = () => {
-      const isAtBottom = el.scrollHeight - el.scrollTop <= el.clientHeight + 150;
-      setShowScrollBottom(!isAtBottom);
-    };
-    el.addEventListener('scroll', handleScroll);
-    return () => el.removeEventListener('scroll', handleScroll);
+    if (el && !away) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+  }, [grouped.length, last?.text, last?.state, away]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return undefined;
+    const onScroll = () => setAway(el.scrollHeight - el.scrollTop > el.clientHeight + 120);
+    el.addEventListener('scroll', onScroll);
+    return () => el.removeEventListener('scroll', onScroll);
   }, []);
 
-  if (!grouped.length) {
-    return (
-      <div className={`flex flex-col items-center justify-center gap-3 text-center px-8 py-12 ${className}`}>
-        <div className="w-12 h-12 rounded-2xl bg-stone-50 flex items-center justify-center border border-stone-100">
-          <BookOpen className="w-6 h-6 text-stone-300" />
-        </div>
-        <div className="space-y-1">
-          <p className="text-[13.5px] font-medium text-stone-400">Your session transcript</p>
-          <p className="text-[12px] text-stone-400 leading-relaxed max-w-[200px]">
-            Key insights, web searches, and notes will appear here as you talk.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  const lastMessageIdx = grouped.reduce((n, g, i) => (g.kind === 'message' ? i : n), -1);
 
   return (
-    <div className="relative flex-1 min-h-0 flex flex-col">
+    <div className={`relative flex min-h-0 flex-col ${className}`}>
       <div
         ref={scrollRef}
-        className={`overflow-y-auto px-3 py-4 space-y-4 scroll-smooth scrollbar-hide flex-1 ${className}`}
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4"
         aria-live="polite"
         aria-atomic="false"
-        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
       >
-        <AnimatePresence initial={false} mode="popLayout">
+        {grouped.length === 0 && (
+          <p className="m-auto max-w-[240px] text-center text-[13px] leading-relaxed text-[#7D889B]">
+            What you and {name} say shows up here as you talk.
+          </p>
+        )}
+        <AnimatePresence initial={false}>
           {grouped.map((item, idx) => {
             if (item.kind === 'tool') {
-              const visible = item.name === 'search_external_knowledge' || 
-                             item.name === 'save_note' ||
-                             item.name === 'generate_illustration' ||
-                             (item.name === 'glance_document' && item.state === 'pending');
-              if (!visible) return null;
+              const show = VISIBLE_TOOLS.includes(item.name) || (item.name === 'glance_document' && item.state === 'pending');
+              if (!show) return null;
               return (
-                <motion.div
-                  key={item.ts + '-tool-' + idx}
-                  initial={{ opacity: 0, y: 10, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+                <MotionDiv
+                  key={`${item.ts}-tool-${idx}`}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.28, ease: EASE }}
                 >
                   <ToolEvent tool={item} />
-                </motion.div>
+                </MotionDiv>
               );
             }
-
+            const mine = item.role === 'you';
             return (
-              <motion.div
-                key={item.ts + '-' + idx}
-                initial={{ opacity: 0, y: 15, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ type: 'spring', damping: 25, stiffness: 250 }}
-                className={`flex w-full ${item.role === 'you' ? 'justify-end' : 'justify-start'}`}
+              <MotionDiv
+                key={`${item.ts}-${idx}`}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.28, ease: EASE }}
+                className="flex gap-2.5 text-[13px] leading-[1.55]"
               >
-                <div
-                  className={[
-                    'relative max-w-[85%] px-4 py-2.5 rounded-[1.25rem] text-[14.5px] leading-relaxed shadow-sm',
-                    item.role === 'you'
-                      ? 'buddy-bubble-user rounded-br-sm'
-                      : 'buddy-bubble-buddy rounded-bl-sm',
-                  ].join(' ')}
-                >
+                <span className={`w-9 flex-none truncate pt-0.5 text-[11px] font-semibold ${mine ? 'text-[#7D889B]' : 'text-sky-300'}`}>
+                  {mine ? 'You' : name}
+                </span>
+                <span className={idx === lastMessageIdx ? 'text-white' : 'text-[#A9B3C4]'} style={{ transition: 'color 300ms ease' }}>
                   {item.text}
-                  
-                  {/* Visual tail indicator */}
-                  <div className={[
-                    'absolute bottom-0 w-4 h-4',
-                    item.role === 'you' 
-                      ? 'right-[-2px] text-slate-800' 
-                      : 'left-[-2px] text-white/70'
-                  ].join(' ')}>
-                    <svg viewBox="0 0 16 16" className="w-full h-full fill-current">
-                      {item.role === 'you' 
-                        ? <path d="M0,16 Q8,16 16,0 L16,16 Z" />
-                        : <path d="M16,16 Q8,16 0,0 L0,16 Z" />
-                      }
-                    </svg>
-                  </div>
-                </div>
-              </motion.div>
+                </span>
+              </MotionDiv>
             );
           })}
         </AnimatePresence>
-        <div ref={bottomRef} className="h-px w-full shrink-0" />
       </div>
 
       <AnimatePresence>
-        {showScrollBottom && (
-          <motion.button
-            initial={{ opacity: 0, y: 10 }}
+        {away && (
+          <MotionButton
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 10 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.18, ease: EASE }}
             onClick={() => {
-              setShowScrollBottom(false);
-              bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+              setAway(false);
+              scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
             }}
-            className="absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-stone-900 text-white text-[11px] font-black uppercase tracking-widest shadow-xl flex items-center gap-2 hover:bg-stone-800 transition-colors z-20"
+            className="btn btn-sm absolute bottom-3 left-1/2 -translate-x-1/2 gap-1.5 bg-white text-ink hover:bg-gray-100 hover:text-ink"
           >
-            <ArrowDown className="w-3.5 h-3.5" />
-            New Messages
-          </motion.button>
+            <ArrowDown className="h-3.5 w-3.5" />
+            Latest
+          </MotionButton>
         )}
       </AnimatePresence>
     </div>

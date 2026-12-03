@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback, memo } from 'react';
-import { FileText, Compass, ArrowUp, Globe, MessageSquare, Plus, ChevronDown, Menu, X, Image as ImageIcon, Mic, GraduationCap } from 'lucide-react';
+import { ArrowUp, Globe, Plus, ChevronDown, Image as ImageIcon, Mic, History, PanelLeftClose, PanelLeftOpen, X, AudioLines, FileText } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import * as chatService from '../services/chatService';
 import useDocumentStore from '../store/documentStore';
@@ -13,11 +13,12 @@ import AchievementToast from '../components/chat/AchievementToast';
 import FormulaInput from '../components/chat/FormulaInput';
 import InputPreview from '../components/chat/InputPreview';
 import { ChatInput } from '@/components/ui/chat-input';
-import { MorphingSquare } from '../components/ui/morphing-square';
 import GeminiLiveTeacher from '../components/teach/GeminiLiveTeacher';
 import { useSubscription } from '../hooks/useSubscription';
 import UpgradeModal from '../components/paywall/UpgradeModal';
 import PremiumBadge from '../components/common/PremiumBadge';
+import SageMark from '../components/ui/SageMark';
+import { docTitle } from '../utils/docDisplay';
 import {
   appendMessageToChatSession,
   createChatSession,
@@ -31,106 +32,84 @@ import {
   upsertChatSession,
 } from '../utils/chatSessions';
 
-function formatSessionUpdatedAt(value) {
+const MotionAside = motion.aside;
+const MotionDiv = motion.div;
+const EASE = [0.23, 1, 0.32, 1];
+
+const CHIPS = ['Quiz me', 'Calculator', 'Plot sin(x)', 'Simulate a projectile', 'Challenge me'];
+
+const iconBtn = 'flex h-[30px] min-w-[30px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition-colors';
+const toolTone = (on) => (on ? 'bg-sky-50 text-sky-700' : 'text-gray-400 hover:bg-gray-100 hover:text-gray-700');
+const ghostBtn = 'flex h-7 w-7 flex-none items-center justify-center rounded-lg text-gray-500 hover:bg-[#EEF1F5] hover:text-ink';
+
+function sessionGroup(value) {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-
-  const now = new Date();
-  if (date.toDateString() === now.toDateString()) {
-    return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  }
-
-  return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  if (Number.isNaN(date.getTime())) return 'Earlier';
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (date.toDateString() === today.toDateString()) return 'Today';
+  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+  return 'Earlier';
 }
 
-function getSessionPreviewText(session) {
-  const previewMessage = [...(session.messages || [])]
-    .reverse()
-    .find(message => typeof message.text === 'string' && message.text.trim());
+// Outside Chat so it is not re-created on every keystroke
+const HistoryList = memo(function HistoryList({ sessions, documents, activeSessionId, onSelect }) {
+  const visible = (sessions || []).filter((s) => s.messages?.length > 0 || s.id === activeSessionId);
+  if (!visible.length) return <p className="px-2.5 py-2 text-xs text-gray-400">Your chats will show up here.</p>;
 
-  if (!previewMessage) {
-    return 'No messages yet';
-  }
+  const nameFor = (id) => {
+    const doc = (documents || []).find((d) => d.id === id);
+    return doc ? docTitle(doc) : 'All documents';
+  };
 
-  const preview = previewMessage.text.trim().replace(/\s+/g, ' ');
-  if (preview.length <= 72) {
-    return preview;
-  }
+  return ['Today', 'Yesterday', 'Earlier'].map((label) => {
+    const rows = visible.filter((s) => sessionGroup(s.updatedAt) === label);
+    if (!rows.length) return null;
+    return (
+      <div key={label} className="flex flex-col gap-0.5 pb-2">
+        <span className="px-2.5 pb-1 pt-1.5 text-[11px] text-gray-400">{label}</span>
+        {rows.map((session) => {
+          const on = session.id === activeSessionId;
+          return (
+            <button
+              key={session.id}
+              type="button"
+              aria-current={on ? 'true' : undefined}
+              onClick={() => onSelect(session.id)}
+              className={`rounded-[10px] px-2.5 py-2 text-left transition-colors ${on ? 'bg-white shadow-[0_0_0_1px_#E6EAF0]' : 'hover:bg-[#EEF1F5]'}`}
+            >
+              <span className={`block truncate text-[13px] ${on ? 'font-semibold' : ''}`}>{session.title}</span>
+              <span className="mt-0.5 block truncate text-[11px] text-gray-400">{nameFor(session.documentId)}</span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  });
+});
 
-  return `${preview.slice(0, 71).trimEnd()}...`;
-}
-
-// Sidebar extracted outside Chat to prevent re-creation on every keystroke
-const SidebarContent = memo(function SidebarContent({
-  sessions,
-  activeSessionId,
-  onNewChat,
-  onSelectSession,
-  onCloseSidebar,
-}) {
-  const visibleSessions = (sessions || []).filter(
-    session => session.messages?.length > 0 || session.id === activeSessionId,
-  );
-
+function Sources({ sources, open, onToggle }) {
   return (
-    <div className="p-6 h-full flex flex-col">
-      <div className="mb-6">
-        <XpBar />
-      </div>
-
-      <button
-        onClick={onNewChat}
-        className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-white border border-[#e2e8f0] text-[#0f172a] font-bold text-sm rounded-2xl hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 transition-all shadow-sm active:scale-95 mb-10"
-      >
-        <Plus className="h-4 w-4" />
-        New Chat
+    <div className="mt-2 flex flex-col gap-1.5 pl-10">
+      <button type="button" aria-expanded={open} onClick={onToggle} className="flex h-7 items-center gap-1.5 self-start rounded-lg border border-gray-200 bg-white px-2.5 text-xs font-semibold text-gray-500 hover:text-ink">
+        <FileText className="h-3.5 w-3.5" />
+        {sources.length} source{sources.length === 1 ? '' : 's'}
+        <ChevronDown className={`h-3 w-3 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
       </button>
-
-      <div className="space-y-6 flex-1 overflow-y-auto">
-        <div>
-          <h3 className="text-[10px] font-black uppercase text-[#94a3b8] tracking-[0.2em] mb-4 px-2">History</h3>
-          <div className="space-y-1">
-            {visibleSessions.length > 0 ? (
-              visibleSessions.map(session => {
-                const isActive = session.id === activeSessionId;
-
-                return (
-                  <button
-                    key={session.id}
-                    onClick={() => {
-                      onSelectSession(session.id);
-                      onCloseSidebar();
-                    }}
-                    className={`w-full flex items-start gap-3 text-left px-3 py-2.5 rounded-xl border transition-all ${
-                      isActive
-                        ? 'text-blue-600 bg-blue-50 font-bold border-blue-100'
-                        : 'text-[#334155] bg-white hover:bg-[#f8fafc] border-transparent'
-                    }`}
-                  >
-                    <MessageSquare className="h-4 w-4 opacity-70 mt-0.5 flex-shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="truncate text-sm">{session.title}</span>
-                        <span className="text-[10px] font-bold uppercase tracking-wide text-[#94a3b8] flex-shrink-0">
-                          {formatSessionUpdatedAt(session.updatedAt)}
-                        </span>
-                      </div>
-                      <p className="truncate text-[11px] font-medium text-[#64748b] mt-1">
-                        {getSessionPreviewText(session)}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })
-            ) : (
-              <p className="px-3 py-2 text-xs text-[#94a3b8] font-medium italic">No recent chats</p>
-            )}
-          </div>
+      {open && (
+        <div className="stagger grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-1.5">
+          {sources.map((src, i) => (
+            <div key={i} className="rounded-[10px] bg-gray-50 px-3 py-2.5 text-xs leading-normal">
+              <div className="font-semibold">{i + 1} · {src.documentName}</div>
+              <div className="mt-0.5 text-gray-500">“{src.excerpt}”</div>
+            </div>
+          ))}
         </div>
-      </div>
+      )}
     </div>
   );
-});
+}
 
 export default function Chat() {
   const { documents, fetchDocuments } = useDocumentStore();
@@ -144,6 +123,7 @@ export default function Chat() {
   const [isWebSearchEnabled, setIsWebSearchEnabled] = useState(false);
   const [isPhotoActive, setIsPhotoActive] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(true);
   const [isTeachOpen, setIsTeachOpen] = useState(false);
   const [selectedTeachDocId, setSelectedTeachDocId] = useState(null);
   const [showTeachDocPicker, setShowTeachDocPicker] = useState(false);
@@ -197,7 +177,9 @@ export default function Chat() {
   }, [fetchDocuments]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    // Scroll only the message list; scrollIntoView would move the whole page
+    const list = scrollContainerRef.current;
+    list?.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
   }, [messages, loading]);
 
   useEffect(() => {
@@ -398,7 +380,7 @@ export default function Chat() {
       } else {
         addMessage({ role: 'tutor', text: 'Visual generated! It may take a moment to render. Check back shortly.' }, sessionId);
       }
-    } catch (err) {
+    } catch {
       addMessage({ role: 'tutor', text: "Couldn't generate the visual right now. Please try again in a moment!" }, sessionId);
     } finally {
       setLoading(false);
@@ -562,7 +544,7 @@ export default function Chat() {
           );
         }
       }
-    } catch (err) {
+    } catch {
       patchMessage(
         sessionId,
         message => message._streamId === streamingId,
@@ -571,10 +553,8 @@ export default function Chat() {
           text: "Sorry, I'm having trouble responding right now. There's a lot of activity on our servers - please try again in a moment!",
           _streaming: false,
           _streamId: undefined,
-        }), /*
-          ? { ...m, text: "Sorry, I'm having trouble responding right now. There's a lot of activity on our servers — please try again in a moment!", _streaming: false, _streamId: undefined }
-          : m
-      */);
+        }),
+      );
     } finally {
       setLoading(false);
     }
@@ -606,75 +586,119 @@ export default function Chat() {
   }, []);
   const handleInputChange = useCallback((e) => setInput(e.target.value), []);
 
-  const closeSidebar = useCallback(() => setIsSidebarOpen(false), []);
+  const pickSession = (id) => {
+    handleSelectSession(id);
+    setIsSidebarOpen(false);
+  };
+
+  const activeDoc = readyDocs.find((d) => d.id === selectedDocId);
+  const groundedIn = activeDoc ? docTitle(activeDoc) : 'all your documents';
+  const teachDoc = readyDocs.find((d) => d.id === selectedTeachDocId);
+  const streaming = messages.some((m) => m._streaming && m.text);
+
+  const openTeach = () => {
+    if (!canTeach) { setShowTeachUpgrade(true); return; }
+    if (selectedTeachDocId !== null) setIsTeachOpen(true);
+    else setShowTeachDocPicker((v) => !v);
+  };
+
+  const startTeach = (id) => {
+    setSelectedTeachDocId(id);
+    setShowTeachDocPicker(false);
+    setIsTeachOpen(true);
+  };
+
+  const history = (
+    <>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <HistoryList sessions={chatSessions} documents={documents} activeSessionId={activeSessionId} onSelect={pickSession} />
+      </div>
+      <XpBar />
+    </>
+  );
+
+  const newChatButton = (
+    <button type="button" onClick={handleNewChat} className="btn btn-ink !h-[34px] flex-1">
+      <Plus className="h-3.5 w-3.5" />New chat
+    </button>
+  );
 
   return (
-    <div className="flex bg-white h-[calc(100vh-5rem)] overflow-hidden w-full relative">
-      {/* Gamification Overlays */}
+    <div className="relative flex h-[calc(100dvh-96px)] w-full overflow-hidden rounded-sheet md:h-[calc(100dvh-24px)]">
       <XpPopup />
       <AchievementToast />
-
       <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
 
-      {/* Desktop Sidebar */}
-      <div className="w-64 md:w-72 bg-[#fcfdff] border-r border-[#f1f5f9] hidden md:flex flex-col flex-shrink-0 z-10">
-        <SidebarContent
-          sessions={chatSessions}
-          activeSessionId={activeSessionId}
-          onNewChat={handleNewChat}
-          onSelectSession={handleSelectSession}
-          onCloseSidebar={closeSidebar}
-        />
-      </div>
+      {historyOpen ? (
+        <aside aria-label="Chat history" className="hidden w-[248px] flex-none flex-col gap-3.5 border-r border-[#EDF0F4] bg-gray-50 px-2.5 py-3.5 md:flex">
+          <div className="flex items-center gap-1.5 pl-1">
+            {newChatButton}
+            <button type="button" title="Collapse history" aria-label="Collapse history" onClick={() => setHistoryOpen(false)} className={ghostBtn}>
+              <PanelLeftClose className="h-4 w-4" />
+            </button>
+          </div>
+          {history}
+        </aside>
+      ) : (
+        <aside className="hidden w-14 flex-none flex-col items-center gap-1.5 border-r border-[#EDF0F4] bg-gray-50 py-3.5 md:flex">
+          <button type="button" title="Show history" aria-label="Show history" onClick={() => setHistoryOpen(true)} className={ghostBtn}>
+            <PanelLeftOpen className="h-4 w-4" />
+          </button>
+          <button type="button" title="New chat" aria-label="New chat" onClick={handleNewChat} className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-white">
+            <Plus className="h-3.5 w-3.5" />
+          </button>
+        </aside>
+      )}
 
-      {/* Mobile Drawer */}
       <AnimatePresence>
         {isSidebarOpen && (
           <>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsSidebarOpen(false)} className="fixed inset-0 bg-black/20 backdrop-blur-sm z-[60] md:hidden" />
-            <motion.div initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} transition={{ type: 'spring', damping: 25, stiffness: 200 }} className="fixed inset-y-0 left-0 w-80 bg-white z-[70] md:hidden shadow-2xl">
-              <div className="flex items-center justify-between p-4 border-b border-[#f1f5f9]">
-                <span className="text-sm font-black text-[#0f172a] uppercase tracking-widest">Chat History</span>
-                <button onClick={() => setIsSidebarOpen(false)} className="p-2 text-[#94a3b8]"><X className="h-5 w-5" /></button>
+            <MotionDiv initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsSidebarOpen(false)} className="fixed inset-0 z-[60] bg-ink/30 md:hidden" />
+            <MotionAside
+              initial={{ transform: 'translateX(-100%)' }}
+              animate={{ transform: 'translateX(0%)' }}
+              exit={{ transform: 'translateX(-100%)' }}
+              transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
+              className="fixed inset-y-0 left-0 z-[70] flex w-[280px] flex-col gap-3 bg-gray-50 p-3 md:hidden"
+            >
+              <div className="flex items-center gap-1.5">
+                {newChatButton}
+                <button type="button" aria-label="Close history" onClick={() => setIsSidebarOpen(false)} className={ghostBtn}><X className="h-4 w-4" /></button>
               </div>
-              <SidebarContent
-                sessions={chatSessions}
-                activeSessionId={activeSessionId}
-                onNewChat={handleNewChat}
-                onSelectSession={handleSelectSession}
-                onCloseSidebar={closeSidebar}
-              />
-            </motion.div>
+              {history}
+            </MotionAside>
           </>
         )}
       </AnimatePresence>
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col relative min-w-0 bg-white">
-        {/* Mobile sidebar toggle */}
-        <button onClick={() => setIsSidebarOpen(true)} className="fixed top-24 left-6 z-[40] md:hidden w-14 h-14 bg-white border border-[#e2e8f0] text-[#0f172a] rounded-full shadow-2xl flex items-center justify-center active:scale-95 transition-all hover:bg-gray-50" title="Chat History">
-          <Menu className="h-6 w-6" />
-        </button>
+      <section className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 flex-none items-center gap-2.5 border-b border-[#EDF0F4] px-4 md:px-5">
+          <button type="button" aria-label="Show history" onClick={() => setIsSidebarOpen(true)} className={`${ghostBtn} md:hidden`}>
+            <History className="h-4 w-4" />
+          </button>
+          <h1 className="min-w-0 flex-1 truncate text-sm font-semibold">{messages.length ? activeSession?.title : 'New chat'}</h1>
+          <label className="relative flex min-w-0 max-w-[220px] items-center">
+            <span className="sr-only">Study material</span>
+            <select
+              value={selectedDocId || ''}
+              onChange={(e) => setSelectedDocId(e.target.value)}
+              className="h-[30px] w-full cursor-pointer appearance-none truncate rounded-full bg-gray-100 pl-3 pr-7 text-xs font-medium text-gray-700"
+            >
+              <option value="">All documents</option>
+              {readyDocs.map((doc) => <option key={doc.id} value={doc.id}>{docTitle(doc)}</option>)}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2.5 h-3 w-3 text-gray-500" />
+          </label>
+        </header>
 
-
-
-        {/* Net Background */}
-        <div className="absolute inset-0 z-0 opacity-[0.05] pointer-events-none" style={{ backgroundImage: `linear-gradient(#0ea5e9 1px, transparent 1px), linear-gradient(90deg, #0ea5e9 1px, transparent 1px)`, backgroundSize: '32px 32px' }} />
-
-        {/* Messages list */}
-        <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-4 md:px-8 lg:px-24 pt-6 md:pt-4 pb-28 space-y-8 md:space-y-10 relative z-10">
+        <div ref={scrollContainerRef} className="min-h-0 flex-1 overflow-y-auto px-4 pb-3 pt-7 md:px-5">
           {messages.length === 0 && !loading && (
-            <div className="flex flex-col items-center justify-center min-h-full py-10 text-center max-w-xl mx-auto">
-              <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="w-16 h-16 md:w-20 md:h-20 bg-[#f0f9ff] rounded-3xl md:rounded-3xl flex items-center justify-center mb-6 md:mb-8 border border-[#e0f2fe] shadow-inner">
-                <Compass className="h-8 w-8 md:h-10 md:w-10 text-[#0ea5e9]" strokeWidth={2.3} />
-              </motion.div>
-              <h1 className="text-3xl md:text-4xl font-black text-[#0f172a] mb-2 md:mb-3 tracking-tight">What's the plan?</h1>
-              <p className="text-[#64748b] mb-4 font-semibold text-sm md:text-base">
-                Ask anything about your study materials, or try these:
-              </p>
-              <div className="flex flex-wrap gap-2 justify-center">
-                {['Quiz me', 'Calculator', 'Plot sin(x)', 'Simulate projectile', 'Challenge me'].map(chip => (
-                  <button key={chip} onClick={() => handleSend(chip)} className="px-4 py-2 bg-white border border-[#e2e8f0] rounded-full text-xs font-bold text-[#475569] hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 transition-all active:scale-95 shadow-sm">
+            <div className="stagger mx-auto mt-10 flex max-w-[560px] flex-col items-center gap-2.5 text-center md:mt-[72px]">
+              <h2 className="title-page !text-[32px]">What’s the plan?</h2>
+              <p className="text-sm text-gray-500">Ask anything about your study materials, or start with one of these.</p>
+              <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+                {CHIPS.map((chip) => (
+                  <button key={chip} type="button" onClick={() => handleSend(chip)} className="h-8 rounded-full border border-gray-200 bg-white px-3.5 text-[13px] text-gray-700 transition-colors hover:border-sky-300 hover:text-sky-700">
                     {chip}
                   </button>
                 ))}
@@ -682,240 +706,127 @@ export default function Chat() {
             </div>
           )}
 
-          {messages.map((msg, idx) => (
-            <div key={idx} className="relative z-10 max-w-4xl mx-auto">
-              <TutorMessage
-                msg={msg}
-                isCompact={false}
-                onAction={(action) => {
-                  if (action.type === 'quiz_answer') handleSend(action.answer);
-                  else if (action.type === 'quiz_request' || action.type === 'game_request') handleGameRequest(null);
-                  else if (action.type === 'game_complete') handleGameComplete(action);
-                  else if (action.type === 'diagram_request') {
-                    handleDiagramRequest(action.title);
+          <div className="mx-auto flex max-w-[720px] flex-col gap-[22px]">
+            {messages.map((msg, idx) => (
+              // Empty streaming placeholders are covered by the thinking row below
+              msg._streaming && !msg.text ? null : (
+                <div key={`${activeSessionId}-${idx}`} className="rise">
+                  <TutorMessage
+                    msg={msg}
+                    isCompact={false}
+                    onAction={(action) => {
+                      if (action.type === 'quiz_answer') handleSend(action.answer);
+                      else if (action.type === 'quiz_request' || action.type === 'game_request') handleGameRequest(null);
+                      else if (action.type === 'game_complete') handleGameComplete(action);
+                      else if (action.type === 'diagram_request') handleDiagramRequest(action.title);
+                    }}
+                  />
+                  {msg.role === 'tutor' && msg._sources?.length > 0 && (
+                    <Sources sources={msg._sources} open={Boolean(expandedSources[idx])} onToggle={() => toggleSource(idx)} />
+                  )}
+                </div>
+              )
+            ))}
+
+            {loading && !streaming && (
+              <div className="fade flex items-center gap-3" role="status">
+                <span className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-ink text-white"><SageMark size={15} /></span>
+                <span className="shimmer text-[13px]">Reading your notes…</span>
+              </div>
+            )}
+          </div>
+          <div ref={messagesEndRef} className="h-2" />
+        </div>
+
+        <div className="flex-none px-3 pb-3 pt-2 md:px-5 md:pb-[18px]">
+          <form
+            onSubmit={(e) => { e.preventDefault(); handleSend(); }}
+            className="mx-auto max-w-[720px] rounded-[18px] border border-gray-200 bg-white shadow-[0_8px_24px_rgba(11,18,32,0.06)] transition-colors focus-within:border-sky-300"
+          >
+            <InputPreview text={input} />
+            <div className="flex items-end gap-2 py-2.5 pl-3.5 pr-2.5">
+              <ChatInput
+                ref={chatTextareaRef}
+                value={input}
+                onChange={handleInputChange}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSend();
                   }
                 }}
+                placeholder="Ask Sage anything, or try: quiz me, plot sin(x)…"
+                className="h-[30px] max-h-[160px] min-h-[30px] flex-1 [field-sizing:content] resize-none border-0 bg-transparent px-0 py-1 text-sm shadow-none focus-visible:outline-none focus-visible:ring-0"
+                disabled={loading}
               />
-              {/* Sources expandable */}
-              {msg.role === 'tutor' && msg._sources?.length > 0 && (
-                <div className="flex justify-start sm:pl-16 mb-8 -mt-6">
-                  <div className="max-w-[90%] w-full">
-                    <button onClick={() => toggleSource(idx)} className="flex items-center gap-1.5 text-[11px] font-bold text-[#64748b] hover:text-[#0ea5e9] transition-colors bg-white px-3 py-1.5 rounded-lg border border-[#e2e8f0] shadow-sm">
-                      <FileText className="h-3.5 w-3.5" />
-                      {msg._sources.length} sources referenced
-                    </button>
-                    <AnimatePresence>
-                      {expandedSources[idx] && (
-                        <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mt-3 space-y-3 pl-4 border-l-2 border-[#bae6fd] overflow-hidden">
-                          {msg._sources.map((src, i) => (
-                            <div key={i} className="text-xs p-4 bg-[#f8fafc] rounded-2xl border border-[#f1f5f9]">
-                              <p className="font-bold text-[#0f172a] mb-2">{src.documentName}</p>
-                              <p className="text-[#475569] leading-relaxed italic">"{src.excerpt}"</p>
-                            </div>
-                          ))}
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
+              {input.trim() ? (
+                <button key="send" type="submit" disabled={loading} aria-label="Send" className="pop flex h-8 w-8 flex-none items-center justify-center rounded-full bg-ink text-white disabled:opacity-40">
+                  <ArrowUp className="h-4 w-4" strokeWidth={2.5} />
+                </button>
+              ) : (
+                <div className="relative flex-none" ref={teachPickerRef}>
+                  <button
+                    type="button"
+                    onClick={openTeach}
+                    title={canTeach ? 'Talk it through with Sage' : 'Upgrade to Pro to talk with Sage'}
+                    className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-gray-100 pl-3 pr-[3px] text-xs font-semibold"
+                  >
+                    Talk
+                    {!canTeach && <PremiumBadge variant="chip" tier="pro" />}
+                    <span className="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-ink text-white"><AudioLines className="h-3.5 w-3.5" /></span>
+                  </button>
+                  <AnimatePresence>
+                    {showTeachDocPicker && (
+                      <MotionDiv
+                        initial={{ opacity: 0, transform: 'scale(0.96)' }}
+                        animate={{ opacity: 1, transform: 'scale(1)' }}
+                        exit={{ opacity: 0, transform: 'scale(0.98)', transition: { duration: 0.1 } }}
+                        transition={{ duration: 0.18, ease: EASE }}
+                        className="absolute bottom-full right-0 z-50 mb-2 flex max-h-64 w-[240px] origin-bottom-right flex-col overflow-y-auto rounded-[14px] bg-white p-1.5 shadow-[0_12px_32px_rgba(11,18,32,0.16),0_0_0_1px_#E6EAF0]"
+                      >
+                        <span className="px-2.5 pb-1 pt-1.5 text-[11px] text-gray-400">Talk about</span>
+                        <button type="button" onClick={() => startTeach('')} className="truncate rounded-lg px-2.5 py-2 text-left text-[13px] hover:bg-gray-50">All documents</button>
+                        {readyDocs.map((doc) => (
+                          <button key={doc.id} type="button" onClick={() => startTeach(doc.id)} className="flex-none truncate rounded-lg px-2.5 py-2 text-left text-[13px] hover:bg-gray-50">{docTitle(doc)}</button>
+                        ))}
+                      </MotionDiv>
+                    )}
+                  </AnimatePresence>
                 </div>
               )}
             </div>
-          ))}
 
-          {loading && (
-            <div className="flex justify-start sm:pl-12 relative z-10 max-w-4xl mx-auto">
-              <div className="flex items-center gap-3 p-4 bg-[#f8fafc] rounded-2xl border border-[#f1f5f9] shadow-sm">
-                <MorphingSquare className="w-4 h-4" message="Sage is processing" messagePlacement="right" />
-              </div>
+            <div className="flex items-center gap-0.5 border-t border-gray-100 px-2 py-1.5">
+              <button type="button" onClick={triggerFileUpload} title="Attach image" aria-label="Attach image" className={`${iconBtn} ${toolTone(isPhotoActive)}`}>
+                <ImageIcon className="h-4 w-4" />
+                {isPhotoActive && 'Image'}
+              </button>
+              <button type="button" onClick={() => setIsWebSearchEnabled(!isWebSearchEnabled)} title="Web search" aria-label="Web search" aria-pressed={isWebSearchEnabled} className={`${iconBtn} ${toolTone(isWebSearchEnabled)}`}>
+                <Globe className="h-4 w-4" />
+                {isWebSearchEnabled && 'Web'}
+              </button>
+              <FormulaInput textareaRef={chatTextareaRef} onInsert={handleFormulaInsert} />
+              {voiceInputEnabled && isVoiceSupported && (
+                <button type="button" onClick={voiceToggle} title={isVoiceListening ? 'Stop listening' : 'Voice input'} aria-label="Voice input" className={`${iconBtn} ${toolTone(isVoiceListening)}`}>
+                  <Mic className="h-4 w-4" />
+                  {isVoiceListening && 'Listening'}
+                </button>
+              )}
+              <span className="ml-auto min-w-0 truncate pl-2 text-[11px] text-gray-400">Grounded in {groundedIn}</span>
             </div>
-          )}
-
-          <div ref={messagesEndRef} className="h-10" />
+          </form>
         </div>
+      </section>
 
-        {/* Input area */}
-        <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-white via-white/80 to-transparent pt-8 pb-4 md:pb-6 px-4 z-30 pointer-events-none">
-          <div className="max-w-4xl mx-auto w-full pointer-events-auto">
-            <div className="bg-white border border-[#e2e8f0] focus-within:border-[#7dd3fc] focus-within:ring-4 focus-within:ring-[#f0f9ff] rounded-[2rem] md:rounded-3xl shadow-2xl shadow-[#e2e8f0]/40 p-1.5 transition-all">
-              <form onSubmit={e => { e.preventDefault(); handleSend(); }} className="flex flex-col">
-                <InputPreview text={input} />
-                <div className="flex items-end px-3 pt-2">
-                  <ChatInput
-                    ref={chatTextareaRef}
-                    value={input}
-                    onChange={handleInputChange}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter' && !e.shiftKey) {
-                        e.preventDefault();
-                        handleSend();
-                      }
-                    }}
-                    placeholder="Ask Sage anything, or try: quiz me, calculator, plot sin(x)..."
-                    className="min-h-[40px] max-h-[160px] resize-none bg-transparent border-0 px-1 py-1 shadow-none focus-visible:ring-0 text-sm md:text-base font-medium text-[#0f172a] placeholder:text-[#94a3b8] flex-1"
-                    disabled={loading}
-                  />
-                  <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} type="submit" disabled={!input.trim() || loading} className="ml-2 mb-1 h-9 w-9 md:h-10 md:w-10 flex text-white items-center justify-center bg-[#0f172a] rounded-full shadow-lg transition-all hover:bg-black active:scale-95 flex-shrink-0 disabled:opacity-20">
-                    <ArrowUp className="h-4 w-4 md:h-5 md:w-5" strokeWidth={3} />
-                  </motion.button>
-                </div>
+      {showTeachUpgrade && <UpgradeModal feature="teach" onClose={() => setShowTeachUpgrade(false)} />}
 
-                <div className="flex items-center justify-between px-3 py-2 mt-1 border-t border-[#f1f5f9]">
-                  <div className="flex items-center gap-1.5">
-                    <button type="button" onClick={triggerFileUpload} className={`p-1.5 rounded-lg transition-all flex items-center gap-1.5 ${isPhotoActive ? 'text-[#0ea5e9] bg-[#f0f9ff] border border-[#e0f2fe]' : 'text-[#94a3b8] hover:bg-[#f8fafc] hover:text-[#475569]'}`} title="Attach Image">
-                      <ImageIcon className="h-4 w-4 md:h-5 md:w-5" />
-                      {isPhotoActive && <span className="text-[9px] font-black uppercase tracking-wider pr-0.5">Image</span>}
-                    </button>
-                    <button type="button" onClick={() => setIsWebSearchEnabled(!isWebSearchEnabled)} className={`p-1.5 rounded-lg transition-all flex items-center gap-1.5 ${isWebSearchEnabled ? 'text-[#0ea5e9] bg-[#f0f9ff] border border-[#e0f2fe]' : 'text-[#94a3b8] hover:bg-[#f8fafc] hover:text-[#475569]'}`} title="Web Search">
-                      <Globe className="h-4 w-4 md:h-5 md:w-5" />
-                      {isWebSearchEnabled && <span className="text-[9px] font-black uppercase tracking-wider pr-0.5">Web</span>}
-                    </button>
-
-                    {/* Formula Input */}
-                    <FormulaInput textareaRef={chatTextareaRef} onInsert={handleFormulaInsert} />
-
-                    {/* Voice Input (accessibility) */}
-                    {voiceInputEnabled && isVoiceSupported && (
-                      <button
-                        type="button"
-                        onClick={voiceToggle}
-                        className={`p-1.5 rounded-lg transition-all flex items-center gap-1.5 ${isVoiceListening
-                            ? 'text-violet-600 bg-violet-50 border border-violet-200 shadow-inner'
-                            : 'text-[#94a3b8] hover:bg-[#f8fafc] hover:text-[#475569]'
-                          }`}
-                        title={isVoiceListening ? 'Stop listening' : 'Voice input'}
-                      >
-                        <Mic className="h-4 w-4 md:h-5 md:w-5" />
-                        {isVoiceListening && <span className="text-[9px] font-black uppercase tracking-wider pr-0.5">Listening</span>}
-                      </button>
-                    )}
-
-                    {/* Live Teach button + document picker */}
-                    <div className="relative" ref={teachPickerRef}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (!canTeach) { setShowTeachUpgrade(true); return; }
-                          if (selectedTeachDocId !== null) {
-                            setIsTeachOpen(true);
-                          } else {
-                            setShowTeachDocPicker(v => !v);
-                          }
-                        }}
-                        className="p-1.5 rounded-lg transition-all flex items-center gap-1.5"
-                        style={{
-                          background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
-                          color: 'white',
-                          borderRadius: '0.5rem',
-                          padding: '0.375rem 0.75rem',
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          boxShadow: '0 2px 12px rgba(99,102,241,0.35)',
-                        }}
-                        title={canTeach ? 'Start live audio teaching with Sage' : 'Upgrade to Pro to use Teach Me'}
-                      >
-                        <GraduationCap className="h-4 w-4" />
-                        <span className="hidden sm:inline">Teach Me</span>
-                        {!canTeach && <PremiumBadge variant="chip" tier="pro" className="ml-0.5" />}
-                      </button>
-
-                      {/* Document picker dropdown */}
-                      <AnimatePresence>
-                        {showTeachDocPicker && (
-                          <motion.div
-                            initial={{ opacity: 0, y: 6, scale: 0.97 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: 6, scale: 0.97 }}
-                            transition={{ duration: 0.15 }}
-                            className="absolute bottom-full mb-2 right-0 z-50 min-w-[220px] rounded-xl overflow-hidden shadow-2xl"
-                            style={{ background: '#1e1b2e', border: '1px solid rgba(139,92,246,0.25)' }}
-                          >
-                            <div className="px-3 py-2 border-b border-white/10">
-                              <p className="text-[10px] font-black uppercase tracking-widest text-purple-300/70">Choose a document</p>
-                            </div>
-                            <div className="max-h-56 overflow-y-auto">
-                              {/* "All documents" option */}
-                              <button
-                                type="button"
-                                className="w-full text-left px-3 py-2.5 flex items-center justify-between gap-2 hover:bg-white/5 transition-colors group"
-                                onClick={() => {
-                                  setSelectedTeachDocId('');
-                                  setShowTeachDocPicker(false);
-                                  setIsTeachOpen(true);
-                                }}
-                              >
-                                <span className="text-xs font-semibold text-white/70 group-hover:text-white truncate">Knowledge Vault (all)</span>
-                                <span className="text-[10px] font-bold text-purple-400 flex-shrink-0">Start →</span>
-                              </button>
-                              {readyDocs.map(doc => (
-                                <button
-                                  key={doc.id}
-                                  type="button"
-                                  className="w-full text-left px-3 py-2.5 flex items-center justify-between gap-2 hover:bg-white/5 transition-colors group"
-                                  onClick={() => {
-                                    setSelectedTeachDocId(doc.id);
-                                    setShowTeachDocPicker(false);
-                                    setIsTeachOpen(true);
-                                  }}
-                                >
-                                  <span className="text-xs font-semibold text-white/70 group-hover:text-white truncate">{doc.originalName || doc.name}</span>
-                                  <span className="text-[10px] font-bold text-purple-400 flex-shrink-0">Start →</span>
-                                </button>
-                              ))}
-                              {readyDocs.length === 0 && (
-                                <p className="px-3 py-3 text-xs text-white/30 italic">No documents ready yet</p>
-                              )}
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <div className="h-3.5 w-px bg-[#f1f5f9] mx-1" />
-                    <div className="relative flex items-center group max-w-[120px] sm:max-w-[200px] min-w-0">
-                      <select
-                        value={selectedDocId || ''}
-                        onChange={e => setSelectedDocId(e.target.value)}
-                        className="bg-[#f8fafc] border border-transparent hover:border-[#e2e8f0] text-[10px] md:text-[11px] font-bold text-[#475569] py-1 pl-2 pr-7 rounded-lg outline-none cursor-pointer appearance-none transition-all w-full truncate"
-                      >
-                        <option value="">Knowledge Vault</option>
-                        {readyDocs.map(doc => (
-                          <option key={doc.id} value={doc.id}>{doc.originalName || doc.name}</option>
-                        ))}
-                      </select>
-                      <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-3 w-3 text-[#94a3b8] pointer-events-none" />
-                    </div>
-                  </div>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Upgrade modal for Teach Me */}
-      {showTeachUpgrade && (
-        <UpgradeModal feature="teach" onClose={() => setShowTeachUpgrade(false)} />
-      )}
-
-      {/* Gemini Live Teacher Modal */}
       <GeminiLiveTeacher
         isOpen={isTeachOpen}
         onClose={() => { setIsTeachOpen(false); setSelectedTeachDocId(null); }}
-        moduleTitle={selectedTeachDocId
-          ? (readyDocs.find(d => d.id === selectedTeachDocId)?.originalName
-            || readyDocs.find(d => d.id === selectedTeachDocId)?.name
-            || 'Your Document')
-          : 'Your Knowledge Vault'
-        }
+        moduleTitle={teachDoc ? docTitle(teachDoc) : 'Your Knowledge Vault'}
         content=""
         moduleTopic=""
-        contextLabel={selectedTeachDocId
-          ? readyDocs.find(d => d.id === selectedTeachDocId)?.originalName
-            || readyDocs.find(d => d.id === selectedTeachDocId)?.name
-          : 'Full Knowledge Vault'
-        }
+        contextLabel={teachDoc ? docTitle(teachDoc) : 'Full Knowledge Vault'}
         teachingLevel="intermediate"
         documentId={selectedTeachDocId || null}
       />

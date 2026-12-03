@@ -68,11 +68,11 @@ export default function StepPersonality({ draft, patch }) {
                   onClick={() => setDim(dim.key, opt.value)}
                   aria-pressed={selected}
                   className={[
-                    'px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer border',
-                    selected
-                      ? 'bg-amber-50 text-amber-700 border-amber-200'
-                      : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50',
-                  ].join(' ')}
+ 'px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer border',
+ selected
+ ? 'bg-sky-50 text-sky-900 border-sky-500'
+ : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50',
+ ].join(' ')}
                 >
                   {opt.label}
                 </button>

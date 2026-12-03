@@ -14,14 +14,14 @@ import useBuddyStore from '../store/buddyStore';
 import * as examService from '../services/examService';
 import useDocumentStore from '../store/documentStore';
 import { MorphingSquare } from '../components/ui/morphing-square';
+import { Spinner } from '../components/ui/kit';
 import { TextLoop } from '../components/ui/text-loop';
-import { getAestheticPhoto } from '../utils/imageHelpers';
 
 const STATUS_COLORS = {
-  configuring: 'bg-yellow-100 text-yellow-700 border-yellow-200',
-  generating: 'bg-blue-100 text-blue-700 border-blue-200',
-  ready: 'bg-green-100 text-green-700 border-green-200',
-  failed: 'bg-red-100 text-red-700 border-red-200',
+  configuring: 'bg-gray-100 text-gray-700 border-gray-200',
+  generating: 'bg-sky-50 text-sky-800 border-sky-100',
+  ready: 'bg-sky-100 text-sky-900 border-sky-200',
+  failed: 'bg-[#FEF3F2] text-[#B42318] border-[#FEE4E2]',
 };
 
 const MATERIAL_TYPES = [
@@ -288,114 +288,83 @@ export default function Exam() {
 
   if (phase === 'landing') {
     return (
-      <div className="max-w-xl mx-auto px-4 py-8 md:py-12">
+      <div className="page max-w-3xl stagger">
         {examError && (
-          <div className="mb-6 flex items-start gap-3 px-5 py-4 bg-red-50 border border-red-100 rounded-2xl text-sm text-red-700 font-bold">
+          <div className="flex items-start gap-3 rounded-2xl bg-[#FEF3F2] px-4 py-3 text-sm text-[#B42318]">
             <span className="flex-1">{examError}</span>
-            <button onClick={() => setExamError(null)} className="text-red-400 hover:text-red-600 transition-colors shrink-0">✕</button>
+            <button onClick={() => setExamError(null)} aria-label="Dismiss" className="shrink-0 text-[#B42318]/60 hover:text-[#B42318]">✕</button>
           </div>
         )}
-        <div className="mb-12">
-          <h1 className="text-3xl md:text-5xl font-black text-gray-950 tracking-tight uppercase leading-none">Exam Prep</h1>
-          <p className="text-sm md:text-lg text-gray-500 mt-4 font-medium max-w-md leading-relaxed">High-fidelity examination protocols and adaptive study guides.</p>
+        <div>
+          <h1 className="title-page">Exam prep</h1>
+          <p className="mt-1.5 max-w-md text-sm text-gray-500">Build a study guide, revision questions and practice exams from your documents.</p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6 mb-12">
-            <button
-              onClick={() => {
-                resetToLanding();
-                setPhase('select-docs');
-              }}
-              className="group relative flex flex-col items-center gap-4 p-8 bg-gray-950 rounded-3xl hover:bg-black transition-all duration-300 shadow-2xl shadow-gray-200/50"
-            >
-              <div className="w-16 h-16 rounded-2xl bg-white/5 backdrop-blur-md flex items-center justify-center group-hover:scale-105 transition-transform border border-white/10 shadow-inner">
-                <Plus className="h-8 w-8 text-primary" />
-              </div>
-              <div className="text-center">
-                <p className="font-black text-white text-lg uppercase tracking-tight">Initialize Prep</p>
-                <p className="text-[10px] font-bold text-gray-400 mt-1 uppercase tracking-[0.2em] opacity-70">Study Guides & Exams</p>
-              </div>
-            </button>
-
-          <div className="flex flex-col items-center gap-4 p-8 bg-gray-50/50 rounded-3xl border-2 border-transparent">
-            <div className="w-16 h-16 rounded-2xl bg-white flex items-center justify-center shadow-sm">
-              <GraduationCap className="h-8 w-8 text-gray-400" />
-            </div>
-            <div className="text-center">
-              <p className="font-black text-gray-900 text-lg uppercase tracking-tight">Total Sessions</p>
-              <p className="text-[10px] font-bold text-gray-400 mt-1 uppercase tracking-widest">{sessions.length} active programs</p>
-            </div>
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] bg-ink p-6 text-white">
+          <div className="max-w-sm">
+            <h2 className="font-wide text-xl">Start a new prep set</h2>
+            <p className="mt-1.5 text-[13px] leading-normal text-[#A9B3C4]">
+              Pick your documents, set the difficulty, and get a guide plus practice exams.
+              {sessions.length > 0 && ` You have ${sessions.length} saved.`}
+            </p>
           </div>
+          <button
+            onClick={() => {
+              resetToLanding();
+              setPhase('select-docs');
+            }}
+            className="btn btn-lg bg-white text-ink hover:bg-gray-100 hover:text-ink"
+          >
+            <Plus className="h-4 w-4" /> New prep set
+          </button>
         </div>
 
         {sessionsLoading ? (
-          <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 text-primary animate-spin" /></div>
+          <div className="flex justify-center py-12"><Spinner className="h-5 w-5" /></div>
         ) : sessions.length > 0 ? (
-          <div className="space-y-4">
-            <h2 className="text-sm font-black text-gray-900 mb-6 flex items-center gap-2">
-              <BookOpen className="h-5 w-5 text-primary" />
-              Your Study Sets
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-              {sessions.map((s, idx) => (
-                <motion.div
+          <section className="flex flex-col gap-2.5">
+            <h2 className="title-section">Your prep sets</h2>
+            <div className="stagger grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {sessions.map((s) => (
+                <div
                   key={s.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: idx * 0.1 }}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => loadSession(s.id)}
-                  className="group relative h-64 rounded-3xl overflow-hidden cursor-pointer shadow-sm hover:shadow-xl transition-all duration-500 hover:-translate-y-1 block"
+                  onKeyDown={(e) => { if (e.key === 'Enter') loadSession(s.id); }}
+                  className="card-tile group flex cursor-pointer flex-col gap-3 p-4"
                 >
-                  {/* Photo Background */}
-                  <div className="absolute inset-0 z-0">
-                    <img
-                      src={getAestheticPhoto(s.name || s.id, 600, 400)}
-                      alt=""
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/40 to-transparent"></div>
-                  </div>
-
-                  {/* Content Overlay */}
-                  <div className="absolute inset-0 z-10 p-6 flex flex-col justify-end">
-                    <div className="flex justify-between items-start mb-auto">
-                      <span className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest backdrop-blur-md border border-white/20 ${s.status === 'ready' ? 'bg-green-500/20 text-green-100' :
-                        s.status === 'generating' ? 'bg-yellow-500/20 text-yellow-100' :
-                          'bg-white/20 text-white'
-                        }`}>
-                        {s.status}
-                      </span>
-
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-white text-sky-700">
+                      <ClipboardList className="h-4 w-4" />
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className={`chip ${s.status === 'ready' ? 'chip-accent' : ''}`}>{s.status}</span>
                       <button
                         onClick={(e) => { e.stopPropagation(); handleDeleteSession(s.id); }}
-                        className="p-2 bg-black/20 hover:bg-red-500/80 text-white rounded-xl backdrop-blur-md transition-all opacity-0 group-hover:opacity-100"
+                        aria-label="Delete prep set"
+                        className="btn btn-icon btn-sm text-gray-400 opacity-0 transition-opacity hover:bg-white hover:text-[#B42318] focus-visible:opacity-100 group-hover:opacity-100"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
-
-                    <div>
-                      <h3 className="text-xl font-black text-white mb-2 line-clamp-2 leading-tight">
-                        {s.name}
-                      </h3>
-                      <div className="flex items-center gap-4 text-xs font-bold text-gray-300">
-                        <span className="flex items-center gap-1">
-                          <FileText className="h-3.5 w-3.5" />
-                          {s.documentIds?.length || 0} Docs
-                        </span>
-                        <span>•</span>
-                        <span>{new Date(s.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
-                      </div>
+                  </div>
+                  <div>
+                    <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug">{s.name}</h3>
+                    <div className="mt-1 flex items-center gap-2 text-xs text-gray-500">
+                      <span>{s.documentIds?.length || 0} {(s.documentIds?.length || 0) === 1 ? 'doc' : 'docs'}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{new Date(s.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
                     </div>
                   </div>
-                </motion.div>
+                </div>
               ))}
             </div>
-          </div>
+          </section>
         ) : (
-          <div className="text-center py-12 bg-gray-50/50 rounded-3xl border-2 border-dashed border-gray-100">
-            <ClipboardList className="h-12 w-12 text-gray-200 mx-auto mb-4" />
-            <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Ready for your first session?</p>
+          <div className="rounded-2xl border border-dashed border-gray-300 px-5 py-14 text-center">
+            <div className="text-[15px] font-semibold">No prep sets yet</div>
+            <p className="mx-auto mt-1 max-w-xs text-[13px] text-gray-500">Create your first one from your documents.</p>
           </div>
         )}
       </div>
@@ -406,20 +375,20 @@ export default function Exam() {
 
   if (phase === 'select-docs') {
     return (
-      <div className="max-w-xl mx-auto px-4 py-8 md:py-12">
+      <div className="page max-w-3xl">
         <div className="mb-10">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center text-primary font-black text-xs">01</div>
-            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Step One / Library Select</span>
+            <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center text-primary font-semibold text-xs">01</div>
+            <span className="text-xs text-gray-500">Step 1 of 3</span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">Select Study Docs</h1>
-          <p className="text-sm md:text-base text-gray-500 mt-2 font-medium">Choose the core documents for your AI to analyze.</p>
+          <h1 className="title-page">Choose documents</h1>
+          <p className="text-sm md:text-base text-gray-500 mt-2 font-medium">Choose the documents for your to analyze.</p>
         </div>
 
         {readyDocs.length === 0 ? (
-          <div className="text-center py-16 bg-gray-50/50 rounded-3xl border-2 border-dashed border-gray-100 mb-8">
+          <div className="text-center py-16 bg-gray-50/50 rounded-[20px] border-2 border-dashed border-gray-100 mb-8">
             <FileText className="h-12 w-12 text-gray-200 mx-auto mb-4" />
-            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">No ready documents in library</p>
+            <p className="text-xs text-gray-500">No ready documents in library</p>
           </div>
         ) : (
           <div className="space-y-3 mb-10">
@@ -433,18 +402,18 @@ export default function Exam() {
                       isSelected ? prev.filter(id => id !== doc.id) : [...prev, doc.id]
                     );
                   }}
-                  className={`w-full flex items-center gap-4 p-5 rounded-2xl border-2 transition-all active:scale-[0.99] group ${isSelected
-                    ? 'border-primary bg-primary/5 shadow-lg shadow-primary/5'
-                    : 'border-gray-50 bg-gray-50/50 hover:border-gray-200 hover:bg-white'
-                    }`}
+                  className={`w-full flex items-center gap-4 p-5 rounded-2xl border-2 transition active:scale-[0.99] group ${isSelected
+ ? 'border-primary bg-primary/5 shadow-lg'
+ : 'border-gray-50 bg-gray-50/50 hover:border-gray-200 hover:bg-white'
+ }`}
                 >
                   <div className={`w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors ${isSelected ? 'bg-primary text-white' : 'bg-gray-200 group-hover:bg-gray-300'
-                    }`}>
+ }`}>
                     {isSelected && <CheckCircle className="h-4 w-4" />}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className={`text-sm font-black truncate transition-colors ${isSelected ? 'text-primary' : 'text-gray-900'}`}>{doc.originalName}</p>
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">{doc.fileType}</p>
+                    <p className={`text-sm font-semibold truncate transition-colors ${isSelected ? 'text-primary' : 'text-gray-900'}`}>{doc.originalName}</p>
+                    <p className="text-[11px] font-bold text-gray-400 mt-0.5">{doc.fileType}</p>
                   </div>
                 </button>
               );
@@ -455,14 +424,14 @@ export default function Exam() {
         <div className="flex flex-col sm:flex-row gap-3">
           <button
             onClick={resetToLanding}
-            className="order-2 sm:order-1 px-8 py-4 text-sm font-black text-gray-400 hover:text-gray-900 transition-colors uppercase tracking-widest"
+            className="order-2 sm:order-1 px-8 py-4 text-sm font-semibold text-gray-400 hover:text-gray-900 transition-colors "
           >
             Back to Hub
           </button>
           <button
             onClick={() => setPhase('add-materials')}
             disabled={selectedDocs.length === 0}
-            className="order-1 sm:order-2 flex-1 flex items-center justify-center gap-3 px-8 py-4 bg-primary text-white rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-primary/90 transition-all shadow-xl shadow-primary/20 active:scale-95 disabled:opacity-50"
+            className="order-1 sm:order-2 flex-1 flex items-center justify-center gap-3 px-8 py-4 bg-primary text-white rounded-2xl font-semibold text-sm hover:bg-primary/90 transition active:scale-[0.97] disabled:opacity-50"
           >
             Config Materials <ArrowRight className="h-5 w-5" />
           </button>
@@ -475,7 +444,7 @@ export default function Exam() {
 
   if (phase === 'add-materials') {
     return (
-      <div className="max-w-xl mx-auto px-4 py-8 md:py-12">
+      <div className="page max-w-3xl">
         {examError && (
           <div className="mb-6 flex items-start gap-3 px-5 py-4 bg-red-50 border border-red-100 rounded-2xl text-sm text-red-700 font-bold">
             <span className="flex-1">{examError}</span>
@@ -484,11 +453,11 @@ export default function Exam() {
         )}
         <div className="mb-10">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center text-primary font-black text-xs">02</div>
-            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Step Two / Auxiliary Context</span>
+            <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center text-primary font-semibold text-xs">02</div>
+            <span className="text-xs text-gray-500">Step 2 of 3</span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">Auxiliary Materials</h1>
-          <p className="text-sm md:text-base text-gray-500 mt-2 font-medium">Fine-tune your AI brain with past exams and assignments.</p>
+          <h1 className="title-page">Extra materials</h1>
+          <p className="text-sm md:text-base text-gray-500 mt-2 font-medium">Add past exams and assignments.</p>
         </div>
 
         <div className="space-y-4 mb-10">
@@ -503,13 +472,13 @@ export default function Exam() {
                     <Icon className="h-6 w-6 text-gray-400" />
                   </div>
                   <div className="text-left">
-                    <p className="text-sm font-black text-gray-900 uppercase tracking-tight">{label}</p>
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">{description}</p>
+                    <p className="text-sm font-semibold text-gray-900 tracking-tight">{label}</p>
+                    <p className="text-[11px] font-bold text-gray-400 mt-0.5">{description}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
                   {materials.filter(m => m.materialType === key).length > 0 && (
-                    <span className="w-6 h-6 bg-primary text-white rounded-lg flex items-center justify-center text-[10px] font-black shadow-lg shadow-primary/20">
+                    <span className="w-6 h-6 bg-primary text-white rounded-lg flex items-center justify-center text-[11px] font-semibold">
                       {materials.filter(m => m.materialType === key).length}
                     </span>
                   )}
@@ -531,12 +500,12 @@ export default function Exam() {
                         <div key={mat.id} className="flex items-center gap-3 p-4 bg-gray-50/50 rounded-2xl border border-gray-100">
                           <FileText className="h-4 w-4 text-primary shrink-0" />
                           <span className="text-xs font-bold text-gray-700 flex-1 truncate">{mat.originalName || 'Expert Snippet'}</span>
-                          <span className="text-[10px] font-black uppercase text-gray-400">{mat.sourceType}</span>
+                          <span className="text-[11px] font-semibold text-gray-400">{mat.sourceType}</span>
                         </div>
                       ))}
 
                       <div className="grid grid-cols-2 gap-3">
-                        <label className="flex flex-col items-center justify-center gap-2 p-6 bg-white border-2 border-dashed border-gray-200 rounded-2xl text-[10px] font-black uppercase tracking-widest text-gray-400 hover:border-primary hover:text-primary cursor-pointer transition-all shadow-sm">
+                        <label className="flex flex-col items-center justify-center gap-2 p-6 bg-white border-2 border-dashed border-gray-200 rounded-2xl text-[11px] font-semibold text-gray-400 hover:border-primary hover:text-primary cursor-pointer transition">
                           <Upload className="h-4 w-4" />
                           Upload
                           <input
@@ -562,7 +531,7 @@ export default function Exam() {
                         </label>
                         <button
                           onClick={() => setShowTextInput(prev => ({ ...prev, [key]: !prev[key] }))}
-                          className={`flex flex-col items-center justify-center gap-2 p-6 border-2 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all shadow-sm ${showTextInput[key] ? 'bg-primary border-primary text-white' : 'bg-white border-gray-200 text-gray-400 hover:border-gray-300 hover:text-gray-900'}`}
+                          className={`flex flex-col items-center justify-center gap-2 p-6 border-2 rounded-2xl text-[11px] font-semibold transition ${showTextInput[key] ? 'bg-primary border-primary text-white' : 'bg-white border-gray-200 text-gray-400 hover:border-gray-300 hover:text-gray-900'}`}
                         >
                           <Plus className="h-4 w-4" />
                           Paste
@@ -579,7 +548,7 @@ export default function Exam() {
                             value={textInputs[key] || ''}
                             onChange={e => setTextInputs(prev => ({ ...prev, [key]: e.target.value }))}
                             placeholder="Paste specific exam questions or notes..."
-                            className="w-full p-5 bg-gray-50 border border-gray-100 rounded-2xl text-sm font-bold resize-none h-32 focus:ring-4 focus:ring-primary/10 transition-all outline-none"
+                            className="w-full p-5 bg-gray-50 border border-gray-100 rounded-2xl text-sm font-bold resize-none h-32 focus:ring-4 focus:ring-primary/10 transition outline-none"
                           />
                           <button
                             onClick={async () => {
@@ -595,7 +564,7 @@ export default function Exam() {
                               await handleMaterialText(key);
                             }}
                             disabled={!textInputs[key]?.trim() || uploadingMaterial}
-                            className="mt-3 w-full py-4 bg-primary text-white rounded-2xl text-xs font-black uppercase tracking-widest hover:bg-primary/90 shadow-lg shadow-primary/20 active:scale-95 disabled:opacity-50"
+                            className="mt-3 w-full py-4 bg-primary text-white rounded-2xl text-xs font-semibold hover:bg-primary/90 active:scale-[0.97] disabled:opacity-50"
                           >
                             Inject Context
                           </button>
@@ -612,27 +581,27 @@ export default function Exam() {
         {uploadingMaterial && (
           <div className="flex items-center gap-4 mb-8 p-5 bg-primary/5 rounded-2xl border-2 border-primary/10">
             <Loader2 className="h-5 w-5 text-primary animate-spin" />
-            <span className="text-[10px] font-black uppercase tracking-widest text-primary">AI is absorbing material...</span>
+            <span className="text-[11px] font-semibold text-primary">AI is absorbing material...</span>
           </div>
         )}
 
         <div className="flex flex-col sm:flex-row gap-3">
           <button
             onClick={() => setPhase('select-docs')}
-            className="order-2 sm:order-1 px-8 py-4 text-sm font-black text-gray-400 hover:text-gray-900 transition-colors uppercase tracking-widest"
+            className="order-2 sm:order-1 px-8 py-4 text-sm font-semibold text-gray-400 hover:text-gray-900 transition-colors "
           >
             Previous
           </button>
           <div className="order-1 sm:order-2 flex-1 flex gap-3">
             <button
               onClick={() => setPhase('configure')}
-              className="flex-1 px-8 py-4 bg-gray-50 text-gray-400 rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-gray-100 transition-all"
+              className="flex-1 px-8 py-4 bg-gray-50 text-gray-400 rounded-2xl font-semibold text-sm hover:bg-gray-100 transition"
             >
               Skip
             </button>
             <button
               onClick={() => setPhase('configure')}
-              className="flex-[2] flex items-center justify-center gap-3 px-8 py-4 bg-primary text-white rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-primary/90 transition-all shadow-xl shadow-primary/20 active:scale-95"
+              className="flex-[2] flex items-center justify-center gap-3 px-8 py-4 bg-primary text-white rounded-2xl font-semibold text-sm hover:bg-primary/90 transition active:scale-[0.97]"
             >
               Finalize Sessions <ArrowRight className="h-5 w-5" />
             </button>
@@ -646,7 +615,7 @@ export default function Exam() {
 
   if (phase === 'configure') {
     return (
-      <div className="max-w-xl mx-auto px-4 py-8 md:py-12">
+      <div className="page max-w-3xl">
         {examError && (
           <div className="mb-6 flex items-start gap-3 px-5 py-4 bg-red-50 border border-red-100 rounded-2xl text-sm text-red-700 font-bold">
             <span className="flex-1">{examError}</span>
@@ -655,33 +624,33 @@ export default function Exam() {
         )}
         <div className="mb-10">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center text-primary font-black text-xs">03</div>
-            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Step Three / Intelligence Param</span>
+            <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center text-primary font-semibold text-xs">03</div>
+            <span className="text-xs text-gray-500">Step 3 of 3</span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">Final Configuration</h1>
-          <p className="text-sm md:text-base text-gray-500 mt-2 font-medium">Customize your study program's intensity and depth.</p>
+          <h1 className="title-page">Final settings</h1>
+          <p className="text-sm md:text-base text-gray-500 mt-2 font-medium">Set the size and difficulty of your prep set and depth.</p>
         </div>
 
-        <div className="sleek-card p-6 md:p-8 space-y-10 mb-10 shadow-2xl shadow-gray-100">
+        <div className="sleek-card p-6 md:p-8 space-y-10 mb-10">
           <div>
-            <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-4 block">Session Name</label>
+            <label className="text-[11px] font-semibold text-gray-400 mb-4 block">Session Name</label>
             <input
               type="text"
               value={prepConfig.name}
               onChange={e => setPrepConfig(prev => ({ ...prev, name: e.target.value }))}
               placeholder="e.g. Midterm Bio-Science Mastery"
-              className="w-full p-5 bg-gray-50 border border-gray-100 rounded-2xl text-lg font-black text-gray-900 placeholder:text-gray-300 focus:ring-4 focus:ring-primary/10 transition-all outline-none"
+              className="w-full p-5 bg-gray-50 border border-gray-100 rounded-2xl text-lg font-semibold text-gray-900 placeholder:text-gray-300 focus:ring-4 focus:ring-primary/10 transition outline-none"
             />
           </div>
 
           <div>
-            <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-4 block">Intensity Level</label>
+            <label className="text-[11px] font-semibold text-gray-400 mb-4 block">Intensity Level</label>
             <div className="grid grid-cols-3 gap-3">
               {['easy', 'medium', 'hard'].map(level => (
                 <button
                   key={level}
                   onClick={() => setPrepConfig(prev => ({ ...prev, difficulty: level }))}
-                  className={`py-4 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border-2 ${prepConfig.difficulty === level ? 'bg-primary border-primary text-white shadow-lg shadow-primary/20' : 'bg-white border-gray-100 text-gray-400 hover:border-gray-200 hover:text-gray-900'}`}
+                  className={`py-4 rounded-xl text-[11px] font-semibold transition border-2 ${prepConfig.difficulty === level ? 'bg-primary border-primary text-white shadow-lg' : 'bg-white border-gray-100 text-gray-400 hover:border-gray-200 hover:text-gray-900'}`}
                 >
                   {level}
                 </button>
@@ -690,7 +659,7 @@ export default function Exam() {
           </div>
 
           <div>
-            <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-4 block">Revision Depth ({prepConfig.numRevisionQuestions} Questions)</label>
+            <label className="text-[11px] font-semibold text-gray-400 mb-4 block">Revision Depth ({prepConfig.numRevisionQuestions} Questions)</label>
             <div className="px-2">
               <input
                 type="range"
@@ -701,7 +670,7 @@ export default function Exam() {
                 onChange={e => setPrepConfig(prev => ({ ...prev, numRevisionQuestions: parseInt(e.target.value) }))}
                 className="w-full h-2 bg-gray-100 rounded-lg appearance-none cursor-pointer accent-primary"
               />
-              <div className="flex justify-between mt-3 px-1 text-[8px] font-black text-gray-300 uppercase tracking-widest">
+              <div className="flex justify-between mt-3 px-1 text-[11px] font-semibold text-gray-300 ">
                 <span>Baseline</span>
                 <span>Comprehensive</span>
               </div>
@@ -712,17 +681,17 @@ export default function Exam() {
         <div className="flex flex-col sm:flex-row gap-3">
           <button
             onClick={() => setPhase('add-materials')}
-            className="order-2 sm:order-1 px-8 py-4 text-sm font-black text-gray-400 hover:text-gray-900 transition-colors uppercase tracking-widest"
+            className="order-2 sm:order-1 px-8 py-4 text-sm font-semibold text-gray-400 hover:text-gray-900 transition-colors "
           >
             Adjust Context
           </button>
           <button
             onClick={handleGenerate}
             disabled={generating}
-            className="order-1 sm:order-2 flex-1 flex items-center justify-center gap-3 px-8 py-4 bg-primary text-white rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-primary/90 transition-all shadow-xl shadow-primary/20 active:scale-95 disabled:opacity-50"
+            className="order-1 sm:order-2 flex-1 flex items-center justify-center gap-3 px-8 py-4 bg-primary text-white rounded-2xl font-semibold text-sm hover:bg-primary/90 transition active:scale-[0.97] disabled:opacity-50"
           >
             {generating ? <Loader2 className="h-5 w-5 text-white animate-spin" /> : <Activity className="h-5 w-5" />}
-            Execute Protocol
+            Create prep set
           </button>
         </div>
       </div>
@@ -741,10 +710,10 @@ export default function Exam() {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
           >
-            <div className="w-20 h-20 rounded-[28px] bg-red-50 flex items-center justify-center mx-auto mb-8 shadow-inner">
+            <div className="w-20 h-20 rounded-[28px] bg-red-50 flex items-center justify-center mx-auto mb-8">
               <XCircle className="h-10 w-10 text-red-500" />
             </div>
-            <h2 className="text-2xl font-black text-gray-900 tracking-tight mb-3">Generation Failed</h2>
+            <h2 className="text-2xl font-semibold text-gray-900 tracking-tight mb-3">Generation Failed</h2>
             <p className="text-sm text-gray-500 font-medium leading-relaxed mb-8">{
               (() => {
                 const msg = prepSession?.errorMessage || '';
@@ -757,49 +726,30 @@ export default function Exam() {
             }</p>
             <button
               onClick={() => setPhase('configure')}
-              className="w-full px-8 py-4 bg-primary text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-primary/90 shadow-xl shadow-primary/20 active:scale-95"
+              className="w-full px-8 py-4 bg-primary text-white rounded-2xl font-semibold text-xs hover:bg-primary/90 active:scale-[0.97]"
             >
-              Retry Protocol
+              Try again
             </button>
           </motion.div>
         ) : (
           <div className="space-y-10">
-            <div className="relative inline-block">
-              <motion.div
-                animate={{
-                  scale: [1, 1.05, 1],
-                  opacity: [0.8, 1, 0.8]
-                }}
-                transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-                className="w-24 h-24 rounded-[32px] bg-gray-950 flex items-center justify-center relative z-10"
-              >
-                <Activity className="h-10 w-10 text-primary" />
-              </motion.div>
-              <motion.div
-                animate={{ scale: [1, 1.5, 1], opacity: [0.1, 0, 0.1] }}
-                transition={{ duration: 2, repeat: Infinity }}
-                className="absolute inset-0 bg-primary rounded-full blur-2xl"
-              />
+            <div className="mx-auto grid h-20 w-20 place-items-center rounded-3xl bg-ink">
+              <Spinner className="h-6 w-6 border-white/20 border-t-white" />
             </div>
 
             <div>
-              <h2 className="text-2xl font-black text-gray-900 tracking-tight mb-4 uppercase">Optimizing Parameters</h2>
+              <h2 className="title-section mb-3">Building your prep set</h2>
               <div className="h-6 overflow-hidden">
-                <TextLoop interval={3} className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">
-                  <span>Analyzing document structure</span>
-                  <span>Synthesizing critical domains</span>
-                  <span>Optimizing revision vectors</span>
-                  <span>Calibrating exam simulations</span>
-                  <span>Validating study pathways</span>
+                <TextLoop interval={3} className="text-xs text-gray-500">
+                  <span>Reading your documents</span>
+                  <span>Finding the key topics</span>
+                  <span>Writing revision questions</span>
+                  <span>Setting up practice exams</span>
+                  <span>Checking everything over</span>
                 </TextLoop>
               </div>
             </div>
 
-            <div className="flex justify-center items-center gap-2">
-              <div className="w-1 h-1 bg-primary rounded-full animate-bounce" />
-              <div className="w-1 h-1 bg-primary rounded-full animate-bounce [animation-delay:0.2s]" />
-              <div className="w-1 h-1 bg-primary rounded-full animate-bounce [animation-delay:0.4s]" />
-            </div>
           </div>
         )}
       </div>
@@ -813,22 +763,22 @@ export default function Exam() {
     const questions = prepSession.revisionQuestions?.questions || [];
 
     return (
-      <div className="max-w-4xl mx-auto px-4 py-8 md:py-12">
+      <div className="page max-w-3xl">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div>
             <button
               onClick={resetToLanding}
-              className="group mb-4 flex items-center gap-2 text-[10px] font-black text-gray-400 uppercase tracking-widest hover:text-primary transition-colors"
+              className="group mb-4 flex items-center gap-2 text-[11px] font-semibold text-gray-400 hover:text-primary transition-colors"
             >
               <ArrowLeft className="h-3 w-3 group-hover:-translate-x-1 transition-transform" />
               Back to Prep Hub
             </button>
-            <h1 className="text-2xl md:text-4xl font-black text-gray-900 tracking-tight">{prepSession.name}</h1>
+            <h1 className="title-page">{prepSession.name}</h1>
             <div className="flex flex-wrap gap-3 mt-3">
-              <span className="px-2.5 py-1 bg-gray-50 rounded-lg text-[10px] font-black text-gray-400 uppercase tracking-widest border border-gray-100">
+              <span className="px-2.5 py-1 bg-gray-50 rounded-lg text-[11px] font-semibold text-gray-400 border border-gray-100">
                 {prepSession.documents?.length || 0} Documents
               </span>
-              <span className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest border ${STATUS_COLORS[prepSession.status]}`}>
+              <span className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${STATUS_COLORS[prepSession.status]}`}>
                 {prepSession.status}
               </span>
             </div>
@@ -843,7 +793,7 @@ export default function Exam() {
                 });
                 navigate('/buddy');
               }}
-              className="flex items-center gap-2 px-6 py-3 bg-amber-500 hover:bg-amber-600 text-white rounded-2xl font-black uppercase tracking-widest text-[10px] transition-all shadow-lg shadow-amber-200"
+              className="flex items-center gap-2 px-6 py-3 bg-amber-500 hover:bg-ink text-white rounded-2xl font-semibold text-[11px] transition shadow-amber-200"
             >
               <Target className="h-4 w-4" />
               Study with Buddy
@@ -867,10 +817,10 @@ export default function Exam() {
             <button
               key={key}
               onClick={() => setActiveTab(key)}
-              className={`flex-1 min-w-[120px] flex items-center justify-center gap-3 px-6 py-3.5 rounded-2xl text-xs font-black uppercase tracking-widest transition-all ${activeTab === key
-                ? 'bg-white text-primary shadow-xl shadow-gray-200/50'
-                : 'text-gray-400 hover:text-gray-600'
-                }`}
+              className={`flex-1 min-w-[120px] flex items-center justify-center gap-3 px-6 py-3.5 rounded-2xl text-xs font-semibold transition ${activeTab === key
+ ? 'bg-white text-primary'
+ : 'text-gray-400 hover:text-gray-600'
+ }`}
             >
               <Icon className="h-4 w-4" />
               {label}
@@ -902,7 +852,7 @@ export default function Exam() {
 
                   {/* Topics Grid/List */}
                   <div className="space-y-4">
-                    <h2 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-4">Core Knowledge Domains</h2>
+                    <h2 className="text-[11px] font-semibold text-gray-400 mb-4">Core Knowledge Domains</h2>
                     {(guide.topics || [])
                       .sort((a, b) => {
                         const order = { critical: 0, high: 1, medium: 2, low: 3 };
@@ -910,10 +860,10 @@ export default function Exam() {
                       })
                       .map((topic, i) => {
                         const priorityColors = {
-                          critical: 'bg-red-500 text-white shadow-lg shadow-red-200',
-                          high: 'bg-orange-500 text-white shadow-lg shadow-orange-200',
-                          medium: 'bg-yellow-500 text-white shadow-lg shadow-yellow-200',
-                          low: 'bg-emerald-500 text-white shadow-lg shadow-emerald-200',
+                          critical: 'bg-red-500 text-white',
+                          high: 'bg-ink text-white',
+                          medium: 'bg-gray-500 text-white',
+                          low: 'bg-sky-600 text-white',
                         };
                         return (
                           <div key={i} className="sleek-card overflow-hidden">
@@ -925,14 +875,14 @@ export default function Exam() {
                                 <div className={`w-2 h-10 rounded-full shrink-0 ${priorityColors[topic.priority]?.split(' ')[0]}`} />
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-3 mb-1">
-                                    <span className={`px-2 py-0.5 rounded-lg text-[8px] font-black uppercase tracking-widest ${priorityColors[topic.priority]}`}>
+                                    <span className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold ${priorityColors[topic.priority]}`}>
                                       {topic.priority}
                                     </span>
                                     {topic.estimated_study_minutes && (
-                                      <span className="text-[10px] font-bold text-gray-400 font-mono tracking-tighter">~{topic.estimated_study_minutes}m study</span>
+                                      <span className="text-[11px] font-bold text-gray-400 font-mono tracking-tighter">~{topic.estimated_study_minutes}m study</span>
                                     )}
                                   </div>
-                                  <h3 className="text-sm font-black text-gray-900 uppercase tracking-tight truncate">{topic.name}</h3>
+                                  <h3 className="text-sm font-semibold text-gray-900 tracking-tight truncate">{topic.name}</h3>
                                 </div>
                               </div>
                               {expandedTopics[i] ? <ChevronUp className="h-5 w-5 text-gray-300" /> : <ChevronDown className="h-5 w-5 text-gray-300" />}
@@ -945,7 +895,7 @@ export default function Exam() {
                                   {topic.subtopics?.map((sub, si) => (
                                     <div key={si} className="relative pl-6 border-l-2 border-gray-100 py-1">
                                       <div className="absolute top-2 -left-[5px] w-2 h-2 bg-gray-200 rounded-full" />
-                                      <h4 className="text-xs font-black text-gray-900 uppercase tracking-widest mb-2">{sub.name}</h4>
+                                      <h4 className="text-xs font-semibold text-gray-900 mb-2">{sub.name}</h4>
                                       <p className="text-sm text-gray-500 font-medium leading-snug">{sub.details}</p>
                                     </div>
                                   ))}
@@ -966,33 +916,33 @@ export default function Exam() {
                     <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mb-4">
                       <Zap className="h-8 w-8 text-primary" />
                     </div>
-                    <h2 className="text-xl font-black text-gray-900 uppercase tracking-tight">Rapid Revision</h2>
+                    <h2 className="text-xl font-semibold text-gray-900 tracking-tight">Rapid Revision</h2>
                     <p className="text-sm text-gray-500 font-medium max-w-sm mt-2">Test your retention on key topics identifying gap areas.</p>
                   </div>
 
                   {questions.length === 0 ? (
-                    <div className="flex flex-col items-center gap-4 py-16 bg-gray-50/50 rounded-3xl border-2 border-dashed border-gray-100 uppercase tracking-widest mt-4">
+                    <div className="flex flex-col items-center gap-4 py-16 bg-gray-50/50 rounded-[20px] border-2 border-dashed border-gray-100 mt-4">
                       <Loader2 className="h-8 w-8 text-primary animate-spin" />
-                      <p className="text-[10px] font-black text-gray-400">Generating focus questions...</p>
+                      <p className="text-[11px] font-semibold text-gray-400">Generating focus questions...</p>
                     </div>
                   ) : (
                     <div className="space-y-4">
                       {questions.map((q, i) => (
                         <div key={i} className="sleek-card p-6 md:p-8">
                           <div className="flex items-start gap-4">
-                            <div className="w-8 h-8 rounded-xl bg-gray-100 flex items-center justify-center shrink-0 text-xs font-black text-gray-400">
+                            <div className="w-8 h-8 rounded-xl bg-gray-100 flex items-center justify-center shrink-0 text-xs font-semibold text-gray-400">
                               {i + 1}
                             </div>
                             <div className="flex-1">
-                              <div className="text-sm md:text-base font-black text-gray-900 leading-relaxed mb-4 prose prose-sm max-w-none [&_p]:mb-1">
+                              <div className="text-sm md:text-base font-semibold text-gray-900 leading-relaxed mb-4 prose prose-sm max-w-none [&_p]:mb-1">
                                 <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{q.question}</ReactMarkdown>
                               </div>
                               <button
                                 onClick={() => setExpandedQs(prev => ({ ...prev, [i]: !prev[i] }))}
-                                className={`w-full text-left p-5 rounded-2xl border-2 transition-all font-bold text-sm ${expandedQs[i] ? 'bg-primary text-white border-primary shadow-xl shadow-primary/20' : 'bg-gray-50 border-gray-50 text-gray-400 hover:border-gray-200 hover:text-gray-900'}`}
+                                className={`w-full text-left p-5 rounded-2xl border-2 transition font-bold text-sm ${expandedQs[i] ? 'bg-primary text-white border-primary' : 'bg-gray-50 border-gray-50 text-gray-400 hover:border-gray-200 hover:text-gray-900'}`}
                               >
                                 <div className="flex items-center justify-between">
-                                  <span>{expandedQs[i] ? 'Revealed' : 'Reveal Answer'}</span>
+                                  <span>{expandedQs[i] ? 'Revealed' : 'Show answer'}</span>
                                   <Target className={`h-4 w-4 ${expandedQs[i] ? 'text-white' : 'text-gray-300'}`} />
                                 </div>
                                 {expandedQs[i] && (
@@ -1015,7 +965,7 @@ export default function Exam() {
                                           });
                                           navigate('/buddy');
                                         }}
-                                        className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white rounded-lg text-[9px] font-black uppercase tracking-widest transition-colors"
+                                        className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white rounded-lg text-[11px] font-semibold transition-colors"
                                       >
                                         <MessageCircle className="h-3 w-3" />
                                         Explain with Buddy
@@ -1039,62 +989,62 @@ export default function Exam() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <button
                       onClick={() => handleCreatePracticeExam('mixed')}
-                      className="group flex flex-col items-center gap-6 p-8 sleek-card hover:border-primary hover:bg-primary/5 transition-all text-center"
+                      className="group flex flex-col items-center gap-6 p-8 sleek-card hover:border-primary hover:bg-primary/5 transition text-center"
                     >
-                      <div className="w-20 h-20 bg-primary/10 rounded-[28px] flex items-center justify-center group-hover:scale-110 transition-transform shadow-inner">
+                      <div className="w-20 h-20 bg-primary/10 rounded-[28px] flex items-center justify-center group- transition-transform">
                         <Dna className="h-10 w-10 text-primary" />
                       </div>
                       <div>
-                        <h3 className="text-xl font-black text-gray-900 uppercase tracking-tight">Mixed Simulation</h3>
-                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-2">Comprehensive balanced coverage</p>
+                        <h3 className="text-xl font-semibold text-gray-900 tracking-tight">Mixed Simulation</h3>
+                        <p className="text-[11px] font-bold text-gray-400 mt-2">Comprehensive balanced coverage</p>
                       </div>
                     </button>
 
                     <button
                       onClick={() => handleCreatePracticeExam('weighted')}
-                      className="group flex flex-col items-center gap-6 p-8 sleek-card hover:border-emerald-500 hover:bg-emerald-50/50 transition-all text-center"
+                      className="group flex flex-col items-center gap-6 p-8 sleek-card hover:border-sky-500 hover:bg-sky-50/50 transition text-center"
                     >
-                      <div className="w-20 h-20 bg-emerald-100 rounded-[28px] flex items-center justify-center group-hover:scale-110 transition-transform shadow-inner">
+                      <div className="w-20 h-20 bg-emerald-100 rounded-[28px] flex items-center justify-center group- transition-transform">
                         <LineChart className="h-10 w-10 text-emerald-600" />
                       </div>
                       <div>
-                        <h3 className="text-xl font-black text-gray-900 uppercase tracking-tight">Pattern Focused</h3>
-                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-2">Focused on high-priority domains</p>
+                        <h3 className="text-xl font-semibold text-gray-900 tracking-tight">Pattern Focused</h3>
+                        <p className="text-[11px] font-bold text-gray-400 mt-2">Focused on high-priority domains</p>
                       </div>
                     </button>
                   </div>
 
                   <div className="space-y-4">
-                    <h2 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-4">Past Simulations</h2>
+                    <h2 className="text-[11px] font-semibold text-gray-400 mb-4">Past Simulations</h2>
                     {prepSession.practiceExams?.length > 0 ? (
                       <div className="grid grid-cols-1 gap-3">
                         {prepSession.practiceExams.map(exam => (
                           <div
                             key={exam.id}
                             onClick={() => { setExam(exam); setPhase('practice-exam'); }}
-                            className="sleek-card p-5 flex items-center justify-between group cursor-pointer hover:border-primary transition-all"
+                            className="sleek-card p-5 flex items-center justify-between group cursor-pointer hover:border-primary transition"
                           >
                             <div className="flex items-center gap-4">
                               <div className="w-10 h-10 bg-gray-50 rounded-xl flex items-center justify-center group-hover:bg-primary/5 transition-colors">
                                 <FileText className="h-5 w-5 text-gray-400 group-hover:text-primary transition-colors" />
                               </div>
                               <div>
-                                <p className="text-sm font-black text-gray-900 uppercase tracking-tight group-hover:text-primary transition-colors">Attempt {exam.id.slice(-4)}</p>
-                                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{exam.questions?.length || 0} Questions &middot; {new Date(exam.createdAt).toLocaleDateString()}</p>
+                                <p className="text-sm font-semibold text-gray-900 tracking-tight group-hover:text-primary transition-colors">Attempt {exam.id.slice(-4)}</p>
+                                <p className="text-[11px] font-bold text-gray-400 ">{exam.questions?.length || 0} Questions &middot; {new Date(exam.createdAt).toLocaleDateString()}</p>
                               </div>
                             </div>
                             <div className="flex items-center gap-3">
                               {exam.score !== undefined && (
-                                <span className="text-xs font-black text-primary bg-primary/5 px-2.5 py-1 rounded-lg border border-primary/10">{exam.score}%</span>
+                                <span className="text-xs font-semibold text-primary bg-primary/5 px-2.5 py-1 rounded-lg border border-primary/10">{exam.score}%</span>
                               )}
-                              <ArrowRight className="h-4 w-4 text-gray-300 group-hover:text-primary group-hover:translate-x-1 transition-all" />
+                              <ArrowRight className="h-4 w-4 text-gray-300 group-hover:text-primary group-hover:translate-x-1 transition" />
                             </div>
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <div className="text-center py-12 bg-gray-50/50 rounded-3xl border-2 border-dashed border-gray-100">
-                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">No simulations yet. Start one above.</p>
+                      <div className="text-center py-12 bg-gray-50/50 rounded-[20px] border-2 border-dashed border-gray-100">
+                        <p className="text-xs text-gray-500">No simulations yet. Start one above.</p>
                       </div>
                     )}
                   </div>
@@ -1117,7 +1067,7 @@ export default function Exam() {
     const isLowTime = timeLeft <= 120;
 
     return (
-      <div className="max-w-xl mx-auto px-4 py-8 md:py-12">
+      <div className="page max-w-3xl">
         {examError && (
           <div className="mb-6 flex items-start gap-3 px-5 py-4 bg-red-50 border border-red-100 rounded-2xl text-sm text-red-700 font-bold">
             <span className="flex-1">{examError}</span>
@@ -1130,14 +1080,14 @@ export default function Exam() {
               <ClipboardList className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <h1 className="text-sm font-black text-gray-900 uppercase tracking-tight">Active Simulation</h1>
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Question {currentQ + 1} <span className="text-gray-200">/</span> {totalQ}</p>
+              <h1 className="text-sm font-semibold text-gray-900 tracking-tight">Active Simulation</h1>
+              <p className="text-[11px] font-bold text-gray-400 ">Question {currentQ + 1} <span className="text-gray-200">/</span> {totalQ}</p>
             </div>
           </div>
 
           <div className={`px-4 py-2.5 rounded-2xl border-2 flex items-center gap-2 transition-colors ${isLowTime ? 'bg-red-50 border-red-100 text-red-500' : 'bg-gray-50 border-gray-50 text-gray-700'}`}>
             <Timer className={`h-4 w-4 ${isLowTime ? 'animate-pulse' : ''}`} />
-            <span className="text-sm font-black font-mono">{formatTime(timeLeft)}</span>
+            <span className="text-sm font-semibold font-mono">{formatTime(timeLeft)}</span>
           </div>
         </div>
 
@@ -1149,10 +1099,10 @@ export default function Exam() {
           />
         </div>
 
-        <div className="sleek-card p-6 md:p-8 shadow-2xl shadow-gray-100 mb-10">
+        <div className="sleek-card p-6 md:p-8 mb-10">
           <div className="mb-10">
-            <span className="text-[10px] font-black text-primary/50 uppercase tracking-[0.2em] mb-3 block">Knowledge Assessment</span>
-            <div className="text-xl md:text-2xl font-black text-gray-900 leading-tight prose prose-xl max-w-none [&_p]:mb-1">
+            <span className="text-[11px] font-semibold text-primary/50 mb-3 block">Knowledge Assessment</span>
+            <div className="text-xl md:text-2xl font-semibold text-gray-900 leading-tight prose prose-xl max-w-none [&_p]:mb-1">
               <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{q.question}</ReactMarkdown>
             </div>
           </div>
@@ -1165,14 +1115,14 @@ export default function Exam() {
                 <button
                   key={i}
                   onClick={() => setAnswers(prev => ({ ...prev, [currentQ]: letter }))}
-                  className={`w-full flex items-center gap-4 p-5 rounded-2xl border-2 transition-all active:scale-[0.99] text-left ${isSelected
-                    ? 'border-primary bg-primary/5 shadow-lg shadow-primary/5'
-                    : 'border-gray-50 bg-gray-50 hover:border-gray-200 hover:bg-white'}`}
+                  className={`w-full flex items-center gap-4 p-5 rounded-2xl border-2 transition active:scale-[0.99] text-left ${isSelected
+ ? 'border-primary bg-primary/5 shadow-lg'
+ : 'border-gray-50 bg-gray-50 hover:border-gray-200 hover:bg-white'}`}
                 >
-                  <div className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 font-black text-xs transition-colors ${isSelected ? 'bg-primary text-white' : 'bg-gray-200 text-gray-500'}`}>
+                  <div className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 font-semibold text-xs transition-colors ${isSelected ? 'bg-primary text-white' : 'bg-gray-200 text-gray-500'}`}>
                     {letter}
                   </div>
-                  <span className={`text-sm font-black transition-colors [&_p]:inline ${isSelected ? 'text-primary' : 'text-gray-700'}`}><ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{opt}</ReactMarkdown></span>
+                  <span className={`text-sm font-semibold transition-colors [&_p]:inline ${isSelected ? 'text-primary' : 'text-gray-700'}`}><ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{opt}</ReactMarkdown></span>
                 </button>
               );
             })}
@@ -1183,14 +1133,14 @@ export default function Exam() {
           <button
             onClick={() => setCurrentQ(Math.max(0, currentQ - 1))}
             disabled={currentQ === 0}
-            className="px-8 py-4 text-sm font-black text-gray-400 hover:text-gray-900 transition-colors uppercase tracking-widest disabled:opacity-0"
+            className="px-8 py-4 text-sm font-semibold text-gray-400 hover:text-gray-900 transition-colors disabled:opacity-0"
           >
             Prev
           </button>
           {currentQ < totalQ - 1 ? (
             <button
               onClick={() => setCurrentQ(currentQ + 1)}
-              className="px-10 py-4 bg-primary text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-primary/90 transition-all shadow-xl shadow-primary/20"
+              className="px-10 py-4 bg-primary text-white rounded-2xl font-semibold text-xs hover:bg-primary/90 transition"
             >
               Next Question
             </button>
@@ -1198,7 +1148,7 @@ export default function Exam() {
             <button
               onClick={() => handleSubmit()}
               disabled={Object.keys(answers).length < totalQ}
-              className="px-10 py-4 bg-emerald-500 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-emerald-600 transition-all shadow-xl shadow-emerald-200 disabled:grayscale disabled:opacity-50"
+              className="px-10 py-4 bg-sky-600 text-white rounded-2xl font-semibold text-xs hover:bg-sky-600 transition disabled:grayscale disabled:opacity-50"
             >
               Finish Simulation
             </button>
@@ -1212,20 +1162,20 @@ export default function Exam() {
 
   if (phase === 'practice-results' && result) {
     return (
-      <div className="max-w-xl mx-auto px-4 py-8 md:py-12">
+      <div className="page max-w-3xl">
         <div className="sleek-card p-8 mb-8 overflow-hidden relative text-center">
           <div className="relative z-10">
             <div className="w-20 h-20 bg-primary/5 rounded-[28px] flex items-center justify-center mx-auto mb-6">
               <Trophy className={`h-10 w-10 ${result.score >= 70 ? 'text-yellow-500' : 'text-gray-400'}`} />
             </div>
-            <h1 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">
-              {result.score >= 90 ? 'Legendary!' : result.score >= 70 ? 'Superior Prep!' : result.score >= 50 ? 'Gaining Momentum' : 'Needs Reinforcement'}
+            <h1 className="title-page">
+              {result.score >= 90 ? 'Legendary!' : result.score >= 70 ? 'Well prepared' : result.score >= 50 ? 'Getting there' : 'Needs Reinforcement'}
             </h1>
             <div className="mt-4 flex items-center justify-center gap-1.5">
-              <span className="text-6xl font-black text-primary tracking-tighter">{result.score}</span>
-              <span className="text-2xl font-black text-primary/30">%</span>
+              <span className="text-6xl font-semibold text-primary tracking-tighter">{result.score}</span>
+              <span className="text-2xl font-semibold text-primary/30">%</span>
             </div>
-            <p className="text-xs font-black text-gray-400 uppercase tracking-widest mt-4">
+            <p className="text-xs font-semibold text-gray-400 mt-4">
               {result.correct} <span className="text-gray-200 mx-1">/</span> {result.total} CORRECT &middot; {Math.floor(result.timeSpentSeconds / 60)}m spent
             </p>
           </div>
@@ -1236,7 +1186,7 @@ export default function Exam() {
         </div>
 
         <div className="space-y-4 mb-10">
-          <h2 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-4">Performance Breakdown</h2>
+          <h2 className="text-[11px] font-semibold text-gray-400 mb-4">Performance Breakdown</h2>
           {result.results.map((r, i) => (
             <div key={i} className="sleek-card p-6">
               <div className="flex items-start gap-4">
@@ -1244,23 +1194,23 @@ export default function Exam() {
                   {r.isCorrect ? <CheckCircle className="h-5 w-5" /> : <XCircle className="h-5 w-5" />}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-black text-gray-900 leading-relaxed mb-3 prose prose-sm max-w-none [&_p]:mb-1">
+                  <div className="text-sm font-semibold text-gray-900 leading-relaxed mb-3 prose prose-sm max-w-none [&_p]:mb-1">
                     <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{r.question}</ReactMarkdown>
                   </div>
 
                   {!r.isCorrect && (
                     <div className="mb-4 p-4 bg-red-50/50 rounded-2xl border border-red-100/50">
                       <div className="flex flex-col gap-2">
-                        <span className="text-[8px] font-black text-red-400 uppercase tracking-widest">Identified Gap</span>
+                        <span className="text-[11px] font-semibold text-red-400 ">Identified Gap</span>
                         <p className="text-xs text-red-700 font-bold">Your answer: <span className="[&_p]:inline"><ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{r.userAnswer || 'Timed Out'}</ReactMarkdown></span></p>
-                        <p className="text-xs text-emerald-600 font-black">Correct protocol: <span className="[&_p]:inline"><ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{r.correctAnswer}</ReactMarkdown></span></p>
+                        <p className="text-xs text-emerald-600 font-semibold">Correct protocol: <span className="[&_p]:inline"><ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{r.correctAnswer}</ReactMarkdown></span></p>
                       </div>
                     </div>
                   )}
 
                   {r.explanation && (
                     <div className="mb-3">
-                      <span className="text-[8px] font-black text-gray-400 uppercase tracking-widest block mb-1">Intelligence Insight</span>
+                      <span className="text-[11px] font-semibold text-gray-400 block mb-1">Explanation</span>
                       <div className="text-xs text-gray-500 font-medium leading-relaxed prose prose-xs max-w-none [&_p]:mb-1">
                         <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{r.explanation}</ReactMarkdown>
                       </div>
@@ -1268,7 +1218,7 @@ export default function Exam() {
                   )}
 
                   {r.topic && (
-                    <span className="inline-block px-2 py-0.5 bg-gray-50 rounded text-[9px] font-black text-gray-400 uppercase tracking-widest border border-gray-100">
+                    <span className="inline-block px-2 py-0.5 bg-gray-50 rounded text-[11px] font-semibold text-gray-400 border border-gray-100">
                       {r.topic}
                     </span>
                   )}
@@ -1285,13 +1235,13 @@ export default function Exam() {
               setResult(null);
               setPhase('dashboard');
             }}
-            className="flex-1 px-8 py-5 bg-primary text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-primary/90 shadow-xl shadow-primary/20 active:scale-95"
+            className="flex-1 px-8 py-5 bg-primary text-white rounded-2xl font-semibold text-xs hover:bg-primary/90 active:scale-[0.97]"
           >
             Back to Dashboard
           </button>
           <button
             onClick={() => window.location.href = '/analytics'}
-            className="flex-1 px-8 py-5 bg-gray-50 text-gray-400 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-gray-100 transition-all"
+            className="flex-1 px-8 py-5 bg-gray-50 text-gray-400 rounded-2xl font-semibold text-xs hover:bg-gray-100 transition"
           >
             Mastery Analytics
           </button>

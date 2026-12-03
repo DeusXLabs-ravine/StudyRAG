@@ -78,9 +78,9 @@ export const FileUpload = ({ onChange }) => {
                   key={"file" + idx}
                   layoutId={idx === 0 ? "file-upload" : "file-upload-" + idx}
                   className={cn(
-                    "relative overflow-hidden z-40 bg-white flex flex-col items-start justify-start md:h-24 p-4 mt-4 w-full mx-auto rounded-md",
-                    "shadow-sm border border-gray-100"
-                  )}
+ "relative overflow-hidden z-40 bg-white flex flex-col items-start justify-start md:h-24 p-4 mt-4 w-full mx-auto rounded-md",
+ "shadow-sm border border-gray-100"
+ )}
                 >
                   <div className="flex justify-between w-full items-center gap-4">
                     <motion.p
@@ -132,9 +132,9 @@ export const FileUpload = ({ onChange }) => {
                   damping: 20,
                 }}
                 className={cn(
-                  "relative group-hover/file:shadow-2xl z-40 bg-white flex items-center justify-center h-32 mt-4 w-full max-w-[8rem] mx-auto rounded-md",
-                  "shadow-[0px_10px_50px_rgba(0,0,0,0.1)]"
-                )}
+ "relative group-hover/file:shadow-[0_16px_40px_rgba(11,18,32,0.14)] z-40 bg-white flex items-center justify-center h-32 mt-4 w-full max-w-[8rem] mx-auto rounded-md",
+ "shadow-[0px_10px_50px_rgba(0,0,0,0.1)]"
+ )}
               >
                 {isDragActive ? (
                   <motion.p
@@ -176,10 +176,10 @@ export function GridPattern() {
             <div
               key={`${col}-${row}`}
               className={`w-10 h-10 flex flex-shrink-0 rounded-[2px] ${
-                index % 2 === 0
-                  ? "bg-white"
-                  : "bg-white shadow-[0px_0px_1px_3px_rgba(255,255,255,1)_inset]"
-              }`}
+ index % 2 === 0
+ ? "bg-white"
+ : "bg-white shadow-[0px_0px_1px_3px_rgba(255,255,255,1)_inset]"
+ }`}
             />
           );
         })

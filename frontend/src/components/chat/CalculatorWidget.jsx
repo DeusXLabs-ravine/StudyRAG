@@ -201,11 +201,11 @@ export default function CalculatorWidget() {
   return (
     <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden my-2 shadow-sm">
       {/* Header with tabs */}
-      <div className="px-4 py-2 bg-gradient-to-r from-indigo-50 to-blue-50 border-b border-indigo-100">
+      <div className="px-4 py-2 bg-indigo-50 border-b border-indigo-100">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Calculator className="h-4 w-4 text-indigo-500" />
-            <span className="text-xs font-black text-indigo-600 uppercase tracking-widest">Calculator</span>
+            <span className="text-xs font-semibold text-indigo-600 ">Calculator</span>
           </div>
           <div className="flex items-center gap-0.5 bg-white/50 rounded-lg p-0.5">
             {TABS.map(tab => {
@@ -214,9 +214,9 @@ export default function CalculatorWidget() {
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
-                  className={`px-2 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider transition-all flex items-center gap-1 ${
-                    activeTab === tab ? 'bg-indigo-500 text-white shadow-sm' : 'text-gray-500 hover:text-indigo-600'
-                  }`}
+                  className={`px-2 py-1 rounded-md text-[11px] font-bold transition flex items-center gap-1 ${
+ activeTab === tab ? 'bg-indigo-500 text-white shadow-sm' : 'text-gray-500 hover:text-indigo-600'
+ }`}
                 >
                   <Icon className="h-3 w-3" />
                   {tab}
@@ -265,7 +265,7 @@ export default function CalculatorWidget() {
               <div className="mb-3 flex flex-wrap gap-1.5">
                 <Variable className="h-3 w-3 text-purple-400 mt-0.5" />
                 {Object.entries(variables).map(([k, v]) => (
-                  <span key={k} className="px-2 py-0.5 bg-purple-50 text-purple-700 border border-purple-200 rounded-md text-[10px] font-mono font-bold">
+                  <span key={k} className="px-2 py-0.5 bg-purple-50 text-purple-700 border border-purple-200 rounded-md text-[11px] font-mono font-bold">
                     {k} = {v}
                     <button onClick={() => setVariables(prev => { const n = { ...prev }; delete n[k]; return n; })} className="ml-1 text-purple-400 hover:text-red-500">×</button>
                   </span>
@@ -275,9 +275,9 @@ export default function CalculatorWidget() {
 
             {/* Result */}
             {result !== null && (
-              <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} className="px-4 py-3 bg-emerald-50 border border-emerald-200 rounded-xl mb-3">
-                <span className="text-xs font-bold text-emerald-600 mr-2">Result:</span>
-                <span className="text-lg font-black text-emerald-800">{result}</span>
+              <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} className="px-4 py-3 bg-sky-50 border border-sky-200 rounded-xl mb-3">
+                <span className="text-xs font-bold text-sky-600 mr-2">Result:</span>
+                <span className="text-lg font-semibold text-sky-800">{result}</span>
               </motion.div>
             )}
             {error && (
@@ -289,7 +289,7 @@ export default function CalculatorWidget() {
             {/* History */}
             {history.length > 0 && (
               <div>
-                <button onClick={() => setShowHistory(!showHistory)} className="flex items-center gap-1 text-[10px] font-black text-gray-400 uppercase tracking-widest hover:text-gray-600 transition-colors">
+                <button onClick={() => setShowHistory(!showHistory)} className="flex items-center gap-1 text-[11px] font-semibold text-gray-400 hover:text-gray-600 transition-colors">
                   <Clock className="h-3 w-3" /> History ({history.length})
                   {showHistory ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
                 </button>
@@ -302,7 +302,7 @@ export default function CalculatorWidget() {
                           <span className="font-bold text-gray-900 ml-2">= {h.result}</span>
                         </button>
                       ))}
-                      <button onClick={() => setHistory([])} className="flex items-center gap-1 text-[9px] font-bold text-red-400 hover:text-red-600 px-2 py-1">
+                      <button onClick={() => setHistory([])} className="flex items-center gap-1 text-[11px] font-bold text-red-400 hover:text-red-600 px-2 py-1">
                         <Trash2 className="h-2.5 w-2.5" /> Clear
                       </button>
                     </motion.div>
@@ -318,7 +318,7 @@ export default function CalculatorWidget() {
           <>
             <div className="flex gap-2 mb-3">
               <div className="flex-1">
-                <label className="text-[9px] font-bold text-gray-500 uppercase tracking-wider">y =</label>
+                <label className="text-[11px] font-bold text-gray-500 ">y =</label>
                 <input
                   type="text"
                   value={graphExpr}
@@ -328,11 +328,11 @@ export default function CalculatorWidget() {
                 />
               </div>
               <div className="w-16">
-                <label className="text-[9px] font-bold text-gray-500 uppercase tracking-wider">x min</label>
+                <label className="text-[11px] font-bold text-gray-500 ">x min</label>
                 <input type="number" value={graphXMin} onChange={e => setGraphXMin(parseFloat(e.target.value) || -10)} className="w-full px-2 py-1.5 border border-gray-200 rounded-lg text-xs font-mono outline-none" />
               </div>
               <div className="w-16">
-                <label className="text-[9px] font-bold text-gray-500 uppercase tracking-wider">x max</label>
+                <label className="text-[11px] font-bold text-gray-500 ">x max</label>
                 <input type="number" value={graphXMax} onChange={e => setGraphXMax(parseFloat(e.target.value) || 10)} className="w-full px-2 py-1.5 border border-gray-200 rounded-lg text-xs font-mono outline-none" />
               </div>
             </div>
@@ -387,8 +387,8 @@ export default function CalculatorWidget() {
             </div>
 
             {unitResult !== null && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="px-4 py-3 bg-emerald-50 border border-emerald-200 rounded-xl mb-3">
-                <span className="text-lg font-black text-emerald-800">{unitValue} {unitFrom} = {unitResult} {unitTo}</span>
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="px-4 py-3 bg-sky-50 border border-sky-200 rounded-xl mb-3">
+                <span className="text-lg font-semibold text-sky-800">{unitValue} {unitFrom} = {unitResult} {unitTo}</span>
               </motion.div>
             )}
 
@@ -397,7 +397,7 @@ export default function CalculatorWidget() {
                 <button
                   key={p.label}
                   onClick={() => { setUnitFrom(p.from); setUnitTo(p.to); }}
-                  className="px-2 py-1.5 bg-gray-50 hover:bg-indigo-50 border border-gray-200 rounded-lg text-[10px] font-bold text-gray-600 hover:text-indigo-600 transition-colors"
+                  className="px-2 py-1.5 bg-gray-50 hover:bg-indigo-50 border border-gray-200 rounded-lg text-[11px] font-bold text-gray-600 hover:text-indigo-600 transition-colors"
                 >
                   {p.label}
                 </button>

@@ -53,7 +53,7 @@ function HostPortrait({ name, isSpeaking, color, side, initial }) {
           style={{ backgroundColor: color }}
           transition={{ duration: 0.3 }}
         />
-        <p className="text-[11px] font-black tracking-[0.35em] uppercase" style={{ color: isSpeaking ? color : 'rgba(255,255,255,0.3)' }}>
+        <p className="text-[11px] font-semibold " style={{ color: isSpeaking ? color : 'rgba(255,255,255,0.3)' }}>
           {isSpeaking ? 'ON AIR' : 'STANDBY'}
         </p>
       </div>
@@ -71,7 +71,7 @@ function HostPortrait({ name, isSpeaking, color, side, initial }) {
         {/* Geometric letter fill */}
         <div className="absolute inset-0 flex items-center justify-center">
           <span
-            className="font-black select-none"
+            className="font-semibold select-none"
             style={{
               fontSize: 72,
               color,
@@ -113,8 +113,8 @@ function HostPortrait({ name, isSpeaking, color, side, initial }) {
 
       {/* Host name */}
       <div className={`mt-4 ${isLeft ? '' : 'text-right'}`}>
-        <p className="text-white font-black text-lg tracking-tight leading-none">{name}</p>
-        <p className="text-[10px] tracking-[0.25em] uppercase mt-1" style={{ color: `${color}80` }}>HOST</p>
+        <p className="text-white font-semibold text-lg tracking-tight leading-none">{name}</p>
+        <p className="text-[11px] mt-1" style={{ color: `${color}80` }}>HOST</p>
       </div>
 
       {/* Per-host equalizer — only animates when this host is speaking */}
@@ -137,7 +137,7 @@ function TranscriptPanel({ lines, currentLineIndex, hosts, colorA, colorB }) {
     <div className="flex flex-col h-full">
       <div className="px-5 py-4 border-b border-white/5 flex items-center gap-2 flex-shrink-0">
         <List className="h-3.5 w-3.5 text-white/30" />
-        <span className="text-[10px] font-black tracking-[0.3em] text-white/30 uppercase">Transcript</span>
+        <span className="text-[11px] font-semibold text-white/30 ">Transcript</span>
       </div>
 
       <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5 scrollbar-hide">
@@ -150,11 +150,11 @@ function TranscriptPanel({ lines, currentLineIndex, hosts, colorA, colorB }) {
             <div
               key={i}
               ref={isActive ? activeRef : null}
-              className="transition-all duration-300"
+              className="transition duration-300"
               style={{ opacity: isActive ? 1 : 0.28 }}
             >
               <p
-                className="text-[9px] font-black tracking-[0.25em] uppercase mb-1"
+                className="text-[11px] font-semibold mb-1"
                 style={{ color }}
               >
                 {line.name}
@@ -191,7 +191,7 @@ function GeneratingState({ colorA, colorB }) {
         ))}
       </div>
       <div className="flex flex-col items-center gap-2">
-        <p className="text-[10px] font-black tracking-[0.4em] text-white/30 uppercase">Producing Episode</p>
+        <p className="text-[11px] font-semibold text-white/30 ">Producing Episode</p>
         <p className="text-[11px] text-white/20">Gemini is scripting and voicing your hosts…</p>
       </div>
     </div>
@@ -326,12 +326,12 @@ export default function PodcastPlayer({
         <div className="relative z-10 flex items-center justify-between px-8 py-5 flex-shrink-0">
           <div className="flex items-center gap-3">
             <Radio className="h-4 w-4 text-white/20" />
-            <span className="text-[11px] font-black tracking-[0.45em] text-white/30 uppercase">Section Episode</span>
+            <span className="text-[11px] font-semibold text-white/30 ">Section Episode</span>
             {(sectionIsPlaying || sectionIsPaused) && (
               <motion.span
                 initial={{ opacity: 0, x: -6 }}
                 animate={{ opacity: 1, x: 0 }}
-                className="text-[10px] font-black tracking-[0.25em] uppercase px-2 py-0.5 rounded-full"
+                className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
                 style={{
                   color: sectionIsPlaying ? colorA : 'rgba(255,255,255,0.3)',
                   border: `1px solid ${sectionIsPlaying ? colorA + '50' : 'rgba(255,255,255,0.1)'}`,
@@ -345,7 +345,7 @@ export default function PodcastPlayer({
           </div>
           <button
             onClick={handleClose}
-            className="w-9 h-9 flex items-center justify-center rounded-xl border transition-all"
+            className="w-9 h-9 flex items-center justify-center rounded-xl border transition"
             style={{
               background: 'rgba(255,255,255,0.03)',
               borderColor: 'rgba(255,255,255,0.07)',
@@ -362,8 +362,8 @@ export default function PodcastPlayer({
         <div className="relative z-10 flex-1 flex flex-col items-center justify-center gap-8 px-8 min-h-0">
           {/* Episode info */}
           <div className="text-center max-w-xs">
-            <p className="text-[10px] font-black tracking-[0.4em] text-white/20 uppercase mb-2">Now Playing</p>
-            <h1 className="text-white font-black text-xl leading-tight tracking-tight">{sectionTitle}</h1>
+            <p className="text-[11px] font-semibold text-white/20 mb-2">Now Playing</p>
+            <h1 className="text-white font-semibold text-xl leading-tight tracking-tight">{sectionTitle}</h1>
             {sectionTopic && <p className="text-white/30 text-sm mt-1">{sectionTopic}</p>}
             {sp.duration_secs && (
               <p className="text-[11px] text-white/20 mt-2">
@@ -396,7 +396,7 @@ export default function PodcastPlayer({
             <HostPortrait name="Alex" isSpeaking={false} color={colorA} side="left" initial="A" />
             <div className="flex flex-col items-center gap-3 mb-2">
               <div className="w-px h-12 bg-white/5" />
-              <span className="text-white/10 font-black text-xl">×</span>
+              <span className="text-white/10 font-semibold text-xl">×</span>
               <div className="w-px h-12 bg-white/5" />
             </div>
             <HostPortrait name="Jamie" isSpeaking={false} color={colorB} side="right" initial="J" />
@@ -412,7 +412,7 @@ export default function PodcastPlayer({
           <button
             onClick={restartSection}
             disabled={!sectionIsPlaying && !sectionIsPaused}
-            className="flex items-center justify-center w-10 h-10 rounded-xl transition-all disabled:opacity-20"
+            className="flex items-center justify-center w-10 h-10 rounded-xl transition disabled:opacity-20"
             style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}
             title="Restart"
           >
@@ -422,7 +422,7 @@ export default function PodcastPlayer({
           {/* Play / Pause */}
           <button
             onClick={toggleSectionPlay}
-            className="relative flex items-center justify-center w-16 h-16 rounded-full transition-all active:scale-95 group"
+            className="relative flex items-center justify-center w-16 h-16 rounded-full transition active:scale-[0.97] group"
           >
             <motion.div
               className="absolute inset-0 rounded-full"
@@ -503,12 +503,12 @@ export default function PodcastPlayer({
       <div className="relative z-10 flex items-center justify-between px-8 py-5 flex-shrink-0">
         <div className="flex items-center gap-3">
           <Radio className="h-4 w-4 text-white/20" />
-          <span className="text-[11px] font-black tracking-[0.45em] text-white/30 uppercase">The Study Break</span>
+          <span className="text-[11px] font-semibold text-white/30 ">The Study Break</span>
           {(isPlaying || isPaused) && (
             <motion.span
               initial={{ opacity: 0, x: -6 }}
               animate={{ opacity: 1, x: 0 }}
-              className="text-[10px] font-black tracking-[0.25em] uppercase px-2 py-0.5 rounded-full"
+              className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
               style={{
                 color: isPlaying ? (speakingA ? colorA : colorB) : 'rgba(255,255,255,0.3)',
                 border: `1px solid ${isPlaying ? (speakingA ? colorA + '50' : colorB + '50') : 'rgba(255,255,255,0.1)'}`,
@@ -524,7 +524,7 @@ export default function PodcastPlayer({
         <div className="flex items-center gap-4">
           <button
             onClick={() => setShowTranscript(v => !v)}
-            className="text-[10px] font-black tracking-[0.2em] uppercase transition-all px-3 py-1.5 rounded-lg"
+            className="text-[11px] font-semibold transition px-3 py-1.5 rounded-lg"
             style={{
               color: showTranscript ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.2)',
               background: showTranscript ? 'rgba(255,255,255,0.05)' : 'transparent',
@@ -535,7 +535,7 @@ export default function PodcastPlayer({
           </button>
           <button
             onClick={handleClose}
-            className="w-9 h-9 flex items-center justify-center rounded-xl border transition-all"
+            className="w-9 h-9 flex items-center justify-center rounded-xl border transition"
             style={{
               background: 'rgba(255,255,255,0.03)',
               borderColor: 'rgba(255,255,255,0.07)',
@@ -557,8 +557,8 @@ export default function PodcastPlayer({
 
           {/* Episode info */}
           <div className="text-center max-w-xs">
-            <p className="text-[10px] font-black tracking-[0.4em] text-white/20 uppercase mb-2">Now Playing</p>
-            <h1 className="text-white font-black text-xl leading-tight tracking-tight">
+            <p className="text-[11px] font-semibold text-white/20 mb-2">Now Playing</p>
+            <h1 className="text-white font-semibold text-xl leading-tight tracking-tight">
               {moduleTitle || 'Study Break Episode'}
             </h1>
             {moduleTopic && (
@@ -583,7 +583,7 @@ export default function PodcastPlayer({
               {/* Center divider */}
               <div className="flex flex-col items-center gap-3 mb-2">
                 <div className="w-px h-12 bg-white/5" />
-                <span className="text-white/10 font-black text-xl">×</span>
+                <span className="text-white/10 font-semibold text-xl">×</span>
                 <div className="w-px h-12 bg-white/5" />
               </div>
 
@@ -646,7 +646,7 @@ export default function PodcastPlayer({
         <button
           onClick={restart}
           disabled={!isReady && !isPlaying && !isPaused}
-          className="flex items-center justify-center w-10 h-10 rounded-xl transition-all disabled:opacity-20"
+          className="flex items-center justify-center w-10 h-10 rounded-xl transition disabled:opacity-20"
           style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}
           title="Restart"
         >
@@ -657,7 +657,7 @@ export default function PodcastPlayer({
         <button
           onClick={togglePlay}
           disabled={isGenerating || (!isReady && !isPlaying && !isPaused)}
-          className="relative flex items-center justify-center w-16 h-16 rounded-full transition-all active:scale-95 disabled:opacity-30 group"
+          className="relative flex items-center justify-center w-16 h-16 rounded-full transition active:scale-[0.97] disabled:opacity-30 group"
         >
           {/* Outer ring */}
           <motion.div

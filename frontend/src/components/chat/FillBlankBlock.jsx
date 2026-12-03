@@ -52,9 +52,9 @@ export default function FillBlankBlock({ block, onComplete }) {
       <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
         <div className="p-5">
           <div className="text-center mb-5">
-            <Trophy className={`h-10 w-10 mx-auto mb-2 ${isPerfect ? 'text-yellow-500' : 'text-purple-500'}`} />
-            <h3 className="text-lg font-black text-gray-900">{isPerfect ? 'Perfect!' : 'Results'}</h3>
-            <p className="text-2xl font-black text-purple-600">{correctCount}/{items.length}</p>
+            <Trophy className={`h-10 w-10 mx-auto mb-2 ${isPerfect ? 'text-gray-500' : 'text-purple-500'}`} />
+            <h3 className="text-lg font-semibold text-gray-900">{isPerfect ? 'Perfect!' : 'Results'}</h3>
+            <p className="text-2xl font-semibold text-purple-600">{correctCount}/{items.length}</p>
           </div>
 
           <div className="space-y-4">
@@ -63,7 +63,7 @@ export default function FillBlankBlock({ block, onComplete }) {
               return (
                 <div
                   key={idx}
-                  className={`p-4 rounded-xl border-2 ${r.isCorrect ? 'border-emerald-200 bg-emerald-50/50' : 'border-red-200 bg-red-50/50'}`}
+                  className={`p-4 rounded-xl border-2 ${r.isCorrect ? 'border-sky-200 bg-sky-50/50' : 'border-red-200 bg-red-50/50'}`}
                 >
                   <div className="text-sm font-bold text-gray-800 mb-2 prose prose-sm max-w-none [&_p]:mb-0">
                     <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>
@@ -72,7 +72,7 @@ export default function FillBlankBlock({ block, onComplete }) {
                   </div>
                   <div className="flex items-center gap-1 text-xs font-bold">
                     {r.isCorrect
-                      ? <><CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> <span className="text-emerald-600">Correct</span></>
+                      ? <><CheckCircle2 className="h-3.5 w-3.5 text-sky-500" /> <span className="text-sky-600">Correct</span></>
                       : <><XCircle className="h-3.5 w-3.5 text-red-500" /> <span className="text-red-600">Answer: {r.correctAnswer}</span></>
                     }
                   </div>
@@ -92,13 +92,13 @@ export default function FillBlankBlock({ block, onComplete }) {
   return (
     <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
       <div className="h-1.5 bg-purple-100">
-        <div className="h-full bg-gradient-to-r from-purple-500 to-pink-500 w-0" />
+        <div className="h-full bg-purple-500 w-0" />
       </div>
 
       <div className="p-5">
         <div className="flex items-center gap-2 mb-4">
           <Zap className="h-4 w-4 text-purple-500" />
-          <span className="text-xs font-black text-purple-600 uppercase tracking-widest">Fill in the Blanks</span>
+          <span className="text-xs font-semibold text-purple-600 ">Fill in the Blanks</span>
         </div>
 
         <div className="space-y-5">
@@ -138,7 +138,7 @@ export default function FillBlankBlock({ block, onComplete }) {
           whileTap={{ scale: 0.98 }}
           onClick={handleSubmit}
           disabled={answers.every(a => !a.trim())}
-          className="mt-5 w-full px-5 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-xl font-bold text-sm shadow-lg hover:brightness-110 transition-all disabled:opacity-40"
+          className="mt-5 w-full px-5 py-3 bg-purple-600 text-white rounded-xl font-bold text-sm shadow-lg hover:brightness-110 transition disabled:opacity-40"
         >
           Check Answers
         </motion.button>

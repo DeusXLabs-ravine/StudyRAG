@@ -107,7 +107,7 @@ export default function NativePayButton({ tier, currency = 'NGN', user, onRequir
 
       <div className="flex items-center gap-3 my-4">
         <div className="flex-1 h-px bg-gray-200" />
-        <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
+        <span className="text-[11px] font-semibold text-gray-400 ">
           or pay another way
         </span>
         <div className="flex-1 h-px bg-gray-200" />

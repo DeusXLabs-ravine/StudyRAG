@@ -1,4 +1,5 @@
-import api from './api';
+import api, { API_BASE } from './api';
+import useAuthStore from '../store/authStore';
 
 export async function listModules(documentId) {
   const params = documentId ? { documentId } : {};
@@ -42,6 +43,50 @@ export async function getTutorGreeting(moduleId) {
 export async function sendTutorMessage(moduleId, message, conversationHistory) {
   const { data } = await api.post(`/modules/${moduleId}/tutor/chat`, { message, conversationHistory });
   return { reply: data.reply, webSources: data.webSources || [] };
+}
+
+/**
+ * Streaming Sage tutor chat — yields SSE events as tokens arrive.
+ */
+export async function* streamTutorMessage(moduleId, message, conversationHistory) {
+  const token = useAuthStore.getState().getAccessToken();
+
+  const response = await fetch(`${API_BASE}/modules/${moduleId}/tutor/stream`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ message, conversationHistory }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Tutor stream failed: ${response.status}`);
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true });
+    const parts = buffer.split('\n\n');
+    buffer = parts.pop();
+
+    for (const part of parts) {
+      const line = part.trim();
+      if (line.startsWith('data: ')) {
+        try {
+          yield JSON.parse(line.slice(6));
+        } catch {
+          // Ignore malformed SSE lines
+        }
+      }
+    }
+  }
 }
 
 /**

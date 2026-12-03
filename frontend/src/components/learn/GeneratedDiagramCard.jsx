@@ -6,7 +6,7 @@ import { getGeneratedDiagramImageUrl } from '../../services/diagramService';
 const TYPE_BADGES = {
   mermaid: { label: 'Mermaid', bg: 'bg-blue-100', text: 'text-blue-700', icon: Code },
   d2: { label: 'D2', bg: 'bg-purple-100', text: 'text-purple-700', icon: Code },
-  image: { label: 'AI Image', bg: 'bg-amber-100', text: 'text-amber-700', icon: ImageIcon },
+  image: { label: 'AI Image', bg: 'bg-gray-100', text: 'text-gray-700', icon: ImageIcon },
 };
 
 export default function GeneratedDiagramCard({ diagram }) {
@@ -70,12 +70,12 @@ export default function GeneratedDiagramCard({ diagram }) {
           </div>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
-          <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${badge.bg} ${badge.text} flex items-center gap-1`}>
+          <span className={`px-2 py-0.5 text-[11px] font-bold rounded-full ${badge.bg} ${badge.text} flex items-center gap-1`}>
             <BadgeIcon className="h-3 w-3" />
             {badge.label}
           </span>
           {diagram.teachingLevel && (
-            <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-gray-100 text-gray-600 capitalize">
+            <span className="px-2 py-0.5 text-[11px] font-bold rounded-full bg-gray-100 text-gray-600 capitalize">
               {diagram.teachingLevel}
             </span>
           )}

@@ -1,11 +1,10 @@
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { Target, Lightbulb, HelpCircle, X, CheckCircle, Lock, ChevronRight, Shapes, Wand2, Loader2 } from 'lucide-react';
+import { Target, ArrowRight } from 'lucide-react';
 import remarkMath from 'remark-math';
 import remarkGfm from 'remark-gfm';
 import rehypeKatex from 'rehype-katex';
-import { explainSimply } from '../../services/moduleService';
-import { MorphingSquare } from '../ui/morphing-square';
+import { Spinner } from '../ui/kit';
 import TTSButton from '../common/TTSButton';
 import DiagramViewer from './DiagramViewer';
 import GeneratedDiagramCard from './GeneratedDiagramCard';
@@ -13,7 +12,7 @@ import MedicalResourcesPanel from './MedicalResourcesPanel';
 import useSettingsStore from '../../store/settingsStore';
 import { resolveThemeVars, getBoardType, parseThemeSetting } from '../../lib/boardThemes';
 
-export default function LessonViewer({ module, onStartQuiz, regeneratingQuestions, diagrams = [], teachingLevel, generatedDiagrams = [], onGenerateDiagram, generatingDiagram, medicalResources = [], displayNumber = null }) {
+export default function LessonViewer({ module, onStartQuiz, regeneratingQuestions, diagrams = [], teachingLevel, generatedDiagrams = [], onGenerateDiagram, generatingDiagram, medicalResources = [], displayNumber = null, nextTitle = null }) {
   const settings = useSettingsStore(state => state.settings);
 
   const { themeVars, boardType } = useMemo(() => {
@@ -29,8 +28,17 @@ export default function LessonViewer({ module, onStartQuiz, regeneratingQuestion
 
   if (!module) return null;
 
+  const visibleVisuals = generatedDiagrams.filter((d) => d.status !== 'failed');
+
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+    <div className="rise flex flex-col gap-7">
+      {(module.contentStatus === 'pending' || module.contentStatus === 'writing') && (
+        <div className="flex items-center gap-2.5 rounded-xl bg-sky-50 px-3.5 py-2.5 text-[13px] text-sky-800">
+          <Spinner className="flex-none" />
+          <span><b>Writing this lesson now.</b> Here is what it will cover; the full lesson replaces this shortly.</span>
+        </div>
+      )}
+
       {/* Learning Board */}
       <div className="lesson-board relative" style={themeVars}>
         <div className="board-texture" />
@@ -47,7 +55,7 @@ export default function LessonViewer({ module, onStartQuiz, regeneratingQuestion
           <div className="board-text flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-2">
               <span
-                className="px-3 py-1 text-[10px] md:text-xs font-bold rounded-sm uppercase tracking-widest"
+                className="px-3 py-1 text-[11px] md:text-xs font-bold rounded-sm "
                 style={{
                   background: 'var(--label-bg)',
                   color: 'var(--label-color)',
@@ -63,7 +71,7 @@ export default function LessonViewer({ module, onStartQuiz, regeneratingQuestion
               </span>
               {module.topic && (
                 <span
-                  className="px-3 py-1 text-[10px] md:text-xs font-semibold rounded-sm text-nowrap"
+                  className="px-3 py-1 text-[11px] md:text-xs font-semibold rounded-sm text-nowrap"
                   style={{
                     background: 'var(--label-bg)',
                     color: 'var(--label-color)',
@@ -83,18 +91,6 @@ export default function LessonViewer({ module, onStartQuiz, regeneratingQuestion
         </div>
 
         <div className="board-text board-writing">
-          {/* Lesson still being written — the text below is the outline summary,
-              and this module has been moved to the front of the queue. */}
-          {(module.contentStatus === 'pending' || module.contentStatus === 'writing') && (
-            <div className="mb-8 flex items-center gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3">
-              <Loader2 className="h-4 w-4 flex-shrink-0 animate-spin text-sky-500" />
-              <p className="text-sm text-sky-900">
-                <span className="font-bold">Writing this lesson now.</span>{' '}
-                Here&apos;s what it will cover — the full lesson will replace this shortly.
-              </p>
-            </div>
-          )}
-
           {/* Learning Objectives */}
           {module.objectives?.length > 0 && (
             <div className="mb-8 md:mb-12 opacity-80">
@@ -154,7 +150,7 @@ export default function LessonViewer({ module, onStartQuiz, regeneratingQuestion
                 thead: ({ children }) => <thead style={{ background: 'var(--label-bg, rgba(0,0,0,0.1))' }}>{children}</thead>,
                 tbody: ({ children }) => <tbody>{children}</tbody>,
                 tr: ({ children }) => <tr style={{ borderBottom: '1px solid var(--header-border-color, rgba(255,255,255,0.1))' }}>{children}</tr>,
-                th: ({ children }) => <th className="px-4 py-3 text-left font-bold text-sm uppercase tracking-wider">{children}</th>,
+                th: ({ children }) => <th className="px-4 py-3 text-left font-bold text-sm ">{children}</th>,
                 td: ({ children }) => <td className="px-4 py-3">{children}</td>,
                 img: ({ src, alt }) => (
                   <span className="block my-6">
@@ -187,100 +183,52 @@ export default function LessonViewer({ module, onStartQuiz, regeneratingQuestion
         </div>
       </div>
 
-      {/* Navigation / Quiz trigger */}
-      <div className="flex justify-center md:justify-end">
-        <button
-          onClick={onStartQuiz}
-          disabled={regeneratingQuestions}
-          className="w-full md:w-auto px-10 py-4 bg-primary text-white rounded-2xl text-sm font-extrabold hover:bg-primary/90 transition-all shadow-xl shadow-primary/20 active:scale-95 flex items-center justify-center gap-3 disabled:opacity-70"
-        >
-          {regeneratingQuestions ? (
-            <><MorphingSquare size="xs" /> Preparing New Questions...</>
-          ) : (
-            <>Check Comprehension <ChevronRight className="h-4 w-4" /></>
-          )}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-tile px-4 py-3.5">
+        <div className="min-w-0">
+          <div className="text-sm font-semibold">Check your understanding</div>
+          <div className="mt-0.5 text-xs text-gray-500">{nextTitle ? `Passing unlocks ${nextTitle}` : 'Last check for this document'}</div>
+        </div>
+        <button type="button" onClick={onStartQuiz} disabled={regeneratingQuestions} className="btn btn-primary">
+          {regeneratingQuestions ? <><Spinner />Preparing new questions…</> : <>Start check<ArrowRight className="h-3.5 w-3.5" /></>}
         </button>
       </div>
 
-      {/* Key Takeaways */}
-      {module.takeaways?.length > 0 && (
-        <div className="sleek-card p-6 md:p-8 bg-emerald-50/20 border-emerald-100/30">
-          <div className="flex items-center gap-3 mb-6 font-bold text-emerald-900/80">
-            <div className="w-10 h-10 bg-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center">
-              <Lightbulb className="h-5 w-5" />
-            </div>
-            <h3 className="text-lg">Main Takeaways</h3>
-          </div>
-          <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] items-start gap-2.5">
+        {module.takeaways?.length > 0 && (
+          <div className="card flex flex-col gap-2.5 p-4">
+            <h3 className="text-sm font-semibold">Key takeaways</h3>
             {module.takeaways.map((t, i) => (
-              <li key={i} className="text-sm text-emerald-800/80 flex items-start gap-3 leading-relaxed">
-                <div className="mt-2 w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" />
+              <div key={i} className="flex gap-2.5 text-[13px] leading-normal text-gray-700">
+                <span className="mt-2 h-[5px] w-[5px] flex-none rounded-full bg-sky-500" />
                 {t}
-              </li>
+              </div>
             ))}
-          </ul>
-        </div>
-      )}
-
-      {/* Generated Topic Visuals */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between px-1">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-violet-100 text-violet-600 rounded-xl flex items-center justify-center">
-              <Wand2 className="h-5 w-5" />
-            </div>
-            <div>
-              <h3 className="text-lg font-bold text-gray-900">Topic Visuals</h3>
-              <p className="text-xs text-gray-500">AI-generated diagrams and illustrations for this module</p>
-            </div>
-          </div>
-          {onGenerateDiagram && (
-            <button
-              onClick={() => onGenerateDiagram(module.topic || module.title)}
-              disabled={generatingDiagram}
-              className="px-4 py-2 text-xs font-bold text-violet-700 bg-violet-50 border border-violet-200 rounded-xl hover:bg-violet-100 transition-all active:scale-95 disabled:opacity-50 flex items-center gap-2"
-            >
-              {generatingDiagram ? (
-                <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Generating...</>
-              ) : (
-                <><Wand2 className="h-3.5 w-3.5" /> Generate Visual</>
-              )}
-            </button>
-          )}
-        </div>
-
-        {generatedDiagrams.filter(d => d.status !== 'failed').length > 0 ? (
-          <div className="space-y-4">
-            {generatedDiagrams.filter(d => d.status !== 'failed').map(d => (
-              <GeneratedDiagramCard key={d.id} diagram={d} />
-            ))}
-          </div>
-        ) : !generatingDiagram && onGenerateDiagram && (
-          <div className="sleek-card p-8 text-center border border-dashed border-violet-200 bg-violet-50/20">
-            <Wand2 className="h-8 w-8 text-violet-300 mx-auto mb-3" />
-            <p className="text-sm font-bold text-gray-600 mb-1">No visuals generated yet</p>
-            <p className="text-xs text-gray-400 mb-4">Click "Generate Visual" to create an AI diagram for this topic</p>
-            <button
-              onClick={() => onGenerateDiagram(module.topic || module.title)}
-              className="px-5 py-2.5 text-xs font-bold text-white bg-violet-600 rounded-xl hover:bg-violet-700 transition-all active:scale-95"
-            >
-              Generate Visual for This Topic
-            </button>
           </div>
         )}
+
+        <div className="card flex flex-col gap-2.5 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">Visuals</h3>
+            {onGenerateDiagram && (
+              <button type="button" onClick={() => onGenerateDiagram(module.topic || module.title)} disabled={generatingDiagram} className="btn btn-outline btn-sm">
+                {generatingDiagram ? <><Spinner />Drawing…</> : visibleVisuals.length ? 'Another one' : 'Generate visual'}
+              </button>
+            )}
+          </div>
+          {visibleVisuals.length === 0 && (
+            <p className="text-[13px] leading-normal text-gray-500">No diagrams yet. Generate one to see how the ideas in this module connect.</p>
+          )}
+        </div>
       </div>
+
+      {visibleVisuals.map((d) => <GeneratedDiagramCard key={d.id} diagram={d} />)}
 
       {/* Visual Diagrams (extracted from document) */}
       {diagrams.length > 0 && (
         <div className="space-y-4">
-          <div className="flex items-center gap-3 px-1">
-            <div className="w-10 h-10 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center">
-              <Shapes className="h-5 w-5" />
-            </div>
-            <div>
-              <h3 className="text-lg font-bold text-gray-900">Document Diagrams</h3>
-              <p className="text-xs text-gray-500">Detected diagrams from your document, simplified for your level</p>
-            </div>
+          <div className="px-1">
+            <h3 className="text-sm font-semibold">Diagrams from your document</h3>
+            <p className="mt-0.5 text-xs text-gray-500">Redrawn to suit your level</p>
           </div>
           <div className="space-y-4">
             {diagrams.map(d => (

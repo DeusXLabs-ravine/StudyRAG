@@ -11,7 +11,7 @@ export default function ProgressBar({ value = 0, max = 100, label, className = '
       )}
       <div className="w-full bg-gray-200 rounded-full h-2.5">
         <div
-          className="bg-primary-600 h-2.5 rounded-full transition-all duration-500"
+          className="bg-primary-600 h-2.5 rounded-full transition duration-500"
           style={{ width: `${percent}%` }}
         />
       </div>

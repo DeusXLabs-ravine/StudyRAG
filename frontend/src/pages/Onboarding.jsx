@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { User, Calendar, GraduationCap, Heart, ChevronRight, ChevronLeft, Check, BookOpen, Search, X, Eye } from 'lucide-react';
+import { ChevronRight, ChevronLeft, Check, Search, X } from 'lucide-react';
 import { toast } from 'sonner';
 import useAuthStore from '../store/authStore';
 import useSettingsStore from '../store/settingsStore';
-import Logo from '../components/common/Logo';
-import { MorphingSquare } from '../components/ui/morphing-square';
+import BrandMark from '../components/ui/BrandMark';
+import { Spinner } from '../components/ui/kit';
 
 const TEACHING_LEVELS = [
   {
@@ -109,9 +109,8 @@ export default function Onboarding() {
         }
       }
 
-      toast.success('Your Profile is Ready!', {
-        description: 'Explore StudyRAG with your custom settings.',
-        icon: <div className="w-6 h-6 bg-emerald-100 rounded-full flex items-center justify-center"><svg className="w-3.5 h-3.5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+      toast.success('Your profile is ready', {
+        description: 'Explore StudyRAG with your settings.',
       });
     } catch (err) {
       toast.error('Onboarding incomplete', {
@@ -130,150 +129,162 @@ export default function Onboarding() {
     }
   };
 
+  const heading = [
+    ['What should we call you?', 'Your display name (optional).'],
+    ['How old are you?', 'This helps us calibrate content appropriateness.'],
+    ['Choose your teaching style', 'How much depth should explanations have?'],
+    ['Accessibility (optional)', 'Select any that apply and we will adjust the app for you.'],
+    ['Hobbies and interests', 'Helps explanations use analogies from your life.'],
+    ['What are you studying? (optional)', 'Subjects you are working on right now.'],
+  ][step];
+
+  const choice = (on) => `rounded-xl border p-4 text-left transition-[border-color,background-color,scale] duration-150 active:scale-[0.99] ${on ? 'border-sky-500 bg-sky-50' : 'border-gray-200 bg-white hover:border-sky-300'}`;
+  const tagOn = 'inline-flex cursor-pointer items-center gap-1 rounded-full bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-800 transition-colors duration-150 hover:bg-sky-100';
+  const tagOff = 'rounded-full bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-700 transition-[background-color,scale] duration-150 hover:bg-gray-200 active:scale-95';
+
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4 py-8">
+    <div className="flex min-h-[100dvh] items-center justify-center bg-canvas p-3">
       <div className="w-full max-w-2xl">
-        <div className="text-center mb-10 animate-in fade-in duration-700">
-          <div className="flex justify-center mb-6">
-            <Logo className="h-24 w-24" textClassName="text-3xl font-black text-gray-900" />
+        <div className="mb-4 flex items-center justify-between px-1">
+          <span className="flex items-center gap-2 text-ink">
+            <BrandMark className="h-6 w-6" />
+            <span className="text-[15px] font-bold tracking-[-0.01em]">StudyRAG</span>
+          </span>
+          <span className="text-xs text-gray-500">{user?.email}</span>
+        </div>
+
+        <div className="rounded-sheet bg-white p-6 sm:p-8">
+          <div className="mb-6 flex gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={totalSteps} aria-valuenow={step + 1}>
+            {Array.from({ length: totalSteps }).map((_, i) => (
+              <span key={i} className={`h-1 flex-1 rounded-full transition-colors duration-300 ${i <= step ? 'bg-sky-500' : 'bg-track'}`} />
+            ))}
           </div>
-          <p className="text-sm font-bold text-blue-500 uppercase tracking-[0.2em] mb-1">Welcome to StudyRAG</p>
-          <p className="text-xs text-gray-400 font-medium">{user?.email}</p>
-        </div>
 
-        <div className="flex gap-2 mb-8">
-          {Array.from({ length: totalSteps }).map((_, i) => (
-            <div key={i} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i <= step ? 'bg-primary' : 'bg-gray-200'}`} />
-          ))}
-        </div>
+          <div key={step} className="rise">
+            <h1 className="title-page">{heading[0]}</h1>
+            <p className="mb-6 mt-1.5 text-sm text-gray-500">{heading[1]}</p>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8 animate-in fade-in duration-300" key={step}>
-          {step === 0 && (
-            <div className="animate-in slide-in-from-bottom-4 duration-500">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 bg-primary-100 text-primary-600 rounded-xl flex items-center justify-center"><User className="h-5 w-5" /></div>
-                <div><h2 className="text-lg font-semibold text-gray-900">What should we call you?</h2><p className="text-sm text-gray-500">Your display name (optional)</p></div>
-              </div>
-              <input type="text" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Enter your name" className="w-full px-4 py-3 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all" autoFocus />
-            </div>
-          )}
+            {step === 0 && (
+              <input type="text" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Your name" className="field h-11 text-sm" autoFocus aria-label="Display name" />
+            )}
 
-          {step === 1 && (
-            <div className="animate-in slide-in-from-bottom-4 duration-500">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 bg-purple-100 text-purple-600 rounded-xl flex items-center justify-center"><Calendar className="h-5 w-5" /></div>
-                <div><h2 className="text-lg font-semibold text-gray-900">How old are you?</h2><p className="text-sm text-gray-500">This helps us calibrate content appropriateness</p></div>
-              </div>
-              <input type="number" value={age} onChange={(e) => setAge(e.target.value)} placeholder="Enter your age" min="5" max="120" className="w-full px-4 py-3 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all" autoFocus />
-            </div>
-          )}
+            {step === 1 && (
+              <input type="number" value={age} onChange={(e) => setAge(e.target.value)} placeholder="Your age" min="5" max="120" className="field h-11 text-sm" autoFocus aria-label="Age" />
+            )}
 
-          {step === 2 && (
-            <div className="animate-in slide-in-from-bottom-4 duration-500">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 bg-amber-100 text-amber-600 rounded-xl flex items-center justify-center"><GraduationCap className="h-5 w-5" /></div>
-                <div><h2 className="text-lg font-semibold text-gray-900">Choose your teaching style</h2><p className="text-sm text-gray-500">Scale neural complexity to your current depth</p></div>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {step === 2 && (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {TEACHING_LEVELS.map((level) => {
-                  const isSelected = teachingLevel === level.id;
+                  const on = teachingLevel === level.id;
                   return (
-                    <button key={level.id} onClick={() => setTeachingLevel(level.id)} className={`text-left p-4 rounded-xl border-2 transition-all ${isSelected ? 'border-primary bg-primary-50 shadow-md' : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'}`}>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="font-bold text-gray-900">{level.label}</span>
-                        {isSelected && <span className="w-5 h-5 bg-primary text-white rounded-full flex items-center justify-center"><Check className="h-3 w-3" /></span>}
+                    <button key={level.id} type="button" onClick={() => setTeachingLevel(level.id)} aria-pressed={on} className={choice(on)}>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-semibold">{level.label}</span>
+                        {on && <Check className="h-4 w-4 text-sky-600" />}
                       </div>
-                      <p className="text-xs text-gray-500 mb-2">{level.description}</p>
-                      <p className="text-xs text-gray-600 bg-gray-50 rounded-lg p-2 italic leading-relaxed text-[10px]">"{level.example}"</p>
+                      <p className="mt-0.5 text-xs text-gray-500">{level.description}</p>
+                      <p className="mt-2 rounded-lg bg-white/70 p-2 text-[11px] leading-relaxed text-gray-600">&ldquo;{level.example}&rdquo;</p>
                     </button>
                   );
                 })}
               </div>
-            </div>
-          )}
+            )}
 
-          {step === 3 && (
-            <div className="animate-in slide-in-from-bottom-4 duration-500">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 bg-violet-100 text-violet-600 rounded-xl flex items-center justify-center"><Eye className="h-5 w-5" /></div>
-                <div><h2 className="text-lg font-semibold text-gray-900">Accessibility <span className="text-xs font-normal text-gray-400">(Optional)</span></h2><p className="text-sm text-gray-500">Select any that apply and we'll optimize your experience</p></div>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {A11Y_OPTIONS.map((option) => {
-                  const isSelected = accessibilityNeeds.includes(option.id);
-                  return (
-                    <button key={option.id} onClick={() => setAccessibilityNeeds(prev => prev.includes(option.id) ? prev.filter(id => id !== option.id) : [...prev, option.id])} className={`text-left p-5 rounded-2xl border-2 transition-all ${isSelected ? 'border-primary bg-primary/5' : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'}`}>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="font-bold text-gray-900">{option.label}</span>
-                        {isSelected && <span className="w-5 h-5 bg-primary text-white rounded-full flex items-center justify-center"><Check className="h-3 w-3" /></span>}
-                      </div>
-                      <p className="text-xs text-gray-500 mb-3">{option.description}</p>
-                      <div className="flex flex-wrap gap-1">
-                        {option.enables.map(tag => (
-                          <span key={tag} className="px-2 py-0.5 bg-gray-100 text-gray-500 rounded text-[10px] font-medium">{tag}</span>
-                        ))}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="text-[10px] text-gray-400 font-medium text-center mt-4">You can always change these later in Settings.</p>
-            </div>
-          )}
+            {step === 3 && (
+              <>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {A11Y_OPTIONS.map((option) => {
+                    const on = accessibilityNeeds.includes(option.id);
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => setAccessibilityNeeds(prev => prev.includes(option.id) ? prev.filter(id => id !== option.id) : [...prev, option.id])}
+                        className={choice(on)}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-semibold">{option.label}</span>
+                          {on && <Check className="h-4 w-4 text-sky-600" />}
+                        </div>
+                        <p className="mt-0.5 text-xs text-gray-500">{option.description}</p>
+                        <div className="mt-2.5 flex flex-wrap gap-1">
+                          {option.enables.map(tag => <span key={tag} className="chip">{tag}</span>)}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-4 text-center text-[11px] text-gray-400">You can change these later in Settings.</p>
+              </>
+            )}
 
-          {step === 4 && (
-            <div className="animate-in slide-in-from-bottom-4 duration-500">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 bg-rose-100 text-rose-600 rounded-xl flex items-center justify-center"><Heart className="h-5 w-5" /></div>
-                <div><h2 className="text-lg font-semibold text-gray-900">Hobbies & Interests</h2><p className="text-sm text-gray-500">Help the AI use relatable analogies from your life</p></div>
-              </div>
-              {interests.length > 0 && (
-                <div className="flex flex-wrap gap-2 mb-4">
-                  {interests.map(tag => (
-                    <span key={tag} className="inline-flex items-center gap-1 px-3 py-1.5 bg-rose-50 text-rose-700 rounded-full text-xs font-bold cursor-pointer hover:bg-rose-100 transition-colors" onClick={() => handleRemoveTag(tag, interests, setInterests)}>{tag}<X className="h-3 w-3 ml-1 opacity-50" /></span>
+            {step === 4 && (
+              <>
+                {interests.length > 0 && (
+                  <div className="mb-3 flex flex-wrap gap-1.5">
+                    {interests.map(tag => (
+                      <button key={tag} type="button" className={tagOn} onClick={() => handleRemoveTag(tag, interests, setInterests)}>
+                        {tag}<X className="ml-0.5 h-3 w-3 opacity-60" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <input type="text" value={customInterest} onChange={(e) => setCustomInterest(e.target.value)} onKeyDown={(e) => handleCustomKey(e, customInterest, setCustomInterest, interests, setInterests)} placeholder="Type a hobby and press Enter" className="field mb-3 h-11 text-sm" autoFocus aria-label="Add a hobby" />
+                <div className="flex flex-wrap gap-1.5">
+                  {SUGGESTED_INTERESTS.filter(s => !interests.includes(s)).map(tag => (
+                    <button key={tag} type="button" onClick={() => handleAddTag(tag, interests, setInterests)} className={tagOff}>+ {tag}</button>
                   ))}
                 </div>
-              )}
-              <input type="text" value={customInterest} onChange={(e) => setCustomInterest(e.target.value)} onKeyDown={(e) => handleCustomKey(e, customInterest, setCustomInterest, interests, setInterests)} placeholder="Type a hobby and press Enter..." className="w-full px-4 py-3 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all mb-4" autoFocus />
-              <div className="flex flex-wrap gap-2">
-                {SUGGESTED_INTERESTS.filter(s => !interests.includes(s)).map(tag => (
-                  <button key={tag} onClick={() => handleAddTag(tag, interests, setInterests)} className="px-3 py-1.5 bg-gray-100 text-gray-600 rounded-full text-xs font-semibold hover:bg-gray-200 transition-colors">+ {tag}</button>
-                ))}
-              </div>
-            </div>
-          )}
+              </>
+            )}
 
-          {step === 5 && (
-            <div className="animate-in slide-in-from-bottom-4 duration-500">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center"><BookOpen className="h-5 w-5" /></div>
-                <div><h2 className="text-lg font-semibold text-gray-900">Academic Curricula <span className="text-xs font-normal text-gray-400 capitalize">(Optional)</span></h2><p className="text-sm text-gray-500">Specific subjects you're currently mastering</p></div>
-              </div>
-              {academicFields.length > 0 && (
-                <div className="flex flex-wrap gap-2 mb-4">
-                  {academicFields.map(tag => (
-                    <span key={tag} className="inline-flex items-center gap-1 px-3 py-1.5 bg-indigo-50 text-indigo-700 rounded-full text-xs font-bold cursor-pointer hover:bg-indigo-100 transition-colors" onClick={() => handleRemoveTag(tag, academicFields, setAcademicFields)}>{tag}<X className="h-3 w-3 ml-1 opacity-50" /></span>
+            {step === 5 && (
+              <>
+                {academicFields.length > 0 && (
+                  <div className="mb-3 flex flex-wrap gap-1.5">
+                    {academicFields.map(tag => (
+                      <button key={tag} type="button" className={tagOn} onClick={() => handleRemoveTag(tag, academicFields, setAcademicFields)}>
+                        {tag}<X className="ml-0.5 h-3 w-3 opacity-60" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div className="relative mb-3">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                  <input type="text" value={customField} onChange={(e) => setCustomField(e.target.value)} onKeyDown={(e) => handleCustomKey(e, customField, setCustomField, academicFields, setAcademicFields)} placeholder="Enter a subject and press Enter" className="field h-11 pl-10 text-sm" autoFocus aria-label="Add a subject" />
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {SUGGESTED_CURRICULA.filter(s => !academicFields.includes(s)).map(tag => (
+                    <button key={tag} type="button" onClick={() => handleAddTag(tag, academicFields, setAcademicFields)} className={tagOff}>+ {tag}</button>
                   ))}
                 </div>
-              )}
-              <div className="relative mb-4">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                <input type="text" value={customField} onChange={(e) => setCustomField(e.target.value)} onKeyDown={(e) => handleCustomKey(e, customField, setCustomField, academicFields, setAcademicFields)} placeholder="Enter a subject (e.g. Physics) and press Enter..." className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all" autoFocus />
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {SUGGESTED_CURRICULA.filter(s => !academicFields.includes(s)).map(tag => (
-                  <button key={tag} onClick={() => handleAddTag(tag, academicFields, setAcademicFields)} className="px-3 py-1.5 bg-gray-100 text-gray-600 rounded-full text-xs font-semibold hover:bg-gray-200 transition-colors">+ {tag}</button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+              </>
+            )}
+          </div>
 
-        <div className="flex justify-between mt-6">
-          <button onClick={() => setStep(step - 1)} disabled={step === 0} className="flex items-center gap-1 px-4 py-2 text-gray-600 hover:text-gray-900 font-medium transition-colors disabled:opacity-0 disabled:pointer-events-none"><ChevronLeft className="h-4 w-4" /> Back</button>
-          <button onClick={handleNext} disabled={loading} className="flex items-center gap-2 px-6 py-3 bg-primary text-white font-bold rounded-xl hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-w-[140px] justify-center">
-            {loading ? <><MorphingSquare className="w-4 h-4 bg-white" /><span className="ml-3">Syncing...</span></> : step < totalSteps - 1 ? <>Next <ChevronRight className="h-4 w-4" /></> : <>Empower AI <ChevronRight className="h-4 w-4" /></>}
-          </button>
+          <div className="mt-8 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => setStep(step - 1)}
+              disabled={step === 0}
+              className="btn btn-soft gap-1 disabled:pointer-events-none disabled:opacity-0"
+            >
+              <ChevronLeft className="h-4 w-4" /> Back
+            </button>
+            <button type="button" onClick={handleNext} disabled={loading} className="btn btn-ink btn-lg min-w-[140px] gap-1.5 active:scale-[0.98]">
+              {loading ? (
+                <>
+                  <Spinner className="h-4 w-4 !border-white/30 !border-t-white" />
+                  Saving
+                </>
+              ) : step < totalSteps - 1 ? (
+                <>Next <ChevronRight className="h-4 w-4" /></>
+              ) : (
+                <>Finish <Check className="h-4 w-4" /></>
+              )}
+            </button>
+          </div>
         </div>
       </div>
     </div>

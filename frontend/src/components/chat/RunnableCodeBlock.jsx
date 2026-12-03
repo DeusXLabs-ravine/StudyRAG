@@ -320,14 +320,14 @@ sys.stderr = StringIO()
           {/* Traffic lights */}
           <div className="flex items-center gap-1.5 mr-2">
             <div className="w-3 h-3 rounded-full bg-red-500/80 hover:bg-red-500 transition-colors" />
-            <div className="w-3 h-3 rounded-full bg-yellow-500/80 hover:bg-yellow-500 transition-colors" />
-            <div className="w-3 h-3 rounded-full bg-green-500/80 hover:bg-green-500 transition-colors" />
+            <div className="w-3 h-3 rounded-full bg-gray-500/80 hover:bg-gray-500 transition-colors" />
+            <div className="w-3 h-3 rounded-full bg-sky-500/80 hover:bg-sky-500 transition-colors" />
           </div>
-          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+          <span className="text-[11px] font-bold text-gray-400 ">
             {LANG_LABELS[language] || language}
           </span>
           {canRun && (
-            <span className="px-1.5 py-0.5 text-[8px] font-black bg-emerald-500/20 text-emerald-400 rounded uppercase tracking-wider">
+            <span className="px-1.5 py-0.5 text-[11px] font-semibold bg-sky-500/20 text-sky-400 rounded ">
               Runnable
             </span>
           )}
@@ -347,7 +347,7 @@ sys.stderr = StringIO()
             <Download className="h-3.5 w-3.5" />
           </button>
           <button onClick={handleCopy} className="p-1 text-gray-500 hover:text-gray-300 transition-colors rounded" title="Copy">
-            {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? <Check className="h-3.5 w-3.5 text-sky-400" /> : <Copy className="h-3.5 w-3.5" />}
           </button>
           <button onClick={() => setIsExpanded(!isExpanded)} className="p-1 text-gray-500 hover:text-gray-300 transition-colors rounded" title={isExpanded ? 'Collapse' : 'Expand'}>
             {isExpanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
@@ -356,7 +356,7 @@ sys.stderr = StringIO()
             <button
               onClick={handleRun}
               disabled={isRunning}
-              className="flex items-center gap-1 ml-1 px-2.5 py-1 bg-emerald-600 text-white rounded-md text-[10px] font-bold hover:bg-emerald-500 transition-colors disabled:opacity-50"
+              className="flex items-center gap-1 ml-1 px-2.5 py-1 bg-sky-600 text-white rounded-md text-[11px] font-bold hover:bg-sky-500 transition-colors disabled:opacity-50"
             >
               {isRunning ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
               Run
@@ -371,9 +371,9 @@ sys.stderr = StringIO()
           {files.map((file, idx) => (
             <div
               key={idx}
-              className={`flex items-center gap-1 px-3 py-1.5 text-[10px] font-bold cursor-pointer border-r border-gray-700/30 transition-colors ${
-                idx === activeFileIdx ? 'bg-[#282840] text-gray-200' : 'text-gray-500 hover:text-gray-300 hover:bg-[#252538]'
-              }`}
+              className={`flex items-center gap-1 px-3 py-1.5 text-[11px] font-bold cursor-pointer border-r border-gray-700/30 transition-colors ${
+ idx === activeFileIdx ? 'bg-[#282840] text-gray-200' : 'text-gray-500 hover:text-gray-300 hover:bg-[#252538]'
+ }`}
               onClick={() => setActiveFileIdx(idx)}
             >
               <span>{file.name}</span>
@@ -397,7 +397,7 @@ sys.stderr = StringIO()
             {/* Line numbers */}
             <div className="flex-shrink-0 pt-4 pb-4 pl-3 pr-2 text-right select-none bg-[#1e1e2e] border-r border-gray-700/30">
               {Array.from({ length: lineCount }, (_, i) => (
-                <div key={i} className="text-[10px] font-mono text-gray-600 leading-[1.6em] h-[1.6em]">{i + 1}</div>
+                <div key={i} className="text-[11px] font-mono text-gray-600 leading-[1.6em] h-[1.6em]">{i + 1}</div>
               ))}
             </div>
             <textarea
@@ -447,14 +447,14 @@ sys.stderr = StringIO()
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => setShowTerminal(false)}
-                    className={`text-[10px] font-bold uppercase tracking-wider transition-colors ${!showTerminal ? 'text-emerald-400' : 'text-gray-500 hover:text-gray-300'}`}
+                    className={`text-[11px] font-bold transition-colors ${!showTerminal ? 'text-sky-400' : 'text-gray-500 hover:text-gray-300'}`}
                   >
                     Output
                   </button>
                   {canRun && (
                     <button
                       onClick={() => setShowTerminal(true)}
-                      className={`text-[10px] font-bold uppercase tracking-wider transition-colors flex items-center gap-1 ${showTerminal ? 'text-emerald-400' : 'text-gray-500 hover:text-gray-300'}`}
+                      className={`text-[11px] font-bold transition-colors flex items-center gap-1 ${showTerminal ? 'text-sky-400' : 'text-gray-500 hover:text-gray-300'}`}
                     >
                       <Terminal className="h-3 w-3" /> Terminal
                     </button>
@@ -481,13 +481,13 @@ sys.stderr = StringIO()
                   <div
                     key={i}
                     className={`whitespace-pre-wrap leading-relaxed ${
-                      line.type === 'error' ? 'text-red-400' :
-                      line.type === 'warn' ? 'text-yellow-400' :
-                      line.type === 'system' ? 'text-gray-500 italic' :
-                      line.type === 'input' ? 'text-cyan-400' :
-                      line.type === 'return' ? 'text-purple-400' :
-                      'text-emerald-400'
-                    }`}
+ line.type === 'error' ? 'text-red-400' :
+ line.type === 'warn' ? 'text-gray-400' :
+ line.type === 'system' ? 'text-gray-500 italic' :
+ line.type === 'input' ? 'text-cyan-400' :
+ line.type === 'return' ? 'text-purple-400' :
+ 'text-sky-400'
+ }`}
                   >
                     {line.text}
                   </div>
@@ -498,7 +498,7 @@ sys.stderr = StringIO()
               {/* Terminal input */}
               {showTerminal && canRun && (
                 <div className="flex items-center border-t border-gray-700/30 bg-[#11111b]">
-                  <span className="pl-3 text-emerald-500 font-mono text-xs font-bold">{'>'}</span>
+                  <span className="pl-3 text-sky-500 font-mono text-xs font-bold">{'>'}</span>
                   <input
                     type="text"
                     value={terminalInput}

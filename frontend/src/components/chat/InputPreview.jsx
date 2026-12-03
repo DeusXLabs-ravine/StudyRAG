@@ -17,7 +17,7 @@ export default function InputPreview({ text }) {
 
   return (
     <div className="px-3 py-2 border-b border-gray-100 bg-gray-50/60 rounded-t-2xl">
-      <div className="text-[9px] font-black uppercase tracking-widest text-gray-400 mb-1">Preview</div>
+      <div className="text-[11px] font-semibold text-gray-400 mb-1">Preview</div>
       <div className="text-sm font-medium text-gray-800 leading-relaxed input-preview-markdown overflow-x-auto max-h-32 overflow-y-auto">
         <ReactMarkdown
           remarkPlugins={[remarkMath, remarkGfm]}
@@ -34,7 +34,7 @@ export default function InputPreview({ text }) {
             ol({ children }) { return <ol className="list-decimal list-inside my-1 space-y-0.5">{children}</ol>; },
             blockquote({ children }) { return <blockquote className="pl-3 border-l-2 border-blue-300 my-1 text-gray-600 italic">{children}</blockquote>; },
             table({ children }) { return <div className="overflow-x-auto my-1"><table className="min-w-full text-xs border-collapse border border-gray-200">{children}</table></div>; },
-            th({ children }) { return <th className="px-2 py-1 text-left border-b border-gray-300 bg-gray-100 font-black text-xs">{children}</th>; },
+            th({ children }) { return <th className="px-2 py-1 text-left border-b border-gray-300 bg-gray-100 font-semibold text-xs">{children}</th>; },
             td({ children }) { return <td className="px-2 py-1 border-b border-gray-100 text-xs">{children}</td>; },
             a({ href, children }) { return <a href={href} className="text-blue-600 underline">{children}</a>; },
           }}

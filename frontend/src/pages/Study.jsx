@@ -1,18 +1,16 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { Link, useNavigate } from 'react-router-dom';
 import {
-  BookOpen, Flame, Trophy, ArrowRight, Plus, Library,
-  CreditCard, Mic, Brain, ChevronRight, FileText,
-  FlaskConical, Headphones, Target, Clock, Layers, ClipboardCheck, GraduationCap
+  Plus, Search, Play, Layers, ClipboardCheck, GraduationCap, Headphones, FlaskConical,
 } from 'lucide-react';
 import useAuthStore from '../store/authStore';
 import useDocumentStore from '../store/documentStore';
 import * as analyticsService from '../services/analyticsService';
-import * as flashcardService from '../services/flashcardService';
 import { useSubscription } from '../hooks/useSubscription';
-import { SkeletonCard } from '../components/feedback/Skeleton';
-import PremiumBadge from '../components/common/PremiumBadge';
+import { Skeleton } from '../components/feedback/Skeleton';
+import { Progress, EmptyBlock } from '../components/ui/kit';
+import SageMark from '../components/ui/SageMark';
+import { docTitle, docMeta, docDate } from '../utils/docDisplay';
 
 function greeting() {
   const h = new Date().getHours();
@@ -21,20 +19,32 @@ function greeting() {
   return 'Evening';
 }
 
-const fadeUp = (delay = 0) => ({
-  initial: { opacity: 0, y: 10 },
-  animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.4, delay, ease: [0.22, 1, 0.36, 1] },
-});
+const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-function BentoCard({ className = '', children, as: Comp = 'div', ...props }) {
+// Monday-to-Sunday of the current week, with seconds studied from the 14-day trend.
+function currentWeek(trend = []) {
+  const bySecs = Object.fromEntries(trend.map((t) => [String(t.date).slice(0, 10), t.seconds]));
+  const now = new Date();
+  const today = (now.getDay() + 6) % 7;
+  return ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((label, i) => {
+    const d = new Date(now);
+    d.setDate(now.getDate() - today + i);
+    return { label, seconds: bySecs[isoDay(d)] || 0, isToday: i === today, past: i <= today };
+  });
+}
+
+function PracticeTile(props) {
+  const { to, label, sub, pro } = props;
+  const Icon = props.icon;
   return (
-    <Comp
-      {...props}
-      className={`relative bg-white border border-gray-200/70 rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden ${className}`}
-    >
-      {children}
-    </Comp>
+    <Link to={to} className="flex flex-col gap-0.5 rounded-[14px] bg-tile px-3.5 py-3 text-ink transition-colors hover:bg-[#EAF3FA] hover:text-ink active:scale-[0.98]">
+      <span className="flex items-center gap-[7px] text-[13px] font-semibold">
+        <Icon className="h-3.5 w-3.5 flex-none text-gray-500" />
+        {label}
+        {pro && <span className="ml-auto text-[10px] font-bold text-sky-700">PRO</span>}
+      </span>
+      <span className="pl-[21px] text-xs text-gray-500">{sub}</span>
+    </Link>
   );
 }
 
@@ -42,310 +52,199 @@ export default function Study() {
   const navigate = useNavigate();
   const { profile } = useAuthStore();
   const { documents, fetchDocuments } = useDocumentStore();
-  const { isPro } = useSubscription();
+  const { isPro, canUseSimulations, canTeach } = useSubscription();
   const [overview, setOverview] = useState(null);
-  const [dueCards, setDueCards] = useState(0);
-  const [loading, setLoading] = useState(true);
 
   const name = profile?.displayName?.split(' ')[0] || 'there';
 
   useEffect(() => {
     fetchDocuments();
-    Promise.all([
-      analyticsService.getOverview().catch(() => null),
-      flashcardService.listFlashcards().catch(() => []),
-    ]).then(([ov, decks]) => {
-      setOverview(ov || {});
-      const due = Array.isArray(decks)
-        ? decks.reduce((acc, d) => acc + (d.dueCount || 0), 0)
-        : 0;
-      setDueCards(due);
-    }).finally(() => setLoading(false));
+    analyticsService.getOverview().then((o) => setOverview(o || {})).catch(() => setOverview({}));
   }, [fetchDocuments]);
 
+  const loading = overview === null;
   const streak = overview?.streak?.currentStreak || 0;
   const level = overview?.performance?.level || 1;
-  const lastDoc = documents.find(d => d.status === 'ready');
-  const readyCount = documents.filter(d => d.status === 'ready').length;
+  const xp = overview?.performance?.totalXp || 0;
+  // Same level curve the Progress page uses: level N needs N x 100 XP.
+  const xpInLevel = Math.max(0, xp - (level - 1) * 100);
+  const xpNeeded = level * 100;
+  const due = overview?.flashcardStats?.dueToday || 0;
+  const week = currentWeek(overview?.timeTrend);
+  const peak = Math.max(...week.map((d) => d.seconds), 1);
+  const hours = (week.reduce((a, d) => a + d.seconds, 0) / 3600).toFixed(1);
+
+  const ready = documents.filter((d) => d.status === 'ready');
+  const mastery = Object.fromEntries((overview?.docMastery || []).map((d) => [d.id, d]));
+  // Prefer a document already started but not finished.
+  const lastDoc = ready.find((d) => mastery[d.id]?.completion > 0 && mastery[d.id]?.completion < 100) || ready[0];
+  const lastStats = lastDoc ? mastery[lastDoc.id] : null;
+
+  const summary = ready.length === 0
+    ? 'Add your first document to get started.'
+    : `${ready.length} document${ready.length === 1 ? '' : 's'} in your library${due ? ` and ${due} flashcard${due === 1 ? '' : 's'} due for review today` : ''}.`;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-4 md:space-y-5">
+    <div className="page">
+      <header className="flex flex-wrap items-center gap-2">
+        <nav className="flex flex-wrap gap-1" aria-label="Study sections">
+          <span className="rounded-full bg-ink px-3.5 py-[7px] text-[13px] font-medium text-white">Overview</span>
+          {[['/library', 'Library'], ['/quiz', 'Practice']].map(([to, label]) => (
+            <Link key={to} to={to} className="rounded-full bg-gray-100 px-3.5 py-[7px] text-[13px] font-medium text-ink transition-colors hover:bg-gray-200 hover:text-ink">{label}</Link>
+          ))}
+        </nav>
+        <div className="flex-1" />
+        <button
+          type="button"
+          onClick={() => navigate('/library')}
+          className="flex h-[34px] min-w-[220px] items-center gap-2 rounded-full bg-gray-100 px-3 text-[13px] text-gray-400 hover:bg-gray-200"
+        >
+          <Search className="h-3.5 w-3.5" />Search your library
+        </button>
+      </header>
 
-      {/* ─── GREETING STRIP ─────────────────────────────────────────── */}
-      <motion.div {...fadeUp(0)} className="flex items-center justify-between">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-sky-600 mb-1">Today at a glance</p>
-          <h1 className="text-3xl font-black text-gray-900 tracking-tight leading-none">
-            {greeting()}, {name}.
-          </h1>
-          <p className="text-sm text-gray-500 mt-1.5">
-            {readyCount > 0
-              ? `${readyCount} document${readyCount !== 1 ? 's' : ''} in your library${dueCards > 0 ? ` · ${dueCards} card${dueCards !== 1 ? 's' : ''} due` : ''}.`
-              : 'Add your first document to get started.'}
-          </p>
-        </div>
-        <div className="hidden sm:flex items-center gap-2">
-          {streak > 0 && (
-            <div className="flex items-center gap-1.5 bg-white border border-gray-200/70 rounded-full px-3.5 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-              <Flame className="h-4 w-4 text-orange-500" strokeWidth={2.3} />
-              <span className="text-sm font-black text-gray-900 tabular-nums">{streak}</span>
-              <span className="text-xs text-gray-500 font-semibold">day{streak !== 1 ? 's' : ''}</span>
+      <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,360px),1fr))] items-stretch gap-5">
+        <div className="flex flex-col justify-between gap-5">
+          <div className="rise flex flex-col gap-3 pt-1">
+            <h1 className="title-xl">{greeting()},<br />{name}.</h1>
+            <p className="max-w-xs text-sm text-gray-500">{summary}</p>
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              <Link to="/library/new" className="btn btn-primary"><Plus className="h-3.5 w-3.5" />New document</Link>
+              {due > 0 && <Link to="/flashcards" className="btn btn-soft">Review {due} card{due === 1 ? '' : 's'}</Link>}
             </div>
-          )}
-          <div className="flex items-center gap-1.5 bg-white border border-gray-200/70 rounded-full px-3.5 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-            <Trophy className="h-4 w-4 text-sky-500" strokeWidth={2.3} />
-            <span className="text-xs font-bold text-gray-600">Level</span>
-            <span className="text-sm font-black text-gray-900 tabular-nums">{level}</span>
+          </div>
+
+          <div className="stagger grid grid-cols-3 gap-2">
+            <div className="card-tile flex min-h-[112px] flex-col gap-2.5 px-3.5 py-3">
+              <span className="text-xs font-semibold">Streak</span>
+              <div className="mt-auto">
+                <div className="numeral">{streak}<span className="text-xs font-bold tracking-normal text-gray-400"> day{streak === 1 ? '' : 's'}</span></div>
+                <div className="mt-2 flex gap-[3px]">
+                  {week.map((d, i) => (
+                    <span key={i} className={`h-1.5 flex-1 rounded-sm ${d.past && d.seconds ? 'bg-sky-500' : 'bg-[#DDE3EA]'}`} />
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="card-tile flex min-h-[112px] flex-col px-3.5 py-3">
+              <span className="text-xs font-semibold">Level {level}</span>
+              <span className="mt-0.5 text-xs text-gray-500">{Math.max(0, xpNeeded - xpInLevel)} to level {level + 1}</span>
+              <div className="mt-auto pt-2.5">
+                <div className="numeral">{xp.toLocaleString()}<span className="text-xs font-bold tracking-normal text-gray-400"> XP</span></div>
+                <Progress value={(xpInLevel / xpNeeded) * 100} className="mt-2.5" />
+              </div>
+            </div>
+            <Link to="/flashcards" className="card-tile flex min-h-[112px] flex-col gap-0.5 px-3.5 py-3 text-ink transition-colors hover:bg-[#EAF3FA] hover:text-ink active:scale-[0.98]">
+              <span className="text-xs font-semibold">Due today</span>
+              <span className="text-xs text-gray-500">Flashcards</span>
+              <div className="mt-auto flex items-end justify-between">
+                <div className="numeral">{due}</div>
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white shadow-[0_1px_2px_rgba(11,18,32,0.08)]">
+                  <Play className="ml-0.5 h-[11px] w-[11px]" />
+                </span>
+              </div>
+            </Link>
           </div>
         </div>
-      </motion.div>
 
-      {/* ─── HERO PICKUP + DUE TODAY (bento 8/4) ─────────────────────── */}
-      <motion.section {...fadeUp(0.05)} className="grid grid-cols-12 gap-4">
-        {/* Pickup card — 8 cols */}
-        <div className="col-span-12 lg:col-span-8">
+        <div className="rise flex min-h-[300px] flex-col gap-2.5 rounded-[18px] bg-[#EEF3F8] p-3" style={{ animationDelay: '60ms' }}>
+          <div className="flex items-end justify-between gap-3 rounded-xl bg-white px-3.5 py-3">
+            <div>
+              <div className="text-[11px] text-gray-500">Study time this week</div>
+              <div className="numeral mt-1.5 !text-xl">{hours}<span className="text-[11px]"> hrs</span></div>
+            </div>
+            <div className="flex h-11 items-end gap-[5px]">
+              {week.map((d, i) => (
+                <div key={i} className="flex flex-col items-center gap-[3px]">
+                  <div
+                    title={`${Math.round(d.seconds / 60)} min`}
+                    className={`col-grow w-3 rounded-[3px] ${d.isToday ? 'bg-sky-500' : d.seconds ? 'bg-[#CFE3F1]' : 'bg-[#EEF1F5]'}`}
+                    style={{ height: Math.max(4, Math.round((d.seconds / peak) * 30)), animationDelay: `${i * 35}ms` }}
+                  />
+                  <span className="text-[9px] font-semibold text-gray-400">{d.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
           {loading ? (
-            <SkeletonCard />
+            <Skeleton className="flex-1 !rounded-xl !bg-white" />
           ) : lastDoc ? (
-            <motion.button
-              whileHover={{ y: -2 }}
-              onClick={() => navigate(`/document/${lastDoc.id}`)}
-              className="w-full text-left group relative"
-            >
-              <BentoCard className="p-7 bg-gradient-to-br from-sky-600 via-sky-700 to-blue-800 border-sky-700 shadow-[0_8px_30px_rgba(14,165,233,0.25)] group-hover:shadow-[0_12px_40px_rgba(14,165,233,0.35)] transition-shadow">
-                {/* Decorative gradient orbs */}
-                <div className="absolute top-0 right-0 h-48 w-48 rounded-full bg-gradient-to-br from-sky-300/20 to-transparent blur-2xl" />
-                <div className="absolute bottom-0 left-0 h-40 w-40 rounded-full bg-gradient-to-tr from-blue-400/10 to-transparent blur-2xl" />
-
-                <div className="relative flex items-start justify-between gap-6">
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-sky-200 mb-2">Continue studying</p>
-                    <h2 className="text-2xl font-black text-white leading-tight line-clamp-2 mb-2">
-                      {lastDoc.originalName || lastDoc.title}
-                    </h2>
-                    <div className="flex items-center gap-3 mt-4">
-                      <div className="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full px-3 py-1 text-xs font-bold text-white">
-                        <BookOpen className="h-3 w-3" strokeWidth={2.3} />
-                        {lastDoc.moduleCount || 0} modules
-                      </div>
-                      <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-100">
-                        <Clock className="h-3 w-3" />
-                        Last opened recently
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex-shrink-0 h-14 w-14 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center border border-white/25 group-hover:bg-white/30 group-hover:scale-105 transition-all">
-                    <ArrowRight className="h-6 w-6 text-white" strokeWidth={2.3} />
+            <Link to={`/document/${lastDoc.id}`} className="flex flex-1 flex-col overflow-hidden rounded-xl bg-white text-ink transition-shadow hover:text-ink hover:shadow-[0_0_0_1px_#BAE6FD]">
+              <div className="flex flex-1 flex-col gap-2 border-b border-gray-100 px-[18px] py-4">
+                <div className="text-[11px] text-gray-400">{docMeta(lastDoc)}</div>
+                <div className="line-clamp-2 text-[15px] font-bold">{docTitle(lastDoc)}</div>
+                <p className="max-w-[520px] text-[13px] leading-relaxed text-gray-700">
+                  {lastStats?.completion
+                    ? `${lastStats.completedModules} of ${lastStats.totalModules} modules done${lastStats.avgScore ? `, quiz average ${lastStats.avgScore}%` : ''}. Pick up at the next one.`
+                    : 'Not started yet. Open it to read the first module, chat with it, or have Sage teach it to you.'}
+                </p>
+              </div>
+              <div className="flex items-center gap-3 py-3 pl-[18px] pr-3.5">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[11px] font-semibold text-sky-700">{lastStats?.completion ? 'Continue where you left off' : 'Ready when you are'}</div>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <Progress value={lastStats?.completion || 0} className="max-w-[220px] flex-1" />
+                    <span className="whitespace-nowrap text-xs text-gray-500">
+                      {lastStats?.totalModules ? `Module ${Math.min(lastStats.completedModules + 1, lastStats.totalModules)} of ${lastStats.totalModules}` : `${lastDoc.moduleCount || 0} modules`}
+                    </span>
                   </div>
                 </div>
-              </BentoCard>
-            </motion.button>
+                <span className="btn btn-ink !h-[34px] flex-none">{lastStats?.completion ? 'Resume' : 'Open'}</span>
+              </div>
+            </Link>
           ) : (
-            <button
-              onClick={() => navigate('/library/new')}
-              className="w-full h-full min-h-[180px] text-left border-2 border-dashed border-gray-300 hover:border-sky-400 bg-gradient-to-br from-gray-50/60 to-white hover:from-sky-50/40 hover:to-white rounded-2xl p-7 transition-all cursor-pointer group"
-            >
-              <div className="flex items-center gap-5 h-full">
-                <div className="h-14 w-14 bg-gradient-to-br from-sky-400 to-sky-600 rounded-2xl flex items-center justify-center shadow-lg shadow-sky-500/20 group-hover:scale-105 transition-transform">
-                  <Plus className="h-6 w-6 text-white" strokeWidth={2.5} />
-                </div>
-                <div>
-                  <p className="text-lg font-black text-gray-900">Add your first document</p>
-                  <p className="text-sm text-gray-500 mt-0.5">Upload a PDF, paste a URL, or drop in notes.</p>
-                </div>
-              </div>
-            </button>
+            <Link to="/library/new" className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-gray-300 bg-white px-6 text-center text-ink hover:border-sky-300 hover:text-ink">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-sky-600 text-white"><Plus className="h-4 w-4" /></span>
+              <span className="text-[15px] font-bold">Add your first document</span>
+              <span className="max-w-xs text-[13px] text-gray-500">Upload a PDF, paste a link, or drop in notes. It becomes lessons, quizzes and cited chat.</span>
+            </Link>
           )}
-          
-          {/* ─── STUDY MODES LAUNCHPAD ───────────────────────────── */}
-          <div className="grid grid-cols-3 gap-3 mt-4">
-            <StudyModeMiniTile
-              icon={Layers}
-              label="Flashcards"
-              color="bg-blue-500"
-              onClick={() => navigate('/flashcards')}
-            />
-            <StudyModeMiniTile
-              icon={ClipboardCheck}
-              label="Quiz"
-              color="bg-emerald-500"
-              onClick={() => navigate('/quiz')}
-            />
-            <StudyModeMiniTile
-              icon={GraduationCap}
-              label="Exam"
-              color="bg-purple-600"
-              onClick={() => navigate('/exam')}
-            />
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="title-section">Recent documents</h2>
+          <Link to="/library" className="text-[13px] font-semibold text-sky-600 hover:text-sky-700">View library</Link>
+        </div>
+        {ready.length === 0 ? (
+          <EmptyBlock title="Nothing here yet" body="Documents you add show up here with your progress." />
+        ) : (
+          <div className="stagger grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-2">
+            {ready.slice(0, 4).map((doc) => {
+              const pct = mastery[doc.id]?.completion || 0;
+              return (
+                <Link key={doc.id} to={`/document/${doc.id}`} className="card-link flex flex-col gap-2.5 p-3.5">
+                  <div className="flex items-center justify-between text-[11px] text-gray-400">
+                    <span>{docMeta(doc)}</span><span>{docDate(doc)}</span>
+                  </div>
+                  <div className="line-clamp-2 min-h-[36px] text-sm font-semibold leading-snug">{docTitle(doc)}</div>
+                  <div className="flex items-center gap-2">
+                    <Progress value={pct} className="flex-1" />
+                    <span className="text-xs font-semibold tabular-nums">{pct}%</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    <span className="chip">{doc.moduleCount || 0} modules</span>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
-        </div>
+        )}
+      </section>
 
-        {/* Due today + Live tutor — 4 cols stacked */}
-        <div className="col-span-12 lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-4">
-          {/* Due today */}
-          <BentoCard className="p-5 bg-gradient-to-br from-indigo-50/50 via-white to-white group hover:shadow-[0_4px_20px_rgba(15,23,42,0.06)] transition-shadow cursor-pointer"
-            onClick={() => dueCards > 0 ? navigate('/flashcards') : navigate('/library')}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <div className="h-9 w-9 rounded-xl bg-indigo-100 flex items-center justify-center">
-                <Target className="h-4 w-4 text-indigo-600" strokeWidth={2.3} />
-              </div>
-              <ChevronRight className="h-4 w-4 text-gray-300 group-hover:text-gray-600 group-hover:translate-x-0.5 transition-all" />
-            </div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-400 mb-1">Due today</p>
-            {dueCards > 0 ? (
-              <>
-                <p className="text-xl font-black text-gray-900 tabular-nums leading-none">{dueCards} cards</p>
-                <p className="text-xs text-gray-500 mt-1">Spaced repetition review</p>
-              </>
-            ) : (
-              <>
-                <p className="text-xl font-black text-gray-900 leading-none">All clear</p>
-                <p className="text-xs text-gray-500 mt-1">Nothing due — well done.</p>
-              </>
-            )}
-          </BentoCard>
-
-          {/* Live tutor */}
-          <BentoCard
-            onClick={() => navigate('/chat?mode=teach')}
-            className="relative p-5 bg-gradient-to-br from-violet-500 via-fuchsia-500 to-pink-500 border-violet-500 text-white cursor-pointer group overflow-hidden"
-          >
-            <div className="absolute top-0 right-0 h-28 w-28 rounded-full bg-white/10 blur-2xl" />
-            <div className="relative flex items-center justify-between mb-3">
-              <div className="h-9 w-9 rounded-xl bg-white/20 backdrop-blur-sm border border-white/25 flex items-center justify-center">
-                <Mic className="h-4 w-4 text-white" strokeWidth={2.3} />
-              </div>
-              {!isPro && <PremiumBadge variant="chip" tier="pro" />}
-            </div>
-            <p className="relative text-[10px] font-bold uppercase tracking-[0.14em] text-violet-100 mb-1">Live tutor</p>
-            <p className="relative text-xl font-black leading-none">Talk to Sage</p>
-            <p className="relative text-xs text-violet-100 mt-1">Voice-powered AI session</p>
-          </BentoCard>
+      <section className="flex flex-col gap-3">
+        <h2 className="title-section">Practice</h2>
+        <div className="stagger grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
+          <PracticeTile to="/flashcards" icon={Layers} label="Flashcards" sub={due ? `${due} due today` : 'Spaced repetition'} />
+          <PracticeTile to="/quiz" icon={ClipboardCheck} label="Quiz" sub="Adaptive questions" />
+          <PracticeTile to="/exam" icon={GraduationCap} label="Exam" sub="Timed simulation" />
+          <PracticeTile to={lastDoc ? `/document/${lastDoc.id}?action=podcast` : '/library'} icon={Headphones} label="Podcast" sub="Audio digest" />
+          <PracticeTile to="/chat?mode=teach" icon={SageMark} label="Talk to Sage" sub="Live voice tutor" pro={!canTeach && !isPro} />
+          <PracticeTile to="/simulations" icon={FlaskConical} label="Physics Lab" sub="Simulations" pro={!canUseSimulations} />
         </div>
-      </motion.section>
-
-      {/* ─── QUICK ACTIONS (bento 4-column) ──────────────────────────── */}
-      <motion.section {...fadeUp(0.1)}>
-        <div className="flex items-center gap-2 mb-2 px-1">
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-400">Quick actions</p>
-        </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <ActionTile
-            icon={Plus}
-            label="New document"
-            sub="Upload, URL, paste"
-            tint="sky"
-            onClick={() => navigate('/library/new')}
-          />
-          <ActionTile
-            icon={Library}
-            label="Browse library"
-            sub={`${readyCount} ready`}
-            tint="emerald"
-            onClick={() => navigate('/library')}
-          />
-          <ActionTile
-            icon={Headphones}
-            label="Today's podcast"
-            sub="AI audio digest"
-            tint="amber"
-            onClick={() => navigate(lastDoc ? `/document/${lastDoc.id}?action=podcast` : '/library')}
-          />
-          <ActionTile
-            icon={FlaskConical}
-            label="Physics Lab"
-            sub="Interactive simulations"
-            tint="purple"
-            pro={!isPro}
-            onClick={() => navigate('/simulations')}
-          />
-        </div>
-      </motion.section>
-
-      {/* ─── RECENT DOCUMENTS ────────────────────────────────────────── */}
-      {documents.filter(d => d.status === 'ready').length > 1 && (
-        <motion.section {...fadeUp(0.15)}>
-          <div className="flex items-center justify-between mb-2 px-1">
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-400">Recent documents</p>
-            <button
-              onClick={() => navigate('/library')}
-              className="flex items-center gap-1 text-xs font-bold text-sky-600 hover:text-sky-700 cursor-pointer transition-colors"
-            >
-              View all <ArrowRight className="h-3 w-3" />
-            </button>
-          </div>
-          <BentoCard className="divide-y divide-gray-100">
-            {documents.filter(d => d.status === 'ready').slice(0, 4).map(doc => (
-              <button
-                key={doc.id}
-                onClick={() => navigate(`/document/${doc.id}`)}
-                className="w-full flex items-center gap-4 px-5 py-3.5 hover:bg-gray-50/70 transition-colors cursor-pointer group"
-              >
-                <div className="h-9 w-9 bg-gray-100 rounded-xl flex items-center justify-center flex-shrink-0">
-                  <FileText className="h-4 w-4 text-gray-500" strokeWidth={2.2} />
-                </div>
-                <div className="flex-1 min-w-0 text-left">
-                  <p className="text-sm font-bold text-gray-900 truncate">{doc.originalName || doc.title}</p>
-                  {doc.moduleCount > 0 && (
-                    <p className="text-[11px] text-gray-400 mt-0.5 tabular-nums">{doc.moduleCount} modules</p>
-                  )}
-                </div>
-                <ChevronRight className="h-4 w-4 text-gray-300 group-hover:text-gray-600 group-hover:translate-x-0.5 transition-all" />
-              </button>
-            ))}
-          </BentoCard>
-        </motion.section>
-      )}
+      </section>
     </div>
-  );
-}
-
-// ─── Action tile with premium variant ──────────────────────────────────────
-function ActionTile({ icon: Icon, label, sub, tint, onClick, pro }) {
-  const tints = {
-    sky:     { bg: 'bg-sky-50',     icon: 'text-sky-600',     grad: 'from-sky-100/50' },
-    emerald: { bg: 'bg-emerald-50', icon: 'text-emerald-600', grad: 'from-emerald-100/50' },
-    amber:   { bg: 'bg-amber-50',   icon: 'text-amber-600',   grad: 'from-amber-100/50' },
-    purple:  { bg: 'bg-purple-50',  icon: 'text-purple-600',  grad: 'from-purple-100/50' },
-  };
-  const t = tints[tint] || tints.sky;
-  return (
-    <button
-      onClick={onClick}
-      className="group relative flex flex-col items-start gap-3 bg-white border border-gray-200/70 rounded-2xl p-5 hover:shadow-[0_4px_20px_rgba(15,23,42,0.07)] transition-all cursor-pointer text-left overflow-hidden"
-    >
-      <div className={`absolute inset-0 bg-gradient-to-br ${t.grad} via-white to-white opacity-0 group-hover:opacity-100 transition-opacity`} />
-      <div className="relative flex items-start justify-between w-full">
-        <div className={`h-10 w-10 rounded-xl flex items-center justify-center ${t.bg} ring-1 ring-white shadow-sm group-hover:scale-105 transition-transform`}>
-          <Icon className={`h-4 w-4 ${t.icon}`} strokeWidth={2.3} />
-        </div>
-        {pro && <PremiumBadge variant="chip" tier="pro" />}
-      </div>
-      <div className="relative">
-        <p className="text-sm font-black text-gray-900 leading-tight">{label}</p>
-        <p className="text-[11px] text-gray-500 mt-0.5 font-medium">{sub}</p>
-      </div>
-    </button>
-  );
-}
-
-// ─── Study mode mini tiles ────────────────────────────────────────────────
-function StudyModeMiniTile({ icon: Icon, label, color, onClick }) {
-  return (
-    <motion.button
-      whileHover={{ y: -2, scale: 1.02 }}
-      whileTap={{ scale: 0.98 }}
-      onClick={onClick}
-      className="flex items-center gap-3 p-4 bg-white border border-gray-200/70 rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:shadow-lg hover:border-gray-300 transition-all text-left"
-    >
-      <div className={`h-10 w-10 rounded-xl ${color} flex items-center justify-center text-white shadow-lg shadow-current/20 flex-shrink-0`}>
-        <Icon className="h-5 w-5" strokeWidth={2.3} />
-      </div>
-      <div className="min-w-0">
-        <p className="text-[11px] font-black text-gray-900 uppercase tracking-tight leading-none truncate">{label}</p>
-        <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-1">Launch</p>
-      </div>
-    </motion.button>
   );
 }
