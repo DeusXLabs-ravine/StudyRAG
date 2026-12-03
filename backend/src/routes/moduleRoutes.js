@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { listModules, getModule, updateProgress, regenerateQuestions } = require('../controllers/moduleController');
-const { explainSimply, tutorGreeting, tutorChat } = require('../services/ragService');
+const { explainSimply, tutorGreeting, tutorChat, tutorChatStream } = require('../services/ragService');
 const { cacheResponse } = require('../middleware/responseCache');
 const { enforceUsageCap } = require('../middleware/tierAuth');
 
@@ -120,6 +120,58 @@ router.post('/:id/tutor/chat', async (req, res, next) => {
     res.json({ reply: result.reply, webSources: result.webSources || [] });
   } catch (error) {
     next(error);
+  }
+});
+
+// Sage tutor — streaming chat (SSE)
+router.post('/:id/tutor/stream', async (req, res) => {
+  const { getModuleById } = require('../services/moduleGenerator');
+  const { message, conversationHistory } = req.body || {};
+
+  if (!message || typeof message !== 'string' || !message.trim()) {
+    return res.status(400).json({ error: 'Message is required' });
+  }
+
+  let mod;
+  try {
+    mod = await getModuleById(req.params.id);
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Failed to load module' });
+  }
+
+  if (!mod) {
+    return res.status(404).json({ error: 'Module not found' });
+  }
+
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders();
+
+  const writeEvent = (data) => {
+    res.write(`data: ${JSON.stringify(data)}\n\n`);
+  };
+
+  try {
+    const history = Array.isArray(conversationHistory)
+      ? conversationHistory.slice(-20)
+      : [];
+
+    for await (const event of tutorChatStream(
+      mod.content,
+      mod.title,
+      mod.topic,
+      message,
+      history,
+      req.user?.id,
+    )) {
+      writeEvent(event);
+    }
+    res.end();
+  } catch (error) {
+    writeEvent({ type: 'error', message: error.message || 'An error occurred' });
+    res.end();
   }
 });
 

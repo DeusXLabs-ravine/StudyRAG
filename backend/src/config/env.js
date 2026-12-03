@@ -51,6 +51,20 @@ const config = {
   paypalEnvironment: process.env.PAYPAL_ENVIRONMENT || 'sandbox',
   flutterwaveSecretKey: process.env.FLUTTERWAVE_SECRET_KEY || null,
   flutterwavePublicKey: process.env.FLUTTERWAVE_PUBLIC_KEY || null,
+  langsmithApiKey: process.env.LANGSMITH_API_KEY || null,
+  langsmithProject: process.env.LANGSMITH_PROJECT || 'studyrag',
+  nebiusApiKey: process.env.NEBIUS_API_KEY || null,
+  nebiusBaseUrl: process.env.NEBIUS_BASE_URL || 'https://api.tokenfactory.nebius.com/v1',
+  nebiusModels: {
+    fast: process.env.NEBIUS_MODEL_FAST || '',
+    agent: process.env.NEBIUS_MODEL_AGENT || '',
+    reasoning: process.env.NEBIUS_MODEL_REASONING || '',
+    vision: process.env.NEBIUS_MODEL_VISION || '',
+  },
+  llmProviderChain: (process.env.LLM_PROVIDER_CHAIN || '')
+    .split(',')
+    .map(s => s.trim().toLowerCase())
+    .filter(Boolean),
 };
 
 console.log(`[Config] Environment: ${config.nodeEnv}`);

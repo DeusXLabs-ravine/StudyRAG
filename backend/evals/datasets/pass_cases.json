@@ -1,0 +1,129 @@
+[
+  {
+    "id": "pass-01-exact-acronym",
+    "category": "exact_term_lookup",
+    "query": "What is the exact role of ATP synthase and the proton gradient pH 7.4 in oxidative phosphorylation?",
+    "docId": "bio-101",
+    "relevantPages": [4],
+    "mockTreePages": [2, 3],
+    "mockVectorChunks": [
+      { "id": "c-bio-2", "docId": "bio-101", "pageNumber": 2, "heading": "Glycolysis Overview", "text": "Glycolysis breaks down glucose into pyruvate in the cytosol, yielding 2 net ATP.", "score": 0.61 },
+      { "id": "c-bio-4", "docId": "bio-101", "pageNumber": 4, "heading": "Chemiosmosis", "text": "ATP synthase uses the electrochemical proton gradient across the inner mitochondrial membrane at pH 7.4 to synthesize ATP.", "score": 0.72 }
+    ],
+    "documents": [
+      { "id": "bio-101", "originalName": "Cellular Respiration Notes.pdf", "sourceType": "file", "isPrimarySource": true }
+    ],
+    "pages": [
+      { "id": "p1", "docId": "bio-101", "pageNumber": 1, "heading": "Introduction to Metabolism", "text": "Cells harvest energy from organic molecules through catabolic pathways." },
+      { "id": "p2", "docId": "bio-101", "pageNumber": 2, "heading": "Glycolysis Overview", "text": "Glycolysis occurs in the cytosol and converts one glucose molecule into two pyruvate molecules with a net yield of 2 ATP and 2 NADH." },
+      { "id": "p3", "docId": "bio-101", "pageNumber": 3, "heading": "Citric Acid Cycle", "text": "The citric acid cycle oxidizes acetyl-CoA in the mitochondrial matrix, generating NADH and FADH2." },
+      { "id": "p4", "docId": "bio-101", "pageNumber": 4, "heading": "Oxidative Phosphorylation & ATP Synthase", "text": "During oxidative phosphorylation, the electron transport chain pumps protons into the intermembrane space, maintaining mitochondrial matrix pH 7.4. ATP synthase harnesses this proton-motive force to phosphorylate ADP into 32 ATP." }
+    ],
+    "expectedAnswer": "ATP synthase uses the electrochemical proton gradient across the inner mitochondrial membrane at pH 7.4 to phosphorylate ADP into 32 ATP during oxidative phosphorylation [S1].",
+    "expectedVerificationStatus": "grounded"
+  },
+  {
+    "id": "pass-02-multi-page-synthesis",
+    "category": "multi_page_synthesis",
+    "query": "Compare systolic and diastolic blood pressure thresholds in hypertension.",
+    "docId": "med-201",
+    "relevantPages": [2, 3],
+    "mockTreePages": [2],
+    "mockVectorChunks": [
+      { "id": "c-med-3", "docId": "med-201", "pageNumber": 3, "heading": "Diastolic Criteria", "text": "Stage 1 hypertension includes a diastolic pressure of 80 to 89 mmHg.", "score": 0.78 }
+    ],
+    "documents": [
+      { "id": "med-201", "originalName": "Cardiology Clinical Guide.pdf", "sourceType": "file", "isPrimarySource": true }
+    ],
+    "pages": [
+      { "id": "m1", "docId": "med-201", "pageNumber": 1, "heading": "Normal Blood Pressure", "text": "Normal blood pressure is defined as systolic below 120 mmHg and diastolic below 80 mmHg." },
+      { "id": "m2", "docId": "med-201", "pageNumber": 2, "heading": "Systolic Hypertension Thresholds", "text": "Elevated systolic blood pressure is 120 to 129 mmHg. Stage 1 systolic hypertension is 130 to 139 mmHg, and Stage 2 is 140 mmHg or higher." },
+      { "id": "m3", "docId": "med-201", "pageNumber": 3, "heading": "Diastolic Hypertension Thresholds", "text": "Stage 1 diastolic hypertension is 80 to 89 mmHg, and Stage 2 diastolic hypertension is 90 mmHg or higher." }
+    ],
+    "expectedAnswer": "Stage 1 hypertension is defined as systolic blood pressure of 130 to 139 mmHg [S1] or diastolic blood pressure of 80 to 89 mmHg [S2]. Stage 2 is 140 mmHg or higher systolic [S1] or 90 mmHg or higher diastolic [S2].",
+    "expectedVerificationStatus": "grounded"
+  },
+  {
+    "id": "pass-03-followup-coreference",
+    "category": "conversation_followup",
+    "query": "How does it affect kidney function?",
+    "conversationHistory": [
+      { "query": "What is metformin used for?", "answer": "Metformin is a first-line medication for type 2 diabetes." }
+    ],
+    "rewrittenQuery": "How does metformin affect kidney function?",
+    "docId": "pharm-101",
+    "relevantPages": [2],
+    "mockTreePages": [1],
+    "mockVectorChunks": [
+      { "id": "c-pharm-2", "docId": "pharm-101", "pageNumber": 2, "heading": "Metformin Renal Clearance", "text": "Metformin is excreted unchanged by the kidneys; contraindicated if eGFR is below 30 mL/min.", "score": 0.81 }
+    ],
+    "documents": [
+      { "id": "pharm-101", "originalName": "Endocrine Pharmacology.pdf", "sourceType": "file", "isPrimarySource": false }
+    ],
+    "pages": [
+      { "id": "ph1", "docId": "pharm-101", "pageNumber": 1, "heading": "Oral Hypoglycemics", "text": "Biguanides reduce hepatic gluconeogenesis and improve peripheral insulin sensitivity." },
+      { "id": "ph2", "docId": "pharm-101", "pageNumber": 2, "heading": "Metformin Renal Clearance", "text": "Metformin is cleared unchanged by the kidneys. Clinicians must check eGFR and avoid metformin when eGFR is below 30 mL/min due to lactic acidosis risk." }
+    ],
+    "expectedAnswer": "Metformin is cleared unchanged by the kidneys and should be avoided when eGFR is below 30 mL/min due to lactic acidosis risk [S1].",
+    "expectedVerificationStatus": "grounded"
+  },
+  {
+    "id": "pass-04-primary-source-priority",
+    "category": "source_priority",
+    "query": "What is the recommended initial dose of amoxicillin for acute otitis media?",
+    "docId": null,
+    "relevantPages": [1],
+    "mockTreePages": [1],
+    "mockVectorChunks": [
+      { "id": "c-url-1", "docId": "web-url-1", "pageNumber": 1, "heading": "Blog Post", "text": "Some older blogs suggest 40 mg/kg/day of amoxicillin.", "score": 0.84 },
+      { "id": "c-pri-1", "docId": "guideline-1", "pageNumber": 1, "heading": "Pediatric Guideline", "text": "High-dose amoxicillin 80 to 90 mg/kg/day is the first-line treatment for acute otitis media.", "score": 0.82 }
+    ],
+    "documents": [
+      { "id": "guideline-1", "originalName": "AAP Pediatric Guidelines.pdf", "sourceType": "file", "isPrimarySource": true },
+      { "id": "web-url-1", "originalName": "Random Medical Blog", "sourceType": "url", "isPrimarySource": false }
+    ],
+    "pages": [
+      { "id": "g1", "docId": "guideline-1", "pageNumber": 1, "heading": "Acute Otitis Media Treatment", "text": "High-dose amoxicillin at 80 to 90 mg/kg/day divided twice daily is the recommended first-line regimen for acute otitis media." },
+      { "id": "w1", "docId": "web-url-1", "pageNumber": 1, "heading": "Ear Infection Tips", "text": "Older blog posts mention 40 mg/kg/day amoxicillin." }
+    ],
+    "expectedAnswer": "According to the primary pediatric guideline, high-dose amoxicillin at 80 to 90 mg/kg/day divided twice daily is recommended for acute otitis media [S1].",
+    "expectedVerificationStatus": "grounded"
+  },
+  {
+    "id": "pass-05-code-lookup",
+    "category": "code_symbol_lookup",
+    "query": "How does reciprocalRankFusion combine scores across signals?",
+    "docId": "code-1",
+    "relevantPages": [2],
+    "mockTreePages": [1],
+    "mockVectorChunks": [
+      { "id": "c-code-2", "docId": "code-1", "pageNumber": 2, "heading": "function reciprocalRankFusion", "text": "reciprocalRankFusion sums weight * (1 / (k + rank)) with k = 60 across ranked lists.", "score": 0.79 }
+    ],
+    "documents": [
+      { "id": "code-1", "originalName": "retriever.js", "sourceType": "file", "isPrimarySource": false }
+    ],
+    "pages": [
+      { "id": "cd1", "docId": "code-1", "pageNumber": 1, "heading": "Imports & Setup", "text": "Loads vectorStore, pageIndexService, and bm25 helpers." },
+      { "id": "cd2", "docId": "code-1", "pageNumber": 2, "heading": "function reciprocalRankFusion", "text": "reciprocalRankFusion iterates each ranked list and accumulates weight * (1 / (k + rank)) using k = 60, then sorts candidates by descending rrfScore." }
+    ],
+    "expectedAnswer": "The `reciprocalRankFusion` function iterates through each ranked list and accumulates `weight * (1 / (k + rank))` with `k = 60`, then sorts candidates by descending `rrfScore` [S1].",
+    "expectedVerificationStatus": "grounded"
+  },
+  {
+    "id": "pass-06-abstention",
+    "category": "unanswerable_abstention",
+    "query": "What is the melting point of titanium nitride?",
+    "docId": "bio-101",
+    "relevantPages": [],
+    "mockTreePages": [],
+    "mockVectorChunks": [],
+    "documents": [
+      { "id": "bio-101", "originalName": "Cellular Respiration Notes.pdf", "sourceType": "file", "isPrimarySource": true }
+    ],
+    "pages": [
+      { "id": "p1", "docId": "bio-101", "pageNumber": 1, "heading": "Introduction to Metabolism", "text": "Cells harvest energy from organic molecules through catabolic pathways." }
+    ],
+    "expectedAnswer": "I couldn't find relevant information in your study materials to answer this question.",
+    "expectedVerificationStatus": "abstained"
+  }
+]

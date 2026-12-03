@@ -6,33 +6,43 @@ const { geminiApiKey, geminiApiKeys } = require('./env');
 
 class GeminiKeyPool {
   constructor(apiKeys) {
-    this.entries = apiKeys.map(key => ({
+    this.entries = apiKeys.map((key, idx) => ({
       key: key.slice(0, 8) + '...',
       genAI: new GoogleGenerativeAI(key),
       rateLimitedUntil: 0,
+      slot: idx + 1,
     }));
     this.index = 0;
+    this.lastUsedEntry = null;
     this.cooldownMs = 60_000;
   }
 
   getClient() {
     const now = Date.now();
     const total = this.entries.length;
+    if (total === 0) throw new Error('Gemini API key not configured');
+
     for (let i = 0; i < total; i++) {
       const entry = this.entries[this.index % total];
       this.index = (this.index + 1) % total;
-      if (entry.rateLimitedUntil <= now) return entry;
+      if (entry.rateLimitedUntil <= now) {
+        this.lastUsedEntry = entry;
+        return entry;
+      }
     }
+
     // All keys are rate-limited — return the one whose cooldown expires soonest
     const soonest = [...this.entries].sort((a, b) => a.rateLimitedUntil - b.rateLimitedUntil)[0];
     const waitMs = soonest.rateLimitedUntil - now;
     console.warn(`[GeminiKeyPool] All keys rate-limited, soonest available in ${Math.ceil(waitMs / 1000)}s`);
+    this.lastUsedEntry = soonest;
     return soonest;
   }
 
   markRateLimited(entry, cooldownMs = this.cooldownMs) {
+    if (!entry) return;
     entry.rateLimitedUntil = Date.now() + cooldownMs;
-    console.warn(`[GeminiKeyPool] Key ${entry.key} sidelined, cooldown ${cooldownMs}ms`);
+    console.warn(`[GeminiKeyPool] Key ${entry.key} (slot ${entry.slot}) sidelined, cooldown ${cooldownMs}ms`);
   }
 }
 
@@ -129,12 +139,12 @@ if (keys.length > 0) {
 // ─── Model Configuration ──────────────────────────────────────
 // Primary models per tier. 3-pro is deprecated March 9 2026 → migrated to 3.1-pro.
 const MODELS = {
-  fast: 'gemini-2.5-flash',
+  fast: process.env.GEMINI_MODEL_FAST || 'gemini-3.1-flash-lite',
   // Lower-latency tier for structurally-simple, quality-tolerant calls
-  // (page summaries, module outlines). ~30-50% faster per call than 'fast'.
-  fast_lite: 'gemini-2.5-flash-lite',
-  standard: 'gemini-3.1-flash-lite',
-  advanced: 'gemini-3.1-pro-preview', // 2.0 Flash is currently very strong, use exp for advanced features
+  // (page summaries, module outlines). ~30-50% faster per call.
+  fast_lite: process.env.GEMINI_MODEL_FAST_LITE || 'gemini-3.1-flash-lite',
+  standard: process.env.GEMINI_MODEL_STANDARD || 'gemini-3.1-flash-lite',
+  advanced: process.env.GEMINI_MODEL_ADVANCED || 'gemini-2.5-flash',
   imageGen: [
     'gemini-2.5-flash-image', // Supports image generation in some versions
     'gemini-3-pro-image-preview',
@@ -159,12 +169,11 @@ const FALLBACK_MODELS = {
   // tokens otherwise consume the output budget and truncate the JSON). Leaving it
   // here would produce a failure that only appears once the models above it are
   // rate limited, i.e. under load.
-  fast: ['gemini-2.5-flash', 'gemini-2.5-flash-lite'],
-  fast_lite: ['gemini-2.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash'],
-  standard: ['gemini-2.5-flash', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'],
+  fast: ['gemini-2.5-flash-lite', 'gemini-2.5-flash'],
+  fast_lite: ['gemini-2.5-flash-lite', 'gemini-2.5-flash'],
+  standard: ['gemini-2.5-flash-lite', 'gemini-2.5-flash'],
   advanced: [
-    'gemini-3.1-flash-lite',   // free tier, reliable — try before burning paid-only quota
-    'gemini-2.5-flash',
+    'gemini-3.1-flash-lite',
     'gemini-2.5-flash-lite',
   ],
 };
@@ -477,9 +486,8 @@ async function withRetryOnRateLimit(fn, maxRetries = 3, priority = 0) {
           // gets a long cooldown, not the short one used for a transient rate
           // limit — retrying it every 60s would just keep failing forever.
           if (rateLimited || invalidKey) {
-            const total = keyPool.entries.length;
-            const usedIdx = (keyPool.index - 1 + total) % total;
-            keyPool.markRateLimited(keyPool.entries[usedIdx], invalidKey ? 24 * 60 * 60_000 : undefined);
+            const targetEntry = keyPool.lastUsedEntry || keyPool.entries[0];
+            keyPool.markRateLimited(targetEntry, invalidKey ? 24 * 60 * 60_000 : undefined);
           }
 
           // Mark the specific model as unhealthy so getGenerativeModel() auto-falls
@@ -562,6 +570,7 @@ const genAI = keyPool ? new Proxy({}, {
 module.exports = {
   genAI,
   keyPool,
+  GeminiKeyPool,
   requestQueue,
   getGenerativeModel,
   getSearchGroundedModel,

@@ -23,7 +23,8 @@ async function queryChat(req, res, next) {
     const { data: recentRows } = await histQuery;
     const recentMessages = (recentRows || []).reverse();
 
-    const { answer, sources, webSources } = await queryWithRAG(query, documentId || null, recentMessages, userId);
+    const { answer, sources, webSources, suggestSolver, verification, agentTrace, pipelineTrace } =
+      await queryWithRAG(query, documentId || null, recentMessages, userId);
 
     const message = {
       id: uuidv4(),
@@ -31,6 +32,10 @@ async function queryChat(req, res, next) {
       answer,
       sources,
       webSources: webSources || [],
+      suggestSolver: suggestSolver || false,
+      verification: verification || null,
+      agentTrace: agentTrace || null,
+      pipelineTrace: pipelineTrace || null,
       documentId: documentId || null,
       timestamp: new Date().toISOString(),
     };
@@ -156,11 +161,24 @@ async function streamQuery(req, res, next) {
       if (event.type === 'text') {
         fullAnswer += event.text;
         writeEvent(event);
+      } else if (event.type === 'correction') {
+        fullAnswer = event.text;
+        writeEvent(event);
       } else if (event.type === 'done') {
         finalSources = event.sources || [];
         finalWebSources = event.webSources || [];
         finalSuggestSolver = event.suggestSolver || false;
-        writeEvent({ type: 'done', id: messageId, timestamp, sources: finalSources, webSources: finalWebSources, suggestSolver: finalSuggestSolver });
+        writeEvent({
+          type: 'done',
+          id: messageId,
+          timestamp,
+          sources: finalSources,
+          webSources: finalWebSources,
+          suggestSolver: finalSuggestSolver,
+          verification: event.verification || null,
+          agentTrace: event.agentTrace || null,
+          pipelineTrace: event.pipelineTrace || null,
+        });
       }
     }
 

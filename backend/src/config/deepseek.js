@@ -70,4 +70,29 @@ async function callDeepSeekChat(systemPrompt, userPrompt) {
   return completion.choices[0].message.content || '';
 }
 
-module.exports = { isDeepSeekAvailable, callDeepSeekR1, callDeepSeekChat };
+async function* streamDeepSeekChat(systemPrompt, userPrompt, model = 'deepseek-chat') {
+  if (!client) throw new Error('DeepSeek client not initialized');
+
+  const messages = [];
+  if (systemPrompt) messages.push({ role: 'system', content: systemPrompt });
+  messages.push({ role: 'user', content: userPrompt || systemPrompt });
+
+  const stream = await callWithRetry(() =>
+    client.chat.completions.create({
+      model,
+      messages,
+      stream: true,
+    })
+  );
+
+  for await (const chunk of stream) {
+    const delta = chunk.choices?.[0]?.delta?.content;
+    if (delta) {
+      yield { type: 'text', text: delta };
+    }
+  }
+
+  yield { type: 'meta', model, provider: 'deepseek' };
+}
+
+module.exports = { isDeepSeekAvailable, callDeepSeekR1, callDeepSeekChat, streamDeepSeekChat };

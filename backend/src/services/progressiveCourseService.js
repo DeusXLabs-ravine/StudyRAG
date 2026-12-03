@@ -55,17 +55,32 @@ const FILL_TIMEOUT_MS = 5 * 60 * 1000;
  * page recovers enough of it to orient a student — and, unlike the model's
  * parametric guess, it is genuinely derived from their document.
  */
-function deriveHeadings(pages, limit = 40) {
+function deriveHeadings(pages = [], fallbackText = '', limit = 40) {
   const headings = [];
-  for (const p of pages) {
-    // A trailing full stop marks prose; question marks do not — plenty of real
-    // headings are questions ("1.1 What Is a Feature?").
-    const line = String(p.text || '')
-      .split('\n')
-      .map(l => l.trim())
-      .find(l => l.length >= 3 && l.length <= 80 && !/\.$/.test(l));
-    if (line && !headings.includes(line)) headings.push(line);
-    if (headings.length >= limit) break;
+  if (Array.isArray(pages) && pages.length > 0) {
+    for (const p of pages) {
+      // A trailing full stop marks prose; question marks do not — plenty of real
+      // headings are questions ("1.1 What Is a Feature?").
+      const line = String(p.text || '')
+        .split('\n')
+        .map(l => l.trim())
+        .find(l => l.length >= 3 && l.length <= 80 && !/\.$/.test(l));
+      if (line && !headings.includes(line)) headings.push(line);
+      if (headings.length >= limit) break;
+    }
+    if (headings.length > 0) return headings;
+  }
+
+  if (fallbackText && typeof fallbackText === 'string') {
+    const lines = fallbackText.split('\n').map(l => l.trim()).filter(Boolean);
+    for (const line of lines) {
+      const mdMatch = line.match(/^#{1,6}\s+(.+)$/);
+      const candidate = mdMatch ? mdMatch[1].trim() : line;
+      if (candidate.length >= 3 && candidate.length <= 80 && (mdMatch || !/\.$/.test(candidate))) {
+        if (!headings.includes(candidate)) headings.push(candidate);
+        if (headings.length >= limit) break;
+      }
+    }
   }
   return headings;
 }
@@ -94,7 +109,11 @@ async function generateIntroModule(docId, { title, headings, userId, mission }) 
     const model = getGenerativeModel('fast_lite');
     return model.generateContent({
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { maxOutputTokens: 2048, temperature: 0.4 },
+      generationConfig: {
+        maxOutputTokens: 2048,
+        temperature: 0.4,
+        thinkingConfig: { thinkingBudget: 0 },
+      },
     });
   }, 2, 1);
 
@@ -156,7 +175,11 @@ async function upgradeIntroModule(docId, userId) {
       const model = getGenerativeModel('fast_lite');
       return model.generateContent({
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { maxOutputTokens: 2048, temperature: 0.4 },
+        generationConfig: {
+          maxOutputTokens: 2048,
+          temperature: 0.4,
+          thinkingConfig: { thinkingBudget: 0 },
+        },
       });
     }, 2, 1);
 
@@ -328,8 +351,7 @@ async function generateCourseProgressive(docId, documentText, userId, opts = {})
   // tiny — so the student is reading before the map even appears.
   const introPromise = (async () => {
     try {
-      if (!opts.pages || !opts.pages.length) return null;
-      const headings = deriveHeadings(opts.pages);
+      const headings = deriveHeadings(opts.pages || [], documentText);
 
       // The document's name lives in the documents.original_name COLUMN, not in
       // extracted_metadata (which holds only { info, pages }). Reading it from
@@ -365,29 +387,29 @@ async function generateCourseProgressive(docId, documentText, userId, opts = {})
   const skeletons = await insertSkeletonModules(docId, outline, 1, opts);
   log(`course map visible (${skeletons.length} skeletons)`);
 
-  await introPromise;
-
-  // Background: fill content. Deliberately not awaited so the upload pipeline
-  // is released as soon as the map exists.
+  // Background: fill content IMMEDIATELY (do not wait for introPromise to finish)
+  // so Module 1 starts generating the instant skeletons exist.
   setImmediate(async () => {
     try {
-      // Queue-driven rather than a fixed batch list, so that a module the student
-      // opens mid-generation genuinely jumps ahead: each worker claims the next
-      // pending modules ordered by prioritised-first, then document order. A
-      // precomputed batch list would ignore prioritised_at entirely.
+      // Module 1 Fast Lane: claim ONLY 1 module (Module 1) so the student gets
+      // their first full lesson 3-4x faster instead of waiting for a 3-4 module batch.
+      const firstModuleFastLane = (async () => {
+        const firstClaim = await claimNextModuleBatch(docId, 1);
+        if (firstClaim && firstClaim.length > 0) {
+          const startIdx = Math.max(0, outline.findIndex(o => o.title === firstClaim[0].title));
+          await fillSkeletonBatch(firstClaim, segments[0], outline, startIdx, profile, pedagogyOpts);
+          log('Module 1 fast lane ready');
+        }
+      })();
+
+      // Queue-driven peer workers fill remaining modules in parallel.
       const worker = async () => {
-        // Per-worker, and reset on every successful claim. Shared across the pool
-        // it would be a bug: a handful of lost races spread over the whole run
-        // would retire every worker while modules were still unwritten.
         let lostRaces = 0;
 
         for (;;) {
           const mine = await claimNextModuleBatch(docId, BATCH_SIZE);
           if (mine === null) return; // queue is empty — nothing left to claim
           if (!mine.length) {
-            // Another worker won this race. Retire only after losing repeatedly
-            // in a row, which means the queue is genuinely being drained by peers
-            // rather than that this worker has been unlucky over a long run.
             if (++lostRaces > 20) return;
             continue;
           }
@@ -399,7 +421,10 @@ async function generateCourseProgressive(docId, documentText, userId, opts = {})
       };
 
       const workerCount = Math.max(1, Math.min(BATCH_CONCURRENCY, Math.ceil(skeletons.length / BATCH_SIZE)));
-      await Promise.all(Array.from({ length: workerCount }, () => worker()));
+      await Promise.all([
+        firstModuleFastLane,
+        ...Array.from({ length: workerCount }, () => worker()),
+      ]);
       log('all content filled');
 
       await reapStalledSkeletons(docId);
@@ -408,6 +433,8 @@ async function generateCourseProgressive(docId, documentText, userId, opts = {})
       console.error(`[progressive] Background fill failed: ${err.message}`);
     }
   });
+
+  await introPromise;
 
   return { moduleCount: skeletons.length, totalSegments: segments.length };
 }
