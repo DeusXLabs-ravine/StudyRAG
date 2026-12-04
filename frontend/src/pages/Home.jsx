@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, MessageCircle, ClipboardCheck, Layers, FileText, Upload, ArrowRight, Play, X } from 'lucide-react';
+import { Upload, Play, X, Check, ArrowRight, ChartLine, FlaskConical, Network } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import PublicShell from '../components/layout/PublicShell';
 import SageMark from '../components/ui/SageMark';
@@ -11,46 +11,16 @@ import { ArcadeEmbed } from '../components/common/ArcadeEmbed';
 
 const MotionDiv = motion.div;
 
-const features = [
-  {
-    icon: BookOpen,
-    title: 'Learn Mode',
-    text: 'Step-by-step learning modules auto-generated from your documents with periodic comprehension checks.',
-    demo: true,
-  },
-  {
-    icon: MessageCircle,
-    title: 'Chat Mode',
-    text: 'Natural language interface with your personal knowledge base. Get answers with direct source citations.',
-    demo: true,
-  },
-  {
-    icon: ClipboardCheck,
-    title: 'Quiz Mode',
-    text: 'Verify mastery with dynamically generated assessments that adapt to your knowledge gaps.',
-    demo: true,
-  },
-  {
-    icon: Layers,
-    title: 'Flashcards',
-    text: 'AI-distilled study deck for quick review, powered by active recall and spaced repetition.',
-    demo: true,
-  },
-];
-
 const studyUseCases = [
   {
-    icon: FileText,
     title: 'Study from real course material',
     text: 'Upload textbooks, lecture slides, class notes, lab manuals, and research papers, then study from the exact material your class or project uses.',
   },
   {
-    icon: ClipboardCheck,
     title: 'Prepare for quizzes, tests, and exams',
     text: 'Turn dense reading into practice questions, revision modules, and flashcards so exam prep stays focused and measurable.',
   },
   {
-    icon: MessageCircle,
     title: 'Get AI help with source context',
     text: 'Ask follow-up questions, request summaries, or clarify difficult topics while staying anchored to the passages that matter.',
   },
@@ -262,12 +232,254 @@ const homeSchema = [
 ];
 
 const steps = [
-  { n: '1', title: 'Upload and index', text: 'Add PDFs, lecture notes, study guides or links. StudyRAG parses and indexes them.' },
-  { n: '2', title: 'Retrieve context', text: 'For every question, the passages most relevant to it are pulled from your material.' },
-  { n: '3', title: 'Learn and recall', text: 'Move into chat, quizzes and flashcards to understand concepts and remember them longer.' },
+  { n: '01', title: 'Upload and index', text: 'Add PDFs, lecture notes, study guides or links. StudyRAG parses and indexes them.' },
+  { n: '02', title: 'Retrieve context', text: 'For every question, the passages most relevant to it are pulled from your material.' },
+  { n: '03', title: 'Learn and recall', text: 'Move into chat, quizzes and flashcards to understand concepts and remember them longer.' },
 ];
 
-const H2 = 'font-wide text-2xl';
+const photo = (id, w) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&q=80&w=${w}`;
+const PHOTOS = {
+  hero: photo('1514369118554-e20d93546b30', 1400),
+  flashcards: photo('1598981457915-aea220950616', 1200),
+  students: photo('1792632201246-3d0995503d8a', 1000),
+};
+
+const courses = [
+  { name: 'Macroeconomics', progress: 72, chip: 'Module 5 of 12', icon: ChartLine, art: 'bg-[linear-gradient(140deg,#86CEFB,#5AAEF8_45%,#3E95F2)] text-white', ring: '#3E95F2' },
+  { name: 'Organic Chemistry', progress: 41, chip: '18 cards due', icon: FlaskConical, art: 'bg-[#D4F25A] text-[#0E1116]', ring: '#84A80F' },
+  { name: 'Data Structures', progress: 90, chip: 'Quiz 8 / 10', icon: Network, art: 'bg-[#0E1116] text-white', ring: '#3E95F2' },
+];
+
+// Display type for this page: wide Archivo at its heaviest.
+const HD = 'font-wide !font-[900] !tracking-[-0.035em]';
+const H2 = `${HD} text-[clamp(32px,4vw,52px)] leading-[0.95]`;
+const TILE = 'relative overflow-hidden rounded-[22px] bg-[#F2F4F6]';
+const BTN_BLUE = 'btn btn-lg bg-[#2A72E0] text-white hover:bg-[#1F62CC] hover:text-white';
+const MODE_TITLE = `${HD} text-[28px] !tracking-[-0.025em]`;
+
+function TryIt({ mode, onOpen, className }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(mode)}
+      aria-label={`Try ${mode.replace(' Mode', '')}`}
+      className={`inline-flex h-8 items-center gap-1 self-start rounded-full px-3 text-xs font-semibold ${className}`}
+    >
+      Try it
+      <ArrowRight className="h-3 w-3" />
+    </button>
+  );
+}
+
+function Dialog({ open, onClose, className, children }) {
+  return (
+    <AnimatePresence>
+      {open && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
+          <MotionDiv
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={onClose}
+            className="absolute inset-0 bg-ink/60"
+          />
+          <MotionDiv
+            initial={{ opacity: 0, scale: 0.97, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.97, y: 12 }}
+            transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+            className={`relative z-10 w-full overflow-hidden rounded-[20px] bg-white shadow-[0_16px_40px_rgba(11,18,32,0.14)] ${className}`}
+          >
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close demo"
+              className="btn btn-soft btn-icon absolute right-4 top-4 z-[120]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            {children}
+          </MotionDiv>
+        </div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function HeroShot() {
+  return (
+    <div aria-hidden="true" className={`${TILE} flex min-h-[460px] flex-col justify-between gap-4 !bg-[#D9DEE3] p-[18px]`}>
+      <img src={PHOTOS.hero} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
+      <div className="relative flex flex-wrap items-start justify-between gap-2.5">
+        <div className="flex items-end gap-4 rounded-[18px] bg-[#0E1116]/70 px-4 py-3.5 text-white backdrop-blur-md">
+          <div>
+            <div className="text-xs text-[#C9D0DA]">This week&rsquo;s quizzes</div>
+            <div className={`${HD} mt-1.5 text-[30px] leading-none`}>8 / 10</div>
+            <div className="mt-1 text-[11px] text-[#C9D0DA]">Macroeconomics</div>
+          </div>
+          <div className="flex h-14 items-end gap-[5px]">
+            <span className="h-[40%] w-3.5 rounded bg-white/30" />
+            <span className="h-[55%] w-3.5 rounded bg-white/30" />
+            <span className="h-[48%] w-3.5 rounded bg-white/30" />
+            <span className="h-full w-3.5 rounded bg-[#D4F25A]" />
+          </div>
+        </div>
+        <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-xs font-semibold">
+          <span className="h-2 w-2 rounded-full bg-[#2A72E0]" />
+          Module 5 of 12
+        </span>
+      </div>
+      <div className="relative flex max-w-[420px] flex-col gap-2 self-end">
+        <div className="max-w-[85%] self-end rounded-[14px] rounded-br-[4px] bg-[#2A72E0] px-3.5 py-2.5 text-[13px] leading-normal text-white shadow-[0_12px_30px_-12px_rgba(0,0,0,0.4)]">
+          What&rsquo;s the difference between fiscal and monetary policy?
+        </div>
+        <div className="flex flex-col gap-2 rounded-2xl bg-white px-4 py-3.5 text-[13px] leading-[1.6] text-gray-800 shadow-[0_20px_40px_-16px_rgba(0,0,0,0.45)]">
+          <div className="flex items-center gap-2">
+            <span className="grid h-[22px] w-[22px] place-items-center rounded-full bg-[#0E1116] text-white"><SageMark size={13} /></span>
+            <span className="text-xs font-semibold text-[#0E1116]">Sage</span>
+          </div>
+          <p>
+            <b>Fiscal policy</b> is the government changing taxes and spending. <b>Monetary policy</b> is the central bank changing interest rates and the money supply.
+            <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded bg-sky-100 align-[1px] text-[10px] font-bold text-sky-800">1</span>
+          </p>
+          <div className="rounded-lg bg-[#F2F4F6] px-2.5 py-2 text-xs text-gray-500">
+            <b className="text-[#0E1116]">1 &middot; Macroeconomics Lecture 6, slide 12</b>
+            <br />
+            &ldquo;Fiscal policy operates through the government budget&hellip;&rdquo;
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CourseCard({ name, progress, chip, icon, art, ring }) {
+  const Icon = icon;
+  return (
+    <div className="flex flex-col gap-3 rounded-[18px] border border-[#E5E8EC] p-2 pb-3.5">
+      <div className={`grid h-[72px] place-items-center rounded-xl ${art}`}>
+        <Icon className="h-[30px] w-[30px]" strokeWidth={1.8} />
+      </div>
+      <span className="px-1.5 text-sm font-semibold leading-[1.3]">{name}</span>
+      <div className="flex items-center gap-2 px-1.5">
+        <svg width="30" height="30" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="14" fill="none" stroke="#E5E8EC" strokeWidth="4" />
+          <circle cx="18" cy="18" r="14" fill="none" stroke={ring} strokeWidth="4" strokeLinecap="round" strokeDasharray={`${Math.round(progress * 0.88)} 88`} transform="rotate(-90 18 18)" />
+        </svg>
+        <div>
+          <div className="text-[11px] text-gray-500">Progress</div>
+          <div className="text-[13px] font-bold">{progress}%</div>
+        </div>
+      </div>
+      <div className="px-1.5">
+        <span className="rounded-full bg-[#F2F4F6] px-2 py-[3px] text-[11px] text-gray-500">{chip}</span>
+      </div>
+    </div>
+  );
+}
+
+function FourModes({ onOpen }) {
+  const check = (
+    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#2A72E0] text-white">
+      <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
+    </span>
+  );
+
+  return (
+    <section id="features" className="flex flex-col gap-3.5 pt-10">
+      <div className="flex flex-wrap items-end justify-between gap-4 px-1.5">
+        <h2 className={H2}>Four ways<br />to study</h2>
+        <p className="max-w-[320px] text-sm leading-[1.55] text-gray-500">
+          One upload feeds all four. Switch modes whenever the material needs a different angle.
+        </p>
+      </div>
+
+      <div className="grid gap-3.5 min-[901px]:grid-cols-6">
+        <div className={`${TILE} grid items-center gap-[22px] bg-[linear-gradient(140deg,#86CEFB,#5AAEF8_45%,#3E95F2)] p-6 text-[#0B1A33] [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))] min-[901px]:col-span-4`}>
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-semibold">01</span>
+            <h3 className={MODE_TITLE}>Learn</h3>
+            <p className="text-sm leading-[1.55] text-[#14294A]">Step-by-step modules generated from your documents, with comprehension checks along the way.</p>
+            <TryIt mode="Learn Mode" onOpen={onOpen} className="bg-white text-[#0E1116]" />
+          </div>
+          <div aria-hidden="true" className="flex rotate-[1.5deg] flex-col gap-0.5 rounded-2xl bg-white p-3.5 text-[13px] text-[#0E1116] shadow-[0_20px_40px_-20px_rgba(0,0,0,0.45)]">
+            {['Aggregate demand', 'The multiplier effect'].map((done) => (
+              <div key={done} className="flex items-center gap-2.5 px-1 py-2">
+                {check}
+                <span className="text-gray-500 line-through">{done}</span>
+              </div>
+            ))}
+            <div className="flex items-center gap-2.5 rounded-[10px] bg-[#E8F3FE] px-2.5 py-2">
+              <span className="h-5 w-5 shrink-0 rounded-full shadow-[inset_0_0_0_2px_#2A72E0]" />
+              <span className="font-semibold">Fiscal vs monetary policy</span>
+              <span className="ml-auto whitespace-nowrap text-[11px] font-semibold text-[#1F62CC]">In progress</span>
+            </div>
+            <div className="flex items-center gap-2.5 px-1 py-2">
+              <span className="h-5 w-5 shrink-0 rounded-full shadow-[inset_0_0_0_2px_#D5DAE0]" />
+              <span className="text-gray-500">Inflation targeting</span>
+            </div>
+          </div>
+        </div>
+
+        <div className={`${TILE} flex flex-col gap-2 !bg-[#0E1116] p-6 text-white min-[901px]:col-span-2`}>
+          <span className="text-xs font-semibold text-[#9AA3B0]">02</span>
+          <h3 className={MODE_TITLE}>Chat</h3>
+          <p className="text-sm leading-[1.55] text-[#B8C0CC]">Ask questions about your material and get answers that cite the page they came from.</p>
+          <TryIt mode="Chat Mode" onOpen={onOpen} className="bg-white text-[#0E1116]" />
+          <div aria-hidden="true" className="mt-auto flex flex-col items-start gap-1.5 pt-3.5">
+            {['Lecture 6, slide 12', 'Textbook ch. 9, p. 214'].map((source, i) => (
+              <span key={source} className="inline-flex items-center gap-1.5 rounded-lg bg-[#1C222B] px-2.5 py-1.5 text-xs text-[#DCE2EA]">
+                <span className="rounded bg-[#2A72E0] px-[5px] py-px text-[10px] font-bold text-white">{i + 1}</span>
+                {source}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className={`${TILE} flex flex-col gap-4 !bg-[#D4F25A] p-6 min-[901px]:col-span-3`}>
+          <div className="flex flex-col gap-2 text-[#2E3A0B]">
+            <span className="text-xs font-semibold">03</span>
+            <h3 className={`${MODE_TITLE} text-[#0E1116]`}>Quiz</h3>
+            <p className="text-sm leading-[1.55]">Adaptive questions that focus on the topics you keep missing.</p>
+            <TryIt mode="Quiz Mode" onOpen={onOpen} className="bg-[#0E1116] text-white" />
+          </div>
+          <div aria-hidden="true" className="mt-auto flex flex-col gap-1.5 rounded-2xl bg-white p-3.5 text-[13px]">
+            <span className="mb-1 font-semibold">Who sets the base interest rate?</span>
+            <span className="rounded-[10px] px-3 py-[9px] text-gray-500 shadow-[inset_0_0_0_1px_#E5E8EC]">The Treasury</span>
+            <span className="flex justify-between rounded-[10px] bg-[#E8F3FE] px-3 py-[9px] font-semibold shadow-[inset_0_0_0_1.5px_#2A72E0]">
+              The central bank <Check className="h-3.5 w-3.5 text-[#2A72E0]" strokeWidth={3} />
+            </span>
+            <span className="rounded-[10px] px-3 py-[9px] text-gray-500 shadow-[inset_0_0_0_1px_#E5E8EC]">Parliament</span>
+          </div>
+        </div>
+
+        <div className={`${TILE} flex flex-col gap-4 !bg-[#3A3F47] p-6 text-white min-[901px]:col-span-3`}>
+          <img src={PHOTOS.flashcards} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(14,17,22,0.78),rgba(14,17,22,0.35)_55%,rgba(14,17,22,0.15))]" />
+          <div className="relative flex flex-col gap-2">
+            <span className="text-xs font-semibold text-[#DCE2EA]">04</span>
+            <h3 className={MODE_TITLE}>Flashcards</h3>
+            <p className="text-sm leading-[1.55] text-[#E8ECF1]">Decks distilled from your notes, scheduled with spaced repetition.</p>
+            <TryIt mode="Flashcards" onOpen={onOpen} className="bg-white text-[#0E1116]" />
+          </div>
+          <div aria-hidden="true" className="relative mt-auto pt-2 text-[#0E1116]">
+            <div className="absolute left-3.5 right-3.5 top-0 h-[30px] rounded-[14px] bg-white/55" />
+            <div className="relative flex flex-col items-center gap-3.5 rounded-2xl bg-white px-3.5 pb-3.5 pt-[18px] text-center">
+              <span className="text-[11px] text-gray-500">18 due today</span>
+              <span className="text-[15px] font-semibold">What does a contractionary fiscal policy do?</span>
+              <div className="flex w-full gap-1.5 text-xs font-semibold">
+                <span className="flex-1 rounded-[10px] bg-[#F2F4F6] p-2">Again</span>
+                <span className="flex-1 rounded-[10px] bg-[#F2F4F6] p-2">Good</span>
+                <span className="flex-1 rounded-[10px] bg-[#0E1116] p-2 text-white">Easy</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export default function Home() {
   const { initialize } = useAuthStore();
@@ -277,7 +489,7 @@ export default function Home() {
   useEffect(() => { initialize(); }, [initialize]);
 
   return (
-    <PublicShell sheetClassName="gap-9">
+    <PublicShell footerClassName="mx-auto w-full max-w-[1240px]" sheetClassName="mx-auto w-full max-w-[1240px] !gap-3.5 !rounded-[30px] !px-4 !pb-4">
       <SEO
         title="AI Study Platform for Notes, PDFs, Flashcards, and Exam Prep"
         description="StudyRAG turns lecture notes, PDFs, textbooks, and research papers into grounded AI chat, study modules, quizzes, and flashcards for exam prep and deep understanding."
@@ -295,119 +507,110 @@ export default function Home() {
         schema={homeSchema}
       />
 
-      <section className="grid items-center gap-7 [grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))]">
-        <div className="stagger flex flex-col gap-4">
-          <h1 className="font-wide text-[clamp(36px,4.4vw,54px)] leading-none [text-wrap:balance]" style={{ letterSpacing: '-0.03em' }}>
-            Master any subject from your own notes.
-          </h1>
-          <p className="max-w-[440px] text-[15px] leading-[1.55] text-gray-500 [text-wrap:pretty]">
-            Upload lecture slides, textbooks and PDFs. StudyRAG turns them into guided lessons, source-cited chat, quizzes and flashcards built for exam prep.
-          </p>
-          <div className="mt-1 flex flex-wrap gap-1.5">
-            <Link to="/documents" className="btn btn-primary btn-lg gap-1.5 hover:text-white">
-              <Upload className="h-4 w-4" />
-              Upload a document
-            </Link>
-            <button type="button" onClick={() => setShowArcade(true)} className="btn btn-soft btn-lg gap-1.5">
-              <Play className="h-4 w-4" />
-              Watch demo
-            </button>
-          </div>
-          <span className="text-xs text-gray-400">Free plan includes 3 documents and 75 chats a month.</span>
-        </div>
-
-        <div className="rise flex flex-col gap-2 rounded-[20px] bg-[#EEF3F8] p-3.5" style={{ animationDelay: '80ms' }} aria-hidden="true">
-          <div className="max-w-[80%] self-end rounded-[14px] rounded-br-[4px] bg-white px-3.5 py-2.5 text-[13px] leading-normal">
-            What&apos;s the difference between fiscal and monetary policy?
-          </div>
-          <div className="flex flex-col gap-2 rounded-[14px] bg-white px-4 py-3.5 text-[13px] leading-[1.6] text-gray-800">
-            <div className="flex items-center gap-2">
-              <span className="grid h-[22px] w-[22px] place-items-center rounded-full bg-ink text-white"><SageMark size={13} /></span>
-              <span className="text-xs font-semibold text-ink">Sage</span>
-            </div>
-            <p>
-              <b>Fiscal policy</b> is the government changing taxes and spending. <b>Monetary policy</b> is the central bank changing interest rates and the money supply.
-              <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded bg-sky-100 align-[1px] text-[10px] font-bold text-sky-800">1</span>
+      <section className="grid gap-3.5 min-[901px]:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+        <div className="flex flex-col gap-3.5">
+          <div className="stagger flex flex-1 flex-col justify-center gap-5 px-[18px] pb-7 pt-10">
+            <h1 className={`${HD} text-[clamp(40px,5.2vw,70px)] leading-[0.95] [text-wrap:balance]`}>
+              Master any subject from your own notes.
+            </h1>
+            <p className="max-w-[400px] text-[15px] leading-[1.55] text-gray-500 [text-wrap:pretty]">
+              Upload lecture slides, textbooks and PDFs. StudyRAG turns them into guided lessons, source-cited chat, quizzes and flashcards built for exam prep.
             </p>
-            <div className="rounded-lg bg-[#F6F8FA] px-2.5 py-2 text-xs text-gray-500">
-              <b className="text-ink">1 · Macroeconomics Lecture 6, slide 12</b>
-              <br />
-              &ldquo;Fiscal policy operates through the government budget…&rdquo;
+            <div className="flex flex-wrap gap-1.5">
+              <Link to="/documents" className={BTN_BLUE}>
+                <Upload className="h-4 w-4" />
+                Upload a document
+              </Link>
+              <Link to="/pricing" className="btn btn-soft btn-lg">See pricing</Link>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-2">
-            {[['Quiz', '8 / 10'], ['Cards due', '18'], ['Module', '5 of 12']].map(([label, value]) => (
-              <div key={label} className="rounded-xl bg-white px-3 py-2.5">
-                <div className="text-[11px] text-gray-500">{label}</div>
-                <div className="mt-0.5 text-[13px] font-semibold">{value}</div>
+          <div className="grid gap-2.5 min-[561px]:grid-cols-3">
+            <div className={`${TILE} flex min-h-[120px] flex-col justify-between !bg-[#D4F25A] p-4 text-xs text-[#2E3A0B]`}>
+              <span>Free plan</span>
+              <div>
+                <div className={`${HD} text-[34px] leading-none text-[#0E1116]`}>3</div>
+                <div className="mt-1">documents</div>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="features" className="flex flex-col gap-3.5">
-        <h2 className={H2}>Four ways to study</h2>
-        <div className="stagger grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
-          {features.map((item, i) => (
+            </div>
+            <div className={`${TILE} flex min-h-[120px] flex-col justify-between p-4 text-xs text-gray-500`}>
+              <span>Every month</span>
+              <div>
+                <div className={`${HD} text-[34px] leading-none text-[#0E1116]`}>75</div>
+                <div className="mt-1">chats, no card needed</div>
+              </div>
+            </div>
             <button
-              key={item.title}
               type="button"
-              onClick={() => setActivePreview(item.title)}
-              className="group flex flex-col gap-1.5 rounded-2xl bg-tile p-4 text-left transition-[background-color,scale] duration-150 hover:bg-[#EBEFF4] active:scale-[0.98]"
+              onClick={() => setShowArcade(true)}
+              className="flex min-h-[120px] flex-col justify-between rounded-[22px] bg-[#0E1116] p-4 text-left text-white"
             >
-              <span className="text-[11px] font-bold tabular-nums text-sky-700">{String(i + 1).padStart(2, '0')}</span>
-              <span className="text-[15px] font-semibold">{item.title.replace(' Mode', '')}</span>
-              <span className="text-[13px] leading-normal text-gray-500 [text-wrap:pretty]">{item.text}</span>
-              <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-sky-700">
-                Try it
-                <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" />
+              <span className="text-[13px] font-semibold">Watch demo</span>
+              <span className="flex w-full items-end justify-between gap-2">
+                <span className="text-xs text-[#B8C0CC]">See it in action</span>
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-[#0E1116]">
+                  <Play className="h-3 w-3 fill-current" />
+                </span>
               </span>
             </button>
-          ))}
+          </div>
+        </div>
+
+        <div className="rise flex flex-col gap-3.5" style={{ animationDelay: '80ms' }}>
+          <HeroShot />
+          <div aria-hidden="true" className="flex flex-col gap-3.5">
+            <span className={`${HD} px-1 pt-1 text-[22px] !tracking-[-0.025em]`}>Pick up where you left off</span>
+            <div className="grid gap-2.5 min-[561px]:grid-cols-3">
+              {courses.map((course) => <CourseCard key={course.name} {...course} />)}
+            </div>
+          </div>
         </div>
       </section>
 
-      <section className="grid gap-7 border-t border-gray-100 pt-8 [grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))]">
-        <div className="flex flex-col gap-2.5">
-          <h2 className={`${H2} leading-[1.05]`}>How it works</h2>
-          <p className="max-w-[320px] text-sm leading-[1.55] text-gray-500">
+      <FourModes onOpen={setActivePreview} />
+
+      <section className="grid gap-7 px-1.5 pb-2 pt-12 [grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))]">
+        <div className="flex flex-col gap-3">
+          <h2 className={H2}>How it<br />works</h2>
+          <p className="max-w-[300px] text-sm leading-[1.55] text-gray-500">
             Answers stay close to your material instead of drifting into generic guesses.
           </p>
         </div>
-        <div className="flex flex-col">
-          {steps.map((s) => (
-            <div key={s.n} className="grid gap-3 border-b border-gray-100 py-3.5 [grid-template-columns:44px_minmax(0,1fr)]">
-              <span className="font-wide text-xl text-[#A9B3C4]">{s.n}</span>
-              <div>
-                <div className="text-[15px] font-semibold">{s.title}</div>
-                <div className="mt-0.5 text-[13px] leading-normal text-gray-500">{s.text}</div>
-              </div>
-            </div>
-          ))}
-        </div>
+        {steps.map((s) => (
+          <div key={s.n} className="flex flex-col gap-2.5 border-t-2 border-[#0E1116] pt-4">
+            <span className={`${HD} text-[15px] !tracking-normal`}>{s.n}</span>
+            <h3 className="text-[17px] font-bold">{s.title}</h3>
+            <p className="text-sm leading-[1.55] text-gray-500">{s.text}</p>
+          </div>
+        ))}
       </section>
 
-      <section className="flex flex-col gap-3.5">
-        <h2 className={H2}>Built for how students study</h2>
-        <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
+      <section className="grid items-center gap-9 px-1.5 pb-2 pt-10 min-[901px]:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+        <div className={`${TILE} flex min-h-[380px] items-end !bg-[#2B2F36] p-6`}>
+          <img src={PHOTOS.students} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(14,17,22,0.85),rgba(14,17,22,0.2)_60%,transparent)]" />
+          <h2 className={`${HD} relative text-[clamp(30px,3.4vw,46px)] leading-[0.95] text-white`}>Built for how students study</h2>
+        </div>
+        <div className="flex flex-col justify-center">
           {studyUseCases.map((u) => (
-            <div key={u.title} className="flex flex-col gap-1.5 rounded-2xl border border-line p-4">
-              <span className="text-[15px] font-semibold">{u.title}</span>
-              <span className="text-[13px] leading-normal text-gray-500 [text-wrap:pretty]">{u.text}</span>
+            <div key={u.title} className="grid gap-x-6 gap-y-2 border-b border-[#E5E8EC] py-[18px] [grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))]">
+              <h3 className="flex items-baseline gap-2.5 text-[17px] font-bold">
+                <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-[3px] bg-[#2A72E0]" />
+                {u.title}
+              </h3>
+              <p className="text-sm leading-[1.55] text-gray-500">{u.text}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="flex flex-col gap-3.5 border-t border-gray-100 pt-8">
+      <section className="flex flex-col gap-3.5 px-1.5 pt-12">
         <h2 className={H2}>Where StudyRAG fits</h2>
         <p className="max-w-[560px] text-sm leading-[1.55] text-gray-500">
           StudyRAG is strongest when your studying starts with your own material and you want one place to chat with it, understand it, test yourself on it and remember it. Other tools do other jobs well.
         </p>
         <div className="grid gap-x-7 [grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))]">
           {studyPlatformLandscape.map((p) => (
-            <div key={p.name} className="border-b border-gray-100 py-3">
+            <div key={p.name} className="border-b border-[#E5E8EC] py-3">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-sm font-semibold">{p.name}</span>
                 <span className="text-xs text-gray-500">{p.bestFor}</span>
@@ -418,11 +621,11 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="flex flex-col gap-3.5">
+      <section className="flex flex-col gap-3.5 px-1.5 pt-12">
         <h2 className={H2}>Questions and answers</h2>
         <div className="grid gap-x-7 [grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))]">
           {faqItems.map((item) => (
-            <article key={item.question} className="border-b border-gray-100 py-3.5">
+            <article key={item.question} className="border-b border-[#E5E8EC] py-3.5">
               <h3 className="text-[15px] font-semibold">{item.question}</h3>
               <p className="mt-1 text-[13px] leading-normal text-gray-500">{item.answer}</p>
             </article>
@@ -430,84 +633,30 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="flex flex-wrap items-center justify-between gap-5 rounded-[20px] bg-ink p-7 text-white">
-        <div>
-          <h2 className="font-wide text-[26px]">Bring your first document.</h2>
-          <p className="mt-1.5 text-sm text-[#A9B3C4]">Free to start. No card needed.</p>
+      <section className={`${TILE} mt-10 flex flex-wrap items-end justify-between gap-6 !bg-[#0E1116] px-8 py-11 text-white`}>
+        <div aria-hidden="true" className="absolute -right-10 -top-[60px] hidden min-[561px]:block h-[220px] w-[220px] rotate-[18deg] rounded-[40px] bg-[#D4F25A]" />
+        <div aria-hidden="true" className="absolute -top-[30px] right-[150px] hidden min-[561px]:block h-[90px] w-[90px] rounded-full bg-[#2A72E0]" />
+        <div className="relative flex flex-col gap-2.5">
+          <h2 className={`${HD} text-[clamp(34px,4.6vw,60px)] leading-[0.95]`}>Bring your first<br />document.</h2>
+          <p className="text-[15px] text-[#B8C0CC]">Free to start. No card needed.</p>
         </div>
-        <div className="flex gap-1.5">
-          <Link to="/documents" className="btn btn-lg bg-white text-ink hover:bg-gray-100 hover:text-ink">Get started</Link>
-          <Link to="/pricing" className="btn btn-lg bg-white/10 text-white hover:bg-white/15 hover:text-white">See pricing</Link>
+        <div className="relative flex flex-wrap gap-1.5">
+          <Link to="/documents" className={BTN_BLUE}>Get started</Link>
+          <Link to="/pricing" className="btn btn-lg bg-[#1C222B] text-white hover:text-white">See pricing</Link>
         </div>
       </section>
 
-      <AnimatePresence>
-        {showArcade && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
-            <MotionDiv
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              onClick={() => setShowArcade(false)}
-              className="absolute inset-0 bg-ink/60"
-            />
-            <MotionDiv
-              initial={{ opacity: 0, scale: 0.97, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 12 }}
-              transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-              className="relative z-10 w-full max-w-4xl overflow-hidden rounded-[20px] bg-white shadow-[0_16px_40px_rgba(11,18,32,0.14)]"
-            >
-              <button
-                type="button"
-                onClick={() => setShowArcade(false)}
-                aria-label="Close demo"
-                className="btn btn-soft btn-icon absolute right-4 top-4 z-[120]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-              <div className="p-4 sm:p-6">
-                <ArcadeEmbed />
-              </div>
-            </MotionDiv>
-          </div>
-        )}
-      </AnimatePresence>
+      <Dialog open={showArcade} onClose={() => setShowArcade(false)} className="max-w-4xl">
+        <div className="p-4 sm:p-6">
+          <ArcadeEmbed />
+        </div>
+      </Dialog>
 
-      <AnimatePresence>
-        {activePreview && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
-            <MotionDiv
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              onClick={() => setActivePreview(null)}
-              className="absolute inset-0 bg-ink/60"
-            />
-            <MotionDiv
-              initial={{ opacity: 0, scale: 0.97, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 12 }}
-              transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-              className="relative z-10 flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-[20px] bg-white shadow-[0_16px_40px_rgba(11,18,32,0.14)]"
-            >
-              <button
-                type="button"
-                onClick={() => setActivePreview(null)}
-                aria-label="Close demo"
-                className="btn btn-soft btn-icon absolute right-5 top-5 z-[120]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-              <div className="flex-1 overflow-y-auto overflow-x-hidden pt-4">
-                <FeatureLiveDemo mode={activePreview} onClose={() => setActivePreview(null)} />
-              </div>
-            </MotionDiv>
-          </div>
-        )}
-      </AnimatePresence>
+      <Dialog open={Boolean(activePreview)} onClose={() => setActivePreview(null)} className="flex max-h-[90vh] max-w-3xl flex-col">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden pt-4">
+          {activePreview && <FeatureLiveDemo mode={activePreview} onClose={() => setActivePreview(null)} />}
+        </div>
+      </Dialog>
     </PublicShell>
   );
 }
