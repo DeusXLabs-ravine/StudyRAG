@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { House, Library, MessageCircle, ChartNoAxesColumn, Settings, LogOut } from 'lucide-react';
+import { House, Library, MessageCircle, ChartNoAxesColumn, Settings, LogOut, GraduationCap, ClipboardList } from 'lucide-react';
 import BrandMark from '../ui/BrandMark';
 import useAuthStore from '../../store/authStore';
 
@@ -15,6 +15,25 @@ const ITEMS = [
   { to: '/chat', label: 'Chat', icon: MessageCircle, match: ['/chat'] },
   { to: '/me', label: 'Progress', icon: ChartNoAxesColumn, match: ['/me'] },
 ];
+
+// School accounts get a role-specific rail: students only practise what their
+// teacher assigned; teachers get the workspace. Everyone else keeps ITEMS.
+const TEACHER_ITEMS = [
+  { to: '/teach', label: 'Teach', icon: GraduationCap, match: ['/teach'] },
+  { to: '/library', label: 'Library', icon: Library, match: ['/library', '/document', '/study', '/quiz', '/flashcards', '/exam'] },
+  { to: '/chat', label: 'Chat', icon: MessageCircle, match: ['/chat'] },
+];
+const STUDENT_ITEMS = [
+  { to: '/assignments', label: 'Assignments', icon: ClipboardList, match: ['/assignments'] },
+  { to: '/chat', label: 'Chat', icon: MessageCircle, match: ['/chat'] },
+  { to: '/me', label: 'Progress', icon: ChartNoAxesColumn, match: ['/me'] },
+];
+
+function itemsFor(role) {
+  if (role === 'teacher' || role === 'school_admin') return TEACHER_ITEMS;
+  if (role === 'student') return STUDENT_ITEMS;
+  return ITEMS;
+}
 
 const SPRING = { type: 'spring', duration: 0.38, bounce: 0.14 };
 
@@ -54,7 +73,7 @@ export default function Rail() {
         <BrandMark className="h-[30px] w-[30px]" />
       </Link>
 
-      {ITEMS.map((item) => {
+      {itemsFor(profile?.school?.role).map((item) => {
         const { to, label, match } = item;
         const Icon = item.icon;
         const on = match.some((m) => pathname.startsWith(m));

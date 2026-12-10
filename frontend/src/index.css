@@ -615,3 +615,9 @@ html.a11y-cb-achromatopsia { filter: grayscale(1); }
 /* Waiting text breathes while Sage is thinking */
 .shimmer { color: #5B6576; animation: dim 1.6s ease-in-out infinite; }
 .a11y-reduced-motion .shimmer { animation: none; }
+
+/* Printable reports: hide app chrome, keep the page content. */
+@media print {
+  nav[aria-label="Main"] { display: none !important; }
+  body, main { background: #fff !important; }
+}

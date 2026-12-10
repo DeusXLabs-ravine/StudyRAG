@@ -19,6 +19,9 @@ import Settings from './pages/Settings';
 import About from './pages/About';
 import Features from './pages/Features';
 import AuthCallback from './pages/AuthCallback';
+import Teach from './pages/Teach';
+import Assignments from './pages/Assignments';
+import RoleRedirect from './components/auth/RoleRedirect';
 import { Toaster } from 'sonner';
 import AccessibilityEffects from './components/accessibility/AccessibilityEffects';
 import ReadingRuler from './components/accessibility/ReadingRuler';
@@ -59,6 +62,11 @@ export default function App() {
 
         {/* Protected app routes */}
         <Route element={<ProtectedLayout />}>
+          {/* School accounts: landing redirect by role, teacher workspace, student assignments */}
+          <Route path="/start" element={<RoleRedirect />} />
+          <Route path="/teach" element={<Teach />} />
+          <Route path="/assignments" element={<Assignments />} />
+
           {/* Core 4 destinations */}
           <Route path="/study" element={<Study />} />
           <Route path="/library" element={<Library />} />
