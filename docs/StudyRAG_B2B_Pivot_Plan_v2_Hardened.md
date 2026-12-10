@@ -67,6 +67,8 @@ Assumptions at Gemini 2.5 Flash-Lite list prices (US$0.10 per million input toke
 **Action:** the usage ledger records tokens, model, provider and feature per call. Set the go/no-go cost gate from measured pilot data, and cap per school per month.
 
 ### 2.7 Self-hosting risks (VPS)
+**Hosting decision (2026-12-10): VPS only for now, no Railway.** The Railway service stays parked until the on-premise (VPS) setup is complete. Revisit afterwards: Railway as primary with the VPS as a cold standby restored from off-site backups (a warm standby is not practical because Railway Postgres does not allow outside replication). Until then the single-VPS risks below apply in full, so the backup drill gate is the only protection and cannot be skipped.
+
 - **Single point of failure.** One 8 GB VPS shared with Coolify and other projects. The runbook says an off-server restore has never been tested.
 - **Backups.** Use a tool with point-in-time recovery (WAL-G or pgBackRest; one source claims pgBackRest is unmaintained, so confirm current status before choosing) to off-site object storage. Keep the encryption key off the server. Run a restore drill to a separate host and record the measured restore time. **Gate: no school onboards until one drill has passed and been timed.** Monitor the backup job, because backup failures are silent.
 - **Latency.** The VPS is in Sydney; expect several hundred milliseconds of round trip from Lagos (estimate, measure it). That is tolerable for generation but hurts the exam runner and the dashboard. Options: put a CDN in front for static assets; measure from Lagos; provision a new VPS in a European region if the numbers are bad. Decide with data in Phase 1.
