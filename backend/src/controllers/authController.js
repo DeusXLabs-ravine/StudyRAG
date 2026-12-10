@@ -1,10 +1,7 @@
 const supabase = require('../config/database');
-const { getSubscriptionSnapshotForUser } = require('../services/subscriptionService');
 
-async function serializeProfile(data, authUser) {
+async function serializeProfile(data) {
   if (!data) return null;
-
-  const subscription = await getSubscriptionSnapshotForUser(data.id, authUser?.email || data.email || null);
 
   return {
     id: data.id,
@@ -16,15 +13,7 @@ async function serializeProfile(data, authUser) {
     interests: data.interests || [],
     onboardingCompleted: data.onboarding_completed,
     createdAt: data.created_at,
-    subscription_tier: subscription.tier,
-    subscription_status: subscription.status,
-    subscription_end_date: subscription.endDate,
     document_count: data.document_count || 0,
-    isAdminGranted: subscription.isAdminGranted,
-    isUnlimited: subscription.isUnlimited,
-    planLabel: subscription.planLabel,
-    billing_tier: subscription.billingTier,
-    feature_access: subscription.featureAccess,
   };
 }
 
@@ -136,38 +125,4 @@ function syncTeachingLevel(level) {
     });
 }
 
-async function adminGrantTier(req, res, next) {
-  try {
-    const { email, tier } = req.body;
-    const validTiers = ['free', 'basic', 'pro', 'max'];
-
-    if (!email || !tier || !validTiers.includes(tier)) {
-      return res.status(400).json({ error: 'email and tier (free/basic/pro/max) are required' });
-    }
-
-    const { data: userData, error: userErr } = await supabase.auth.admin.getUserByEmail(email);
-    if (userErr || !userData?.user) {
-      return res.status(404).json({ error: `No user found with email: ${email}` });
-    }
-
-    const userId = userData.user.id;
-
-    const { error: profileErr } = await supabase
-      .from('profiles')
-      .update({
-        subscription_tier: tier,
-        subscription_status: tier === 'free' ? 'inactive' : 'active',
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', userId);
-
-    if (profileErr) throw profileErr;
-
-    console.log(`[Admin] Granted tier '${tier}' to ${email} by ${req.user.email}`);
-    res.json({ success: true, message: `Granted '${tier}' tier to ${email}` });
-  } catch (error) {
-    next(error);
-  }
-}
-
-module.exports = { getProfile, createProfile, updateProfile, adminGrantTier };
+module.exports = { getProfile, createProfile, updateProfile };
