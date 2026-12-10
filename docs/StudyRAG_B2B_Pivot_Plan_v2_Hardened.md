@@ -138,7 +138,7 @@ Not yet: ERP, parent portal, lesson-plan copilot, primary, Google Classroom sync
 **Phase 2 (about 22 Feb to 16 Apr 2027): pilot MVP**
 - Assessment Studio, approval flow, CBT runner, remediation, dashboard, PDF reports; original AO-tagged item bank for 3 to 4 subjects.
 - Load test at 300 concurrent students. Closed teacher alpha with one friendly department on fake or consented data.
-- The research suggests a 1 March Term 2 revision sprint. Skip it: the platform will not be ready, and the sprint would land on exam-year students. Use the term for the alpha instead.
+- **Revised (see section 9):** the 1 March to 16 April revision sprint is now the first paid offer, run as a service-led pilot on the current app, not skipped (section 9). The platform work in Phase 1 continues in parallel and serves the Term 3 pilot.
 
 **Phase 3 (3 May to 30 Jul 2027, Term 3): paid pilot**
 - 3 to 5 schools, one or two departments each, Year 10 (IGCSE year 1) and Year 12 (AS) only. Written exams run 26 Apr to 11 Jun, so Year 11 and Year 13 are unavailable.
@@ -172,10 +172,10 @@ Not yet: ERP, parent portal, lesson-plan copilot, primary, Google Classroom sync
 
 ## 7. Decisions still needed
 1. **Production region.** Measure from Lagos, then choose between the Sydney VPS (with CDN) and a new EU VPS. This changes the hosting decision recorded above, so it is yours to make.
-2. Solo or team (drives the timeline).
+2. ~~Solo or team~~ Decided: small team (section 9).
 3. Counsel and DPO: who, by when.
 4. Whether student-facing traffic may ever use DeepSeek under pseudonymisation.
-5. Pilot entry price after the first 10 interviews.
+5. Final sprint price after the first 5 to 10 school conversations (starting point in section 9).
 6. Cambridge IGCSE and AS/A-Level only for the pilot (assumed yes).
 
 ## 8. Calendar (Lagos 2026/27 harmonised calendar per the Gemini report **[verify with each school; Abuja via FCT]**)
@@ -194,7 +194,27 @@ Schools call September to December first term, January to April second term, lat
 
 Charterhouse and other British schools may shift half-term and Easter dates slightly.
 
-## 9. Sources
+## 9. Business decisions (founder interview, 2026-12-10)
+
+**Situation as stated:** no school demand evidence yet; small team (engineering, sales and outreach, support and onboarding; no Cambridge curriculum expert); first revenue needed within about 3 months, enough to part-pay the team; direct access to some heads and teachers plus parents' networks; willing to deliver a hands-on service before the product is self-serve.
+
+**What this changes**
+- The original first paid pilot (3 May 2027) is later than the runway. The only paid window before then is the Term 2 revision sprint, 1 March to 16 April 2027.
+- **First offer: Revision Sprint Pilot.** A service-led pilot on the current app (quiz, exam, adaptive practice and analytics already exist). The team handles setup by hand: accounts, uploads, question review, a mock-exam and a diagnostic report per department. Year 10 and Year 12 first; Year 11 and Year 13 are sitting exams from 26 April.
+- **Starting price:** N300,000 per department (up to 100 students), shown as a list value of N600,000 less a founding credit, 50% paid on signing. Additional department in the same school N200,000. Hold the price until the first 5 to 10 conversations, then fix it. Not lower: a department's students pay N1M to N5M per term in fees, and a low price anchors renewals.
+- **Revenue reality:** 3 schools with 2 departments each is about N1.8M (roughly US$1,300). This proves demand and covers running costs; it does not fund salaries. Part-paying the team needs roughly 8 to 10 schools, a higher-priced service tier, or other income meanwhile.
+- **Quality control without a curriculum role:** partner-school teachers review questions, in return for free access and a visible credit. One named teacher signs off each question bank before students see it.
+- **Parent and head access:** use it for introductions and for the first five conversations, with the aim of 3 signed sprint pilots by 15 February.
+
+**Sprint minimum that must work (scope with the team this week)**
+- Teacher-created student accounts without email. The current app signs students in through Supabase (likely email). Smallest fix: teacher-issued username and PIN or magic links, with pseudonymised rosters.
+- A teacher approval step before students see questions.
+- A per-department results view and a printable report.
+- Legal minimum before any real student data: signed school DPA with a guardian-consent warranty, DPO contact, no verbatim Cambridge content. Counsel review is still needed.
+
+**Sprint go/no-go:** at least 3 signed (50% paid) by 15 February, otherwise do not run the sprint and use March for the closed alpha instead.
+
+## 10. Sources
 Method: a standard web-search pass plus a Gemini Deep Research report, both secondary.
 - Gemini Deep Research report: https://gemini.google.com/app/a482dcefa17327ee (browser sign-in required; cites WonderNetwork Lagos latency tables, Edunile calendar and pricing, GAID Schedule 7, Cambridge Handbook, KofaStudy fees, Gemini and DeepSeek pricing pages).
 - NDPC GAID 2025: https://ndpc.gov.ng/wp-content/uploads/2025/07/NDP-ACT-GAID-2025-MARCH-20TH.pdf
