@@ -32,3 +32,8 @@ export const listAssignments = async () => (await api.get('/school/assignments')
 export const startAttempt = async (bankId) => (await api.post(`/school/banks/${bankId}/start`)).data;
 export const submitAttempt = async (attemptId, answers, timeSpentSeconds) =>
   (await api.post(`/school/attempts/${attemptId}/submit`, { answers, timeSpentSeconds })).data;
+
+export const saveAttempt = async (attemptId, answers) => (await api.post(`/school/attempts/${attemptId}/save`, { answers })).data;
+export const startRemediation = async (bankId) => (await api.post(`/school/banks/${bankId}/remediate`)).data;
+export const updateBank = async (id, timeLimitMinutes) => (await api.patch(`/teacher/banks/${id}`, { timeLimitMinutes })).data;
+export const attemptEvents = async (id) => (await api.get(`/teacher/attempts/${id}/events`)).data;

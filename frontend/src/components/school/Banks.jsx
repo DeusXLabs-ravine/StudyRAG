@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Spinner, EmptyBlock } from '../ui/kit';
 import {
-  listBanks, createBank, getBank, addBankItems, flagItem, deleteItem, submitBank, approveBank, retireBank, assignBank, listDepartments,
+  listBanks, createBank, getBank, updateBank, addBankItems, flagItem, deleteItem, submitBank, approveBank, retireBank, assignBank, listDepartments,
 } from '../../services/schoolService';
 
 const STATUS = { draft: 'Draft', in_review: 'In review', approved: 'Approved', retired: 'Retired' };
@@ -13,11 +13,13 @@ function BankDetail({ id, departments, onBack }) {
   const [attest, setAttest] = useState(false);
   const [assignTo, setAssignTo] = useState('');
   const [q, setQ] = useState({ question: '', options: '', correct: '', topic: '' });
+  const [limit, setLimit] = useState('');
 
   const load = useCallback(async () => {
     try { setData(await getBank(id)); } catch (e) { toast.error(e.message); }
   }, [id]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (data) setLimit(data.bank.time_limit_minutes ? String(data.bank.time_limit_minutes) : ''); }, [data]);
 
   const run = async (fn, ok) => {
     setBusy(true);
@@ -62,6 +64,15 @@ function BankDetail({ id, departments, onBack }) {
         ))}
         {items.length === 0 && <EmptyBlock title="No questions yet" body="Add your own original questions below." />}
       </ol>
+
+      {editable && (
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-gray-200 p-4">
+          <label htmlFor="bank-limit" className="text-[14px] font-semibold">Time limit (minutes)</label>
+          <input id="bank-limit" className="field max-w-[120px]" inputMode="numeric" placeholder="Untimed" value={limit} onChange={(e) => setLimit(e.target.value)} />
+          <button type="button" className="btn btn-outline" disabled={busy} onClick={() => run(() => updateBank(id, limit.trim() === '' ? null : limit.trim()), 'Time limit saved')}>Save</button>
+          <span className="text-[12px] text-gray-500">The countdown uses the server clock. Late answers are still graded and flagged.</span>
+        </div>
+      )}
 
       {editable && (
         <form onSubmit={addQuestion} className="rounded-2xl border border-gray-200 p-4">

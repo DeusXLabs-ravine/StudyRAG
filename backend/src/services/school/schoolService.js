@@ -305,53 +305,136 @@ function createSchoolService({ getDb, getAuthClient, getSecret, now = () => new 
     const assigns = await must(db().from('bank_assignments').select('bank_id').eq('school_id', schoolId).eq('department_id', departmentId));
     if (assigns.length === 0) return [];
     const ids = assigns.map(a => a.bank_id);
-    const banks = await must(db().from('question_banks').select('id, title, subject, version, status').eq('school_id', schoolId).eq('status', 'approved').in('id', ids));
-    return banks.map(b => ({ id: b.id, title: b.title, subject: b.subject, version: b.version }));
+    const banks = await must(db().from('question_banks').select('id, title, subject, version, status, time_limit_minutes').eq('school_id', schoolId).eq('status', 'approved').in('id', ids));
+    return banks.map(b => ({ id: b.id, title: b.title, subject: b.subject, version: b.version, timeLimitMinutes: b.time_limit_minutes || null }));
   }
 
   function publicQuestion(q, id) {
     return { id, question: q.question, type: q.type || (Array.isArray(q.options) && q.options.length ? 'mcq' : 'short'), options: q.options || null, topic: q.topic || null };
   }
 
-  async function startAttempt({ schoolId, departmentId, userId, bankId }) {
-    const assigned = await listAssignments({ schoolId, departmentId });
-    if (!assigned.some(b => b.id === bankId)) throw new HttpError(403, 'This bank is not assigned to you', 'NOT_ASSIGNED');
+  async function logEvent(schoolId, userId, attemptId, event, meta = null) {
+    try {
+      await db().from('attempt_events').insert({ attempt_id: attemptId, school_id: schoolId, user_id: userId, event, meta });
+    } catch { /* the log must never break an attempt */ }
+  }
 
-    // One active attempt: resume an unsubmitted session if there is one.
-    const open = await must(db().from('quiz_sessions').select('id, questions_json, created_at').eq('school_id', schoolId).eq('user_id', userId).eq('bank_id', bankId).eq('is_exam', true));
+  const GRACE_MS = 30_000;
+  const MAX_ANSWER_CHARS = 2000;
+
+  /** Server clock view of an attempt: the browser never decides how much time is left. */
+  function timing(sess) {
+    const t = now();
+    const deadline = sess.deadline_at ? new Date(sess.deadline_at) : null;
+    return {
+      serverNow: t.toISOString(),
+      deadlineAt: deadline ? deadline.toISOString() : null,
+      remainingSeconds: deadline ? Math.max(0, Math.round((deadline - t) / 1000)) : null,
+    };
+  }
+
+  function attemptView(sess, resumed) {
+    return {
+      attemptId: sess.id,
+      resumed,
+      kind: sess.kind || 'assignment',
+      questions: (sess.questions_json || []).map(q => publicQuestion(q, q.id)),
+      answers: sess.draft_answers || {},
+      ...timing(sess),
+    };
+  }
+
+  function shuffled(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  async function findOpenAttempt({ schoolId, userId, bankId, kind }) {
+    const open = await must(db().from('quiz_sessions').select('*').eq('school_id', schoolId).eq('user_id', userId).eq('bank_id', bankId).eq('kind', kind).eq('submitted_at', null));
     for (const s of open) {
       const done = await must(db().from('quiz_results').select('id').eq('quiz_session_id', s.id).limit(1));
-      if (done.length === 0) {
-        return { attemptId: s.id, resumed: true, questions: (s.questions_json || []).map(q => publicQuestion(q, q.id)) };
+      if (done.length === 0) return s;
+    }
+    return null;
+  }
+
+  async function createSession({ schoolId, userId, bankId, kind, items, limitMinutes }) {
+    const questions = shuffled(items).map(it => ({ ...it.question, id: it.id, topic: it.topic || it.question.topic || null }));
+    const started = now();
+    const row = {
+      id: randomUUID(), document_id: null, difficulty: 'medium', num_questions: questions.length, questions_json: questions,
+      is_exam: kind === 'assignment', time_limit_seconds: limitMinutes ? limitMinutes * 60 : null,
+      user_id: userId, school_id: schoolId, bank_id: bankId, kind, started_at: started.toISOString(),
+      deadline_at: limitMinutes ? new Date(started.getTime() + limitMinutes * 60_000).toISOString() : null,
+      draft_answers: {}, last_saved_at: null, submitted_at: null, late: false,
+    };
+    const { error } = await db().from('quiz_sessions').insert(row);
+    if (error) {
+      // A concurrent request already opened one (partial unique index): resume that instead.
+      if (error.code === '23505') {
+        const existing = await findOpenAttempt({ schoolId, userId, bankId, kind });
+        if (existing) return { sess: existing, resumed: true };
       }
+      throw new HttpError(500, error.message || 'Database error');
+    }
+    return { sess: row, resumed: false };
+  }
+
+  async function startAttempt({ schoolId, departmentId, userId, bankId }) {
+    const assigned = (await listAssignments({ schoolId, departmentId })).find(b => b.id === bankId);
+    if (!assigned) throw new HttpError(403, 'This bank is not assigned to you', 'NOT_ASSIGNED');
+
+    // One active attempt: resume the unsubmitted one if there is one.
+    const open = await findOpenAttempt({ schoolId, userId, bankId, kind: 'assignment' });
+    if (open) {
+      await logEvent(schoolId, userId, open.id, 'resume');
+      return attemptView(open, true);
     }
 
     const items = await must(db().from('question_bank_items').select('id, question, topic').eq('school_id', schoolId).eq('bank_id', bankId).order('position', { ascending: true }));
     if (items.length === 0) throw new HttpError(409, 'This bank has no questions');
-    // Randomise order per student (Fisher-Yates).
-    const arr = items.slice();
-    for (let i = arr.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    const questions = arr.map(it => ({ ...it.question, id: it.id, topic: it.topic || it.question.topic || null }));
-    const attemptId = randomUUID();
-    await must(db().from('quiz_sessions').insert({
-      id: attemptId, document_id: null, difficulty: 'medium', num_questions: questions.length,
-      questions_json: questions, is_exam: true, time_limit_seconds: null, user_id: userId, school_id: schoolId, bank_id: bankId,
-    }));
-    return { attemptId, resumed: false, questions: questions.map(q => publicQuestion(q, q.id)) };
+    const { sess, resumed } = await createSession({ schoolId, userId, bankId, kind: 'assignment', items, limitMinutes: assigned.timeLimitMinutes });
+    await logEvent(schoolId, userId, sess.id, resumed ? 'resume' : 'start', { questions: (sess.questions_json || []).length });
+    return attemptView(sess, resumed);
   }
 
-  /** Server-side grading: the client sends only answers keyed by question id. */
+  /** Server-side autosave. Merges by question id; unknown ids and oversized values are dropped. */
+  async function saveProgress({ schoolId, userId, attemptId, answers }) {
+    const sess = (await must(db().from('quiz_sessions').select('*').eq('school_id', schoolId).eq('user_id', userId).eq('id', attemptId).limit(1)))[0];
+    if (!sess) throw new HttpError(404, 'Attempt not found');
+    const done = await must(db().from('quiz_results').select('id').eq('quiz_session_id', attemptId).limit(1));
+    if (done.length > 0 || sess.submitted_at) throw new HttpError(409, 'This attempt was already submitted', 'ALREADY_SUBMITTED');
+    if (sess.deadline_at && now() > new Date(new Date(sess.deadline_at).getTime() + GRACE_MS)) {
+      throw new HttpError(409, 'Time is up for this attempt. Submit what you have.', 'EXPIRED');
+    }
+    const valid = new Set((sess.questions_json || []).map(q => q.id));
+    const merged = { ...(sess.draft_answers || {}) };
+    let accepted = 0;
+    for (const [id, v] of Object.entries(answers && typeof answers === 'object' ? answers : {})) {
+      if (!valid.has(id) || v === null || v === undefined) continue;
+      merged[id] = String(v).slice(0, MAX_ANSWER_CHARS);
+      accepted++;
+    }
+    const saves = (sess.save_count || 0) + 1;
+    await must(db().from('quiz_sessions').update({ draft_answers: merged, last_saved_at: now().toISOString(), save_count: saves }).eq('school_id', schoolId).eq('id', attemptId));
+    if (saves === 1 || saves % 10 === 0) await logEvent(schoolId, userId, attemptId, 'save', { saves, answered: Object.keys(merged).length });
+    return { saved: accepted, answered: Object.keys(merged).length, ...timing(sess) };
+  }
+
+  /** Server-side grading. Saved answers are merged with the submitted ones (submitted wins), so a dropped final request never loses work. */
   async function submitAttempt({ schoolId, userId, attemptId, answers, timeSpentSeconds = null }) {
     const sess = (await must(db().from('quiz_sessions').select('*').eq('school_id', schoolId).eq('user_id', userId).eq('id', attemptId).limit(1)))[0];
     if (!sess) throw new HttpError(404, 'Attempt not found');
     const done = await must(db().from('quiz_results').select('id').eq('quiz_session_id', attemptId).limit(1));
-    if (done.length > 0) throw new HttpError(409, 'This attempt was already submitted', 'ALREADY_SUBMITTED');
+    if (done.length > 0 || sess.submitted_at) throw new HttpError(409, 'This attempt was already submitted', 'ALREADY_SUBMITTED');
 
     const questions = sess.questions_json || [];
-    const given = answers && typeof answers === 'object' ? answers : {};
+    const given = { ...(sess.draft_answers || {}), ...(answers && typeof answers === 'object' ? answers : {}) };
+    const late = !!(sess.deadline_at && now() > new Date(new Date(sess.deadline_at).getTime() + GRACE_MS));
     let correct = 0;
     const results = questions.map(q => {
       const ua = given[q.id];
@@ -365,9 +448,64 @@ function createSchoolService({ getDb, getAuthClient, getSecret, now = () => new 
     await must(db().from('quiz_results').insert({
       id: resultId, quiz_session_id: attemptId, score, correct_count: correct, total_count: total, results_json: results, time_spent_seconds: timeSpentSeconds,
     }));
+    await db().from('quiz_sessions').update({ submitted_at: now().toISOString(), late }).eq('school_id', schoolId).eq('id', attemptId);
+    await logEvent(schoolId, userId, attemptId, late ? 'late_submit' : 'submit', { score });
     const tp = results.filter(r => r.topic).map(r => ({ topic: r.topic, source_mode: 'quiz', source_id: resultId, score: r.isCorrect ? 1 : 0, user_id: userId }));
     if (tp.length) await db().from('topic_performance').insert(tp);
-    return { resultId, attemptId, score, correct, total, results };
+    return { resultId, attemptId, score, correct, total, results, late, kind: sess.kind || 'assignment' };
+  }
+
+  /**
+   * Targeted remediation: a fresh, untimed set built only from the approved items
+   * this student last got wrong in this bank. No AI generation, so nothing new
+   * reaches a student without a teacher's approval.
+   */
+  async function startRemediation({ schoolId, departmentId, userId, bankId }) {
+    const assigned = (await listAssignments({ schoolId, departmentId })).find(b => b.id === bankId);
+    if (!assigned) throw new HttpError(403, 'This bank is not assigned to you', 'NOT_ASSIGNED');
+
+    const open = await findOpenAttempt({ schoolId, userId, bankId, kind: 'remediation' });
+    if (open) {
+      await logEvent(schoolId, userId, open.id, 'resume');
+      return attemptView(open, true);
+    }
+
+    const sessions = (await must(db().from('quiz_sessions').select('id, started_at').eq('school_id', schoolId).eq('user_id', userId).eq('bank_id', bankId)))
+      .sort((a, b) => String(a.started_at).localeCompare(String(b.started_at)));
+    if (sessions.length === 0) throw new HttpError(409, 'Finish the assignment first', 'NOTHING_TO_REVISE');
+    const results = await must(db().from('quiz_results').select('quiz_session_id, results_json').in('quiz_session_id', sessions.map(s => s.id)));
+    const byId = new Map(results.map(r => [r.quiz_session_id, r]));
+    const latest = new Map(); // questionId -> isCorrect in the most recent graded attempt
+    for (const s of sessions) {
+      for (const r of (byId.get(s.id)?.results_json || [])) latest.set(r.questionId, r.isCorrect);
+    }
+    const missed = [...latest.entries()].filter(([, ok]) => !ok).map(([id]) => id);
+    if (missed.length === 0) throw new HttpError(409, 'No mistakes to practise. Well done.', 'NOTHING_TO_REVISE');
+
+    const items = await must(db().from('question_bank_items').select('id, question, topic').eq('school_id', schoolId).eq('bank_id', bankId).in('id', missed));
+    if (items.length === 0) throw new HttpError(409, 'No mistakes to practise', 'NOTHING_TO_REVISE');
+    const { sess, resumed } = await createSession({ schoolId, userId, bankId, kind: 'remediation', items, limitMinutes: null });
+    await logEvent(schoolId, userId, sess.id, resumed ? 'resume' : 'start', { remediation: true, questions: items.length });
+    return attemptView(sess, resumed);
+  }
+
+  async function attemptEvents({ schoolId, attemptId }) {
+    const sess = (await must(db().from('quiz_sessions').select('id, user_id, bank_id, kind, started_at, submitted_at, late').eq('school_id', schoolId).eq('id', attemptId).limit(1)))[0];
+    if (!sess) throw new HttpError(404, 'Attempt not found');
+    const events = await must(db().from('attempt_events').select('event, at, meta').eq('school_id', schoolId).eq('attempt_id', attemptId).order('at', { ascending: true }));
+    return { attempt: sess, events };
+  }
+
+  async function updateBank({ schoolId, bankId, timeLimitMinutes }) {
+    const bank = await getBank(schoolId, bankId);
+    if (bank.status === 'approved' || bank.status === 'retired') throw new HttpError(409, 'Approved banks are read-only', 'BANK_LOCKED');
+    let v = null;
+    if (timeLimitMinutes !== null && timeLimitMinutes !== undefined && timeLimitMinutes !== '') {
+      v = Number(timeLimitMinutes);
+      if (!Number.isInteger(v) || v < 1 || v > 300) throw new HttpError(400, 'Time limit must be a whole number of minutes between 1 and 300');
+    }
+    await must(db().from('question_banks').update({ time_limit_minutes: v }).eq('school_id', schoolId).eq('id', bankId));
+    return { bankId, timeLimitMinutes: v };
   }
 
   // ── department results ────────────────────────────────────
@@ -377,7 +515,8 @@ function createSchoolService({ getDb, getAuthClient, getSecret, now = () => new 
     const ids = students.map(s => s.userId);
     if (ids.length === 0) return { students: [], topics: [], interventions: [], summary: { students: 0, attempted: 0, average: null } };
 
-    let sq = db().from('quiz_sessions').select('id, user_id, bank_id').eq('school_id', schoolId).in('user_id', ids);
+    // Remediation practice is excluded so it cannot inflate or distort the teacher's numbers.
+    let sq = db().from('quiz_sessions').select('id, user_id, bank_id').eq('school_id', schoolId).eq('kind', 'assignment').in('user_id', ids);
     if (bankId) sq = sq.eq('bank_id', bankId);
     const sessions = (await must(sq)).filter(s => s.bank_id);
     const sessIds = sessions.map(s => s.id);
@@ -436,7 +575,7 @@ function createSchoolService({ getDb, getAuthClient, getSecret, now = () => new 
     createStudent, importRoster, resetPin, listStudents, setStudentActive,
     createDepartment, listDepartments,
     createBank, listBanks, getBankWithItems, addItems, flagItem, deleteItem, submitForReview, approveBank, retireBank, assignBank,
-    listAssignments, startAttempt, submitAttempt, departmentResults,
+    listAssignments, startAttempt, saveProgress, submitAttempt, startRemediation, attemptEvents, updateBank, departmentResults,
     recordConsent, listConsent,
   };
 }

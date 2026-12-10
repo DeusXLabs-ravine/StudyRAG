@@ -54,6 +54,8 @@ router.post('/banks', h(req => svc().createBank({
   provenance: req.body?.provenance, createdBy: req.user.id,
 })));
 router.get('/banks/:id', h(req => svc().getBankWithItems(school(req), req.params.id)));
+router.patch('/banks/:id', h(req => svc().updateBank({ schoolId: school(req), bankId: req.params.id, timeLimitMinutes: req.body?.timeLimitMinutes })));
+router.get('/attempts/:id/events', h(req => svc().attemptEvents({ schoolId: school(req), attemptId: req.params.id })));
 router.post('/banks/:id/items', h(req => svc().addItems({ schoolId: school(req), bankId: req.params.id, items: req.body?.items })));
 router.patch('/items/:id/flag', h(req => svc().flagItem({ schoolId: school(req), itemId: req.params.id, flagged: req.body?.flagged !== false })));
 router.delete('/items/:id', h(req => svc().deleteItem({ schoolId: school(req), itemId: req.params.id })));
