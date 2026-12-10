@@ -57,13 +57,13 @@ function createEnforceUsageCap({
         log.warn(`[usageCap] check failed, allowing request: ${err?.message || err}`);
       }
 
-      return runWithUsageContext({ userId, feature }, () => next());
+      return runWithUsageContext({ userId, schoolId: req.user?.schoolId || null, feature }, () => next());
     };
   };
 }
 
 function useUsageFeature(feature = 'unknown') {
-  return (req, res, next) => runWithUsageContext({ userId: requestUserId(req), feature }, () => next());
+  return (req, res, next) => runWithUsageContext({ userId: requestUserId(req), schoolId: req.user?.schoolId || null, feature }, () => next());
 }
 
 module.exports = {

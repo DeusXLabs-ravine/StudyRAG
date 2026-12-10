@@ -7,6 +7,7 @@ const { allowedOrigins } = require('./config/env');
 const errorHandler = require('./middleware/errorHandler');
 const { requireAuth } = require('./middleware/auth');
 const { useUsageFeature } = require('./middleware/tierAuth');
+const { denyRoles, enforceSchoolBudget } = require('./middleware/schoolAuth');
 const { getAllCacheStats } = require('./config/cache');
 
 const authRoutes = require('./routes/authRoutes');
@@ -19,6 +20,8 @@ const analyticsRoutes = require('./routes/analyticsRoutes');
 const examRoutes = require('./routes/examRoutes');
 const courseRoutes = require('./routes/courseRoutes');
 const ocrRoutes = require('./routes/ocrRoutes');
+const teacherRoutes = require('./routes/teacherRoutes');
+const { loginRouter: studentLoginRoutes, studentRouter: schoolStudentRoutes } = require('./routes/schoolRoutes');
 
 const app = express();
 
@@ -117,6 +120,8 @@ app.get('/api/cache-stats', (req, res) => {
 
 // ─── Auth routes (requireAuth applied per-route inside authRoutes) ──
 
+// Teacher-created students sign in with school code + username + PIN (public).
+app.use('/api/auth/student-login', studentLoginRoutes);
 app.use('/api/auth', authRoutes);
 
 // Protect all other /api routes with auth middleware
@@ -128,14 +133,20 @@ app.use('/api', requireAuth);
 // useUsageFeature attributes every AI call under a router to the signed-in user
 // and a feature name; the expensive routes also enforce budget caps themselves
 // (see enforceUsageCap in each routes file).
-app.use('/api/documents', useUsageFeature('document'), documentRoutes);
-app.use('/api/modules', useUsageFeature('module'), moduleRoutes);
-app.use('/api/chat', useUsageFeature('chat'), chatRoutes);
-app.use('/api/quiz', useUsageFeature('quiz'), quizRoutes);
-app.use('/api/flashcards', useUsageFeature('flashcards'), flashcardRoutes);
+// School students only work from teacher-approved banks (/api/school), so the
+// free-generation routes are closed to them. enforceSchoolBudget caps a whole
+// school's AI spend; both are no-ops for non-school accounts.
+const noStudents = denyRoles('student');
+app.use('/api/documents', noStudents, enforceSchoolBudget, useUsageFeature('document'), documentRoutes);
+app.use('/api/modules', enforceSchoolBudget, useUsageFeature('module'), moduleRoutes);
+app.use('/api/chat', enforceSchoolBudget, useUsageFeature('chat'), chatRoutes);
+app.use('/api/quiz', noStudents, enforceSchoolBudget, useUsageFeature('quiz'), quizRoutes);
+app.use('/api/flashcards', noStudents, enforceSchoolBudget, useUsageFeature('flashcards'), flashcardRoutes);
 app.use('/api/analytics', analyticsRoutes);
-app.use('/api/exam', useUsageFeature('exam'), examRoutes);
-app.use('/api/courses', useUsageFeature('course'), courseRoutes);
+app.use('/api/exam', noStudents, enforceSchoolBudget, useUsageFeature('exam'), examRoutes);
+app.use('/api/courses', noStudents, enforceSchoolBudget, useUsageFeature('course'), courseRoutes);
+app.use('/api/teacher', enforceSchoolBudget, useUsageFeature('teacher'), teacherRoutes);
+app.use('/api/school', schoolStudentRoutes);
 // OCR scan — bounded by the generation limiter since each call invokes a
 // vision provider. Requires auth (applied above via requireAuth).
 app.use('/api/documents/ocr', generationLimiter);

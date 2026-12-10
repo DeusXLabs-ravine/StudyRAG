@@ -1,5 +1,6 @@
 const supabase = require('../config/database');
 const { authCache } = require('../config/cache');
+const { getSchoolService } = require('../services/school/schoolService');
 
 const MAX_AUTH_RETRIES = 2;
 const RETRY_DELAY_MS = 500;
@@ -40,6 +41,14 @@ async function requireAuth(req, res, next) {
         return res.status(401).json({ error: { message: 'Invalid or expired token' } });
       }
       const userData = { id: user.id, email: user.email };
+      // School membership (role, school, department). Users without one are
+      // legacy single-user accounts. A failed lookup must not block sign-in.
+      try {
+        const m = await getSchoolService().getMembership(user.id);
+        if (m) Object.assign(userData, { schoolId: m.schoolId, role: m.role, departmentId: m.departmentId });
+      } catch (e) {
+        console.warn('[Auth] membership lookup failed:', e?.message || e);
+      }
       authCache.set(token, userData);
       req.user = userData;
       req.userId = user.id;

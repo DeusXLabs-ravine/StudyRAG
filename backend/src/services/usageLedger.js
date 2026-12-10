@@ -102,7 +102,7 @@ function createUsageLedger({
         warnThrottled('queue full, dropping the oldest row');
       }
       queue.push(row);
-      for (const key of [`user:${row.user_id}`, 'all']) {
+      for (const key of [`user:${row.user_id}`, 'all', `school:${row.school_id}`]) {
         const c = spendCache.get(key);
         if (c) c.value += row.est_cost_usd;
       }
@@ -114,13 +114,14 @@ function createUsageLedger({
     }
   }
 
-  async function querySpend(userId) {
+  async function querySpend(userId, schoolId = null) {
     const since = monthStartIso(now());
     let total = 0;
     const page = 1000;
     for (let from = 0; from < page * 50; from += page) {
       let q = getDb().from(TABLE).select('est_cost_usd').gte('created_at', since);
       if (userId) q = q.eq('user_id', userId);
+      if (schoolId) q = q.eq('school_id', schoolId);
       const { data, error } = await q.range(from, from + page - 1);
       if (error) throw error;
       for (const r of data || []) total += Number(r.est_cost_usd) || 0;
@@ -149,7 +150,24 @@ function createUsageLedger({
     }
   }
 
-  return { recordUsage, getMonthSpendUsd, flush, _queue: () => queue };
+  /** Month-to-date spend in USD for one school (same caching and fail-open rules). */
+  async function getMonthSchoolSpendUsd(schoolId, { forceRefresh = false } = {}) {
+    if (!schoolId) return 0;
+    const key = `school:${schoolId}`;
+    const cached = spendCache.get(key);
+    if (!forceRefresh && cached && Date.now() - cached.at < spendTtlMs) return cached.value;
+    try {
+      await flush();
+      const value = await querySpend(null, schoolId);
+      spendCache.set(key, { at: Date.now(), value });
+      return value;
+    } catch (err) {
+      warnThrottled(`school spend lookup failed, failing open: ${err?.message || err}`);
+      return cached ? cached.value : 0;
+    }
+  }
+
+  return { recordUsage, getMonthSpendUsd, getMonthSchoolSpendUsd, flush, _queue: () => queue };
 }
 
 let defaultLedger = null;
@@ -188,5 +206,6 @@ module.exports = {
   recordChatCompletionUsage,
   recordUsage: (...a) => getDefaultLedger().recordUsage(...a),
   getMonthSpendUsd: (...a) => getDefaultLedger().getMonthSpendUsd(...a),
+  getMonthSchoolSpendUsd: (...a) => getDefaultLedger().getMonthSchoolSpendUsd(...a),
   flushUsage: () => getDefaultLedger().flush(),
 };
