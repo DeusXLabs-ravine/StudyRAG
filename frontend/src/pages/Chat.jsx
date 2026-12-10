@@ -1,22 +1,14 @@
 import { useState, useRef, useEffect, useCallback, memo } from 'react';
-import { ArrowUp, Globe, Plus, ChevronDown, Image as ImageIcon, Mic, History, PanelLeftClose, PanelLeftOpen, X, AudioLines, FileText } from 'lucide-react';
+import { ArrowUp, Globe, Plus, ChevronDown, Image as ImageIcon, Mic, History, PanelLeftClose, PanelLeftOpen, X, FileText } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import * as chatService from '../services/chatService';
 import useDocumentStore from '../store/documentStore';
-import useGameStore from '../store/gameStore';
 import useSettingsStore from '../store/settingsStore';
 import useVoiceInput from '../hooks/useVoiceInput';
 import TutorMessage from '../components/chat/TutorMessage';
-import XpBar from '../components/chat/XpBar';
-import XpPopup from '../components/chat/XpPopup';
-import AchievementToast from '../components/chat/AchievementToast';
 import FormulaInput from '../components/chat/FormulaInput';
 import InputPreview from '../components/chat/InputPreview';
 import { ChatInput } from '@/components/ui/chat-input';
-import GeminiLiveTeacher from '../components/teach/GeminiLiveTeacher';
-import { useSubscription } from '../hooks/useSubscription';
-import UpgradeModal from '../components/paywall/UpgradeModal';
-import PremiumBadge from '../components/common/PremiumBadge';
 import SageMark from '../components/ui/SageMark';
 import { docTitle } from '../utils/docDisplay';
 import {
@@ -124,11 +116,6 @@ export default function Chat() {
   const [isPhotoActive, setIsPhotoActive] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(true);
-  const [isTeachOpen, setIsTeachOpen] = useState(false);
-  const [selectedTeachDocId, setSelectedTeachDocId] = useState(null);
-  const [showTeachDocPicker, setShowTeachDocPicker] = useState(false);
-  const [showTeachUpgrade, setShowTeachUpgrade] = useState(false);
-  const { canTeach } = useSubscription();
   const [lastMessageTime, setLastMessageTime] = useState(Date.now());
   const voiceInputEnabled = useSettingsStore(state => state.settings.a11y_voice_input === 'true');
   const { isListening: isVoiceListening, isSupported: isVoiceSupported, toggle: voiceToggle } = useVoiceInput({
@@ -138,7 +125,6 @@ export default function Chat() {
   const scrollContainerRef = useRef(null);
   const fileInputRef = useRef(null);
   const chatTextareaRef = useRef(null);
-  const teachPickerRef = useRef(null);
 
   const activeSession = chatSessions.find(session => session.id === activeSessionId) || null;
   const messages = activeSession?.messages || [];
@@ -190,18 +176,6 @@ export default function Chat() {
   useEffect(() => {
     saveActiveChatSessionId(activeSessionId);
   }, [activeSessionId]);
-
-  // Close teach doc picker when clicking outside
-  useEffect(() => {
-    if (!showTeachDocPicker) return;
-    const handleClickOutside = (e) => {
-      if (teachPickerRef.current && !teachPickerRef.current.contains(e.target)) {
-        setShowTeachDocPicker(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showTeachDocPicker]);
 
   useEffect(() => {
     if (!activeSessionId) return;
@@ -265,181 +239,6 @@ export default function Chat() {
     setExpandedSources({});
   }, [chatSessions]);
 
-  // ─── Game request handler ──────────────────────────────────
-  const handleGameRequest = async (gameType, sessionId = activeSessionId || ensureActiveSession()) => {
-    if (loading) return;
-    if (!selectedDocId) {
-      addMessage({ role: 'tutor', text: 'Please select a document first so I can generate a game from your study materials!' }, sessionId);
-      return;
-    }
-
-    setLoading(true);
-    try {
-      // Get modules for the selected document to pick one
-      const { default: api } = await import('../services/api');
-      const { data } = await api.get('/modules', { params: { documentId: selectedDocId } });
-      const modules = data.modules || [];
-      if (modules.length === 0) {
-        addMessage({ role: 'tutor', text: 'No modules found for this document yet. Upload a document and wait for processing to complete!' }, sessionId);
-        return;
-      }
-
-      // Pick a random module
-      const randomModule = modules[Math.floor(Math.random() * modules.length)];
-      const gameBlock = await useGameStore.getState().generateGame(randomModule.id, gameType);
-
-      if (gameBlock) {
-        addMessage({
-          role: 'tutor',
-          text: gameBlock.type === 'speed_round' ? "Lightning round! Answer as fast as you can:" :
-            gameBlock.type === 'matching' ? "Match the terms with their definitions:" :
-              gameBlock.type === 'fill_blank' ? "Fill in the missing words:" :
-                "Let's test your knowledge!",
-          blocks: [gameBlock],
-        }, sessionId);
-      }
-    } catch (err) {
-      const errMsg = err?.response?.data?.error || err?.message || '';
-      const isOverload = errMsg.includes('high demand') || errMsg.includes('503');
-      addMessage({
-        role: 'tutor',
-        text: isOverload
-          ? "The AI is experiencing high demand right now. Try again in a few seconds!"
-          : "Couldn't generate a game right now. Try again in a moment!",
-      }, sessionId);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // ─── Game complete handler ─────────────────────────────────
-  const handleGameComplete = async (result, sessionId = activeSessionId || ensureActiveSession()) => {
-    try {
-      const { type: _actionType, ...gameResult } = result;
-      const submitResult = await useGameStore.getState().submitResult(gameResult);
-      if (submitResult) {
-        addMessage({
-          role: 'tutor',
-          text: submitResult.isPerfect ? "Perfect score!" :
-            gameResult.correct > gameResult.total / 2 ? "Great job!" : "Good effort! Keep practicing.",
-          blocks: [{
-            type: 'xp_summary',
-            earned: submitResult.xpEarned || 0,
-            total: submitResult.totalXP || 0,
-            streak: submitResult.streak || 0,
-            newAchievements: submitResult.newAchievements || [],
-          }],
-        }, sessionId);
-        useGameStore.getState().fetchStats();
-      }
-    } catch { /* silent */ }
-  };
-
-  // ─── Diagram generation handler ─────────────────────────────
-  const handleDiagramRequest = async (topic, sessionId = activeSessionId || ensureActiveSession()) => {
-    if (loading) return;
-    if (!selectedDocId) {
-      addMessage({ role: 'tutor', text: 'Select a document first so I can generate a diagram from your study materials!' }, sessionId);
-      return;
-    }
-
-    setLoading(true);
-    addMessage({ role: 'tutor', text: `Generating a visual for **${topic || 'this topic'}**... This may take a moment.` }, sessionId);
-
-    try {
-      const { default: api } = await import('../services/api');
-      // Get modules to find a relevant one
-      const { data } = await api.get('/modules', { params: { documentId: selectedDocId } });
-      const modules = data.modules || [];
-      if (modules.length === 0) {
-        addMessage({ role: 'tutor', text: 'No modules found for this document yet.' }, sessionId);
-        return;
-      }
-
-      // Find a module matching the topic, or pick first
-      const targetModule = (topic
-        ? modules.find(m => m.title?.toLowerCase().includes(topic.toLowerCase()) || m.topic?.toLowerCase().includes(topic.toLowerCase()))
-        : null) || modules[0];
-
-      const { generateDiagramForTopic, getModuleDiagrams } = await import('../services/diagramService');
-      await generateDiagramForTopic({
-        topic: topic || targetModule.topic || targetModule.title,
-        moduleId: targetModule.id,
-        documentId: selectedDocId,
-        diagramType: 'auto',
-        teachingLevel: 'intermediate',
-      }, sessionId);
-
-      const diagrams = await getModuleDiagrams(targetModule.id);
-      const newDiagram = diagrams.find(d => d.status === 'ready' && d.diagramCode);
-      if (newDiagram?.diagramCode) {
-        addMessage({
-          role: 'tutor',
-          text: `Here's the diagram for **${topic || targetModule.topic}**:\n\n\`\`\`mermaid\n${newDiagram.diagramCode}\n\`\`\`\n\n${newDiagram.description || ''}`,
-        }, sessionId);
-      } else {
-        addMessage({ role: 'tutor', text: 'Visual generated! It may take a moment to render. Check back shortly.' }, sessionId);
-      }
-    } catch {
-      addMessage({ role: 'tutor', text: "Couldn't generate the visual right now. Please try again in a moment!" }, sessionId);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // ─── Simulation request handler ──────────────────────────────
-  const handleSimulationRequest = async (query, sessionId = activeSessionId || ensureActiveSession()) => {
-    setLoading(true);
-    try {
-      const { generateSimulationParams } = await import('../services/simulationService');
-      const result = await generateSimulationParams(query, null, selectedDocId || null);
-      if (result?.simulationId) {
-        addMessage({
-          role: 'tutor',
-          text: result.explanation || `Here's an interactive **${result.title || result.simulationId}** simulation:`,
-          blocks: [{
-            type: 'simulation',
-            simulationId: result.simulationId,
-            params: result.params || {},
-            suggestedExperiment: result.suggestedExperiment || null,
-          }],
-        }, sessionId);
-      } else {
-        // Fallback — pick a simulation based on keyword matching
-        const simMap = {
-          projectile: { id: 'projectile_motion', title: 'Projectile Motion' },
-          pendulum: { id: 'pendulum', title: 'Pendulum' },
-          spring: { id: 'spring_mass', title: 'Spring-Mass System' },
-          collision: { id: 'collision', title: '1D Collision' },
-        };
-        const match = Object.entries(simMap).find(([kw]) => query.toLowerCase().includes(kw));
-        const sim = match ? match[1] : simMap.projectile;
-        addMessage({
-          role: 'tutor',
-          text: `Here's an interactive **${sim.title}** simulation! Adjust the parameters and press Play.`,
-          blocks: [{ type: 'simulation', simulationId: sim.id, params: {} }],
-        }, sessionId);
-      }
-    } catch {
-      // Fallback without backend
-      const simMap = {
-        projectile: { id: 'projectile_motion', title: 'Projectile Motion' },
-        pendulum: { id: 'pendulum', title: 'Pendulum' },
-        spring: { id: 'spring_mass', title: 'Spring-Mass System' },
-        collision: { id: 'collision', title: '1D Collision' },
-      };
-      const match = Object.entries(simMap).find(([kw]) => query.toLowerCase().includes(kw));
-      const sim = match ? match[1] : simMap.projectile;
-      addMessage({
-        role: 'tutor',
-        text: `Here's an interactive **${sim.title}** simulation! Adjust the parameters and press Play.`,
-        blocks: [{ type: 'simulation', simulationId: sim.id, params: {} }],
-      }, sessionId);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   // ─── Formula insert handler ────────────────────────────────
   const handleFormulaInsert = (text) => {
     setInput(prev => prev + text);
@@ -452,24 +251,10 @@ export default function Chat() {
     setInput('');
     const sessionId = activeSessionId || ensureActiveSession();
 
-    // ── Keyword: game/quiz ──
-    if (/\b(quiz me|test me|play.*game|start.*game|challenge me|let'?s play|game time|trivia)\b/i.test(query)) {
-      addMessage({ role: 'student', text: query }, sessionId);
-      handleGameRequest(null, sessionId);
-      return;
-    }
-
     // ── Keyword: calculator ──
     if (/\b(calculator|calc|compute|calculate)\b/i.test(query)) {
       addMessage({ role: 'student', text: query }, sessionId);
       addMessage({ role: 'tutor', text: 'Here\'s a scientific calculator with graphing and unit conversion!', blocks: [{ type: 'calculator' }] }, sessionId);
-      return;
-    }
-
-    // ── Keyword: simulation ──
-    if (/\b(simulat(?:e|ion)|physics lab|projectile|pendulum|spring[\s-]?mass|collision)\b/i.test(query)) {
-      addMessage({ role: 'student', text: query }, sessionId);
-      handleSimulationRequest(query, sessionId);
       return;
     }
 
@@ -593,27 +378,13 @@ export default function Chat() {
 
   const activeDoc = readyDocs.find((d) => d.id === selectedDocId);
   const groundedIn = activeDoc ? docTitle(activeDoc) : 'all your documents';
-  const teachDoc = readyDocs.find((d) => d.id === selectedTeachDocId);
   const streaming = messages.some((m) => m._streaming && m.text);
-
-  const openTeach = () => {
-    if (!canTeach) { setShowTeachUpgrade(true); return; }
-    if (selectedTeachDocId !== null) setIsTeachOpen(true);
-    else setShowTeachDocPicker((v) => !v);
-  };
-
-  const startTeach = (id) => {
-    setSelectedTeachDocId(id);
-    setShowTeachDocPicker(false);
-    setIsTeachOpen(true);
-  };
 
   const history = (
     <>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <HistoryList sessions={chatSessions} documents={documents} activeSessionId={activeSessionId} onSelect={pickSession} />
       </div>
-      <XpBar />
     </>
   );
 
@@ -625,8 +396,6 @@ export default function Chat() {
 
   return (
     <div className="relative flex h-[calc(100dvh-96px)] w-full overflow-hidden rounded-sheet md:h-[calc(100dvh-24px)]">
-      <XpPopup />
-      <AchievementToast />
       <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
 
       {historyOpen ? (
@@ -716,9 +485,7 @@ export default function Chat() {
                     isCompact={false}
                     onAction={(action) => {
                       if (action.type === 'quiz_answer') handleSend(action.answer);
-                      else if (action.type === 'quiz_request' || action.type === 'game_request') handleGameRequest(null);
-                      else if (action.type === 'game_complete') handleGameComplete(action);
-                      else if (action.type === 'diagram_request') handleDiagramRequest(action.title);
+                      else if (action.type === 'quiz_request') handleSend('Quiz me on what we just covered.');
                     }}
                   />
                   {msg.role === 'tutor' && msg._sources?.length > 0 && (
@@ -755,44 +522,14 @@ export default function Chat() {
                     handleSend();
                   }
                 }}
-                placeholder="Ask Sage anything, or try: quiz me, plot sin(x)…"
+                placeholder="Ask Sage anything, or try: plot sin(x)…"
                 className="h-[30px] max-h-[160px] min-h-[30px] flex-1 [field-sizing:content] resize-none border-0 bg-transparent px-0 py-1 text-sm shadow-none focus-visible:outline-none focus-visible:ring-0"
                 disabled={loading}
               />
-              {input.trim() ? (
+              {input.trim() && (
                 <button key="send" type="submit" disabled={loading} aria-label="Send" className="pop flex h-8 w-8 flex-none items-center justify-center rounded-full bg-ink text-white disabled:opacity-40">
                   <ArrowUp className="h-4 w-4" strokeWidth={2.5} />
                 </button>
-              ) : (
-                <div className="relative flex-none" ref={teachPickerRef}>
-                  <button
-                    type="button"
-                    onClick={openTeach}
-                    title={canTeach ? 'Talk it through with Sage' : 'Upgrade to Pro to talk with Sage'}
-                    className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-gray-100 pl-3 pr-[3px] text-xs font-semibold"
-                  >
-                    Talk
-                    {!canTeach && <PremiumBadge variant="chip" tier="pro" />}
-                    <span className="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-ink text-white"><AudioLines className="h-3.5 w-3.5" /></span>
-                  </button>
-                  <AnimatePresence>
-                    {showTeachDocPicker && (
-                      <MotionDiv
-                        initial={{ opacity: 0, transform: 'scale(0.96)' }}
-                        animate={{ opacity: 1, transform: 'scale(1)' }}
-                        exit={{ opacity: 0, transform: 'scale(0.98)', transition: { duration: 0.1 } }}
-                        transition={{ duration: 0.18, ease: EASE }}
-                        className="absolute bottom-full right-0 z-50 mb-2 flex max-h-64 w-[240px] origin-bottom-right flex-col overflow-y-auto rounded-[14px] bg-white p-1.5 shadow-[0_12px_32px_rgba(11,18,32,0.16),0_0_0_1px_#E6EAF0]"
-                      >
-                        <span className="px-2.5 pb-1 pt-1.5 text-[11px] text-gray-400">Talk about</span>
-                        <button type="button" onClick={() => startTeach('')} className="truncate rounded-lg px-2.5 py-2 text-left text-[13px] hover:bg-gray-50">All documents</button>
-                        {readyDocs.map((doc) => (
-                          <button key={doc.id} type="button" onClick={() => startTeach(doc.id)} className="flex-none truncate rounded-lg px-2.5 py-2 text-left text-[13px] hover:bg-gray-50">{docTitle(doc)}</button>
-                        ))}
-                      </MotionDiv>
-                    )}
-                  </AnimatePresence>
-                </div>
               )}
             </div>
 
@@ -818,18 +555,6 @@ export default function Chat() {
         </div>
       </section>
 
-      {showTeachUpgrade && <UpgradeModal feature="teach" onClose={() => setShowTeachUpgrade(false)} />}
-
-      <GeminiLiveTeacher
-        isOpen={isTeachOpen}
-        onClose={() => { setIsTeachOpen(false); setSelectedTeachDocId(null); }}
-        moduleTitle={teachDoc ? docTitle(teachDoc) : 'Your Knowledge Vault'}
-        content=""
-        moduleTopic=""
-        contextLabel={teachDoc ? docTitle(teachDoc) : 'Full Knowledge Vault'}
-        teachingLevel="intermediate"
-        documentId={selectedTeachDocId || null}
-      />
     </div>
   );
 }

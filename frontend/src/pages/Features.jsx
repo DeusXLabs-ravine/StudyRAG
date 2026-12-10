@@ -172,11 +172,9 @@ export default function Features() {
       <section className="flex flex-wrap items-center justify-between gap-5 rounded-[20px] bg-ink p-7 text-white">
         <div>
           <h2 className="font-wide text-[26px]">Start with your own material.</h2>
-          <p className="mt-1.5 text-sm text-[#A9B3C4]">Free to start. No card needed.</p>
         </div>
         <div className="flex gap-1.5">
           <Link to="/documents" className="btn btn-lg bg-white text-ink hover:bg-gray-100 hover:text-ink">Get started</Link>
-          <Link to="/pricing" className="btn btn-lg bg-white/10 text-white hover:bg-white/15 hover:text-white">See pricing</Link>
         </div>
       </section>
 

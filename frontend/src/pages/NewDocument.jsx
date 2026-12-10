@@ -3,8 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { Upload, Link2, StickyNote, Search, ArrowLeft } from 'lucide-react';
 import { FileUpload } from '@/components/ui/file-upload';
 import useDocumentStore from '../store/documentStore';
-import { useSubscription } from '../hooks/useSubscription';
-import UpgradeModal from '../components/paywall/UpgradeModal';
 
 const TABS = [
   { id: 'file',  label: 'Upload',  icon: Upload },
@@ -16,8 +14,6 @@ const TABS = [
 export default function NewDocument() {
   const navigate = useNavigate();
   const { uploadDocument, addUrl, addNote, addTopic } = useDocumentStore();
-  const { isAtDocLimit } = useSubscription();
-  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [tab, setTab] = useState('file');
 
   // URL tab
@@ -34,20 +30,14 @@ export default function NewDocument() {
   const [topicDesc, setTopicDesc] = useState('');
   const [topicLoading, setTopicLoading] = useState(false);
 
-  const checkLimit = () => {
-    if (isAtDocLimit) { setShowUpgradeModal(true); return false; }
-    return true;
-  };
-
   const handleFiles = useCallback((files) => {
-    if (!checkLimit()) return;
     files.forEach(file => uploadDocument(file).catch(() => {}));
     navigate('/library');
   }, [uploadDocument, navigate]);
 
   const handleUrl = async (e) => {
     e.preventDefault();
-    if (!urlInput.trim() || !checkLimit()) return;
+    if (!urlInput.trim()) return;
     setUrlLoading(true);
     try {
       await addUrl(urlInput.trim());
@@ -58,7 +48,7 @@ export default function NewDocument() {
 
   const handleNote = async (e) => {
     e.preventDefault();
-    if (!noteContent.trim() || !checkLimit()) return;
+    if (!noteContent.trim()) return;
     setNoteLoading(true);
     try {
       await addNote(noteTitle.trim(), noteContent.trim());
@@ -69,7 +59,7 @@ export default function NewDocument() {
 
   const handleTopic = async (e) => {
     e.preventDefault();
-    if (!topicInput.trim() || !checkLimit()) return;
+    if (!topicInput.trim()) return;
     setTopicLoading(true);
     try {
       await addTopic(topicInput.trim(), topicDesc.trim());
@@ -80,10 +70,6 @@ export default function NewDocument() {
 
   return (
     <div className="page max-w-2xl stagger">
-      {showUpgradeModal && (
-        <UpgradeModal feature="documents" onClose={() => setShowUpgradeModal(false)} />
-      )}
-
       {/* Back */}
       <button
         onClick={() => navigate('/library')}

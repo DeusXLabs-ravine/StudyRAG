@@ -1,10 +1,9 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Play, X, ChevronDown } from 'lucide-react';
+import { X, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import useSettingsStore, { FONT_SCALE_STEPS } from '../store/settingsStore';
 import useAuthStore from '../store/authStore';
-import { fetchVoices, fetchSpeechAudio } from '../services/ttsService';
 import { Skeleton } from '../components/feedback/Skeleton';
 import { Segmented, ToggleTrack, Toggle, Spinner } from '../components/ui/kit';
 import {
@@ -150,7 +149,7 @@ function BoardPreview({ themeConfig }) {
 }
 
 export default function Settings() {
-  const { settings, fetchSettings, setSetting, loaded, voices, setVoices, learningProfile, learningProfileLoaded, fetchLearningProfile, setLearningStyle, applyA11yClasses } = useSettingsStore();
+  const { settings, fetchSettings, setSetting, loaded, learningProfile, learningProfileLoaded, fetchLearningProfile, setLearningStyle, applyA11yClasses } = useSettingsStore();
   const { profile, updateProfile } = useAuthStore();
 
   const [displayName, setDisplayName] = useState('');
@@ -160,7 +159,6 @@ export default function Settings() {
   const [customInterest, setCustomInterest] = useState('');
   const [academicFields, setAcademicFields] = useState([]);
   const [fieldsOpen, setFieldsOpen] = useState(false);
-  const [previewingId, setPreviewingId] = useState(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileDirty, setProfileDirty] = useState(false);
   const [boardTheme, setBoardTheme] = useState(DEFAULT_THEME);
@@ -168,7 +166,6 @@ export default function Settings() {
   useEffect(() => {
     if (!loaded) fetchSettings();
     if (!learningProfileLoaded) fetchLearningProfile();
-    fetchVoices().then(setVoices).catch(() => { });
   }, []);
 
   useEffect(() => {
@@ -187,31 +184,11 @@ export default function Settings() {
   }, [profile]);
 
   const markDirty = () => setProfileDirty(true);
-  const selectedVoiceId = settings.tts_voice_id || 'JBFqnCBsd6RMkjVDRZzb';
-  const diagramEnabled = settings.diagram_detection_enabled === 'true';
 
   const updateBoardTheme = (patch) => {
     const next = { ...boardTheme, ...patch };
     setBoardTheme(next);
     setSetting('board_theme', JSON.stringify(next));
-  };
-
-  const handleSelectVoice = async (voiceId) => {
-    await setSetting('tts_voice_id', voiceId);
-    toast.success('Voice updated');
-  };
-
-  const handlePreview = async (voiceId, name) => {
-    setPreviewingId(voiceId);
-    try {
-      const blob = await fetchSpeechAudio(`Hi, I'm ${name}. Ready when you are.`, voiceId);
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      audio.onended = () => { URL.revokeObjectURL(url); setPreviewingId(null); };
-      await audio.play();
-    } catch {
-      setPreviewingId(null);
-    }
   };
 
   const handleSaveProfile = async () => {
@@ -376,25 +353,6 @@ export default function Settings() {
           })}
         </Section>
 
-        <Section id="voice" title="Tutor voice" hint="Used for Teach me, podcasts and read-aloud." className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-1.5">
-          {voices.length === 0 && <p className="text-xs text-gray-500">Voices are unavailable right now.</p>}
-          {voices.map((voice) => {
-            const on = voice.id === selectedVoiceId;
-            const playing = previewingId === voice.id;
-            return (
-              <div key={voice.id} className={`flex items-center gap-2.5 rounded-[10px] border py-2.5 pl-3 pr-2.5 transition-colors ${choice(on)}`}>
-                <button type="button" role="radio" aria-checked={on} onClick={() => handleSelectVoice(voice.id)} className="min-w-0 flex-1 text-left">
-                  <span className="block truncate text-[13px] font-semibold">{voice.name}</span>
-                  <span className="block truncate text-[11px] text-gray-500">{voice.description || 'Neutral'}</span>
-                </button>
-                <button type="button" aria-label={`Preview ${voice.name}`} onClick={() => handlePreview(voice.id, voice.name)} disabled={playing} className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-white shadow-[0_0_0_1px_#E2E8F0] hover:shadow-[0_0_0_1px_#7DD3FC]">
-                  {playing ? <Spinner /> : <Play className="ml-0.5 h-2.5 w-2.5" />}
-                </button>
-              </div>
-            );
-          })}
-        </Section>
-
         <Section id="board" title="Lesson board" hint="The surface lessons are written on." className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-[18px]">
           <div className="flex flex-col gap-3.5">
             <div className="grid grid-cols-3 gap-1.5">
@@ -439,14 +397,6 @@ export default function Settings() {
                   </button>
                 ))}
               </div>
-            </div>
-
-            <div className="flex items-center gap-3 border-t border-gray-100 pt-3">
-              <div className="flex-1">
-                <div className="text-[13px] font-semibold">Redraw diagrams</div>
-                <div className="text-xs text-gray-500">Turn scanned PDF diagrams into editable ones</div>
-              </div>
-              <Toggle label="Redraw diagrams" checked={diagramEnabled} onChange={async (next) => { await setSetting('diagram_detection_enabled', String(next)); toast.success(next ? 'Diagram redraw on' : 'Diagram redraw off'); }} />
             </div>
           </div>
           <BoardPreview themeConfig={boardTheme} />

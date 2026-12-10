@@ -9,7 +9,6 @@ import useDocumentStore from '../store/documentStore';
 import { MorphingSquare } from '../components/ui/morphing-square';
 import { Spinner } from '../components/ui/kit';
 import { AILoader } from '../components/ui/ai-loader';
-import TTSButton from '../components/common/TTSButton';
 
 const QUALITY_BUTTONS = [
   { quality: 1, label: 'Again', color: 'bg-[#FEF3F2] text-[#B42318] hover:bg-[#FEE4E2]', desc: 'Forgot completely' },
@@ -367,9 +366,6 @@ export default function Flashcards() {
                 </div>
               </MotionDiv>
             </AnimatePresence>
-          </div>
-          <div className="flex justify-center mt-6">
-            <TTSButton text={flipped ? currentCard.back : currentCard.front} scale={1.2} />
           </div>
         </div>
       )}

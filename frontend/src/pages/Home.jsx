@@ -7,7 +7,6 @@ import SageMark from '../components/ui/SageMark';
 import FeatureLiveDemo from '../components/features/FeatureLiveDemo';
 import useAuthStore from '../store/authStore';
 import SEO from '../components/common/SEO';
-import { ArcadeEmbed } from '../components/common/ArcadeEmbed';
 
 const MotionDiv = motion.div;
 
@@ -158,13 +157,6 @@ const homeSchema = [
         name: 'Features',
         description: 'Explore AI chat, quizzes, flashcards, study modules, and exam prep tools built from your own documents.',
         url: 'https://studyrag.co/features',
-      },
-      {
-        '@type': 'SiteNavigationElement',
-        position: 2,
-        name: 'Pricing',
-        description: 'Free, Basic, Pro, and Max plans. Start free — no credit card required.',
-        url: 'https://studyrag.co/pricing',
       },
       {
         '@type': 'SiteNavigationElement',
@@ -484,7 +476,6 @@ function FourModes({ onOpen }) {
 export default function Home() {
   const { initialize } = useAuthStore();
   const [activePreview, setActivePreview] = useState(null);
-  const [showArcade, setShowArcade] = useState(false);
 
   useEffect(() => { initialize(); }, [initialize]);
 
@@ -521,37 +512,7 @@ export default function Home() {
                 <Upload className="h-4 w-4" />
                 Upload a document
               </Link>
-              <Link to="/pricing" className="btn btn-soft btn-lg">See pricing</Link>
             </div>
-          </div>
-          <div className="grid gap-2.5 min-[561px]:grid-cols-3">
-            <div className={`${TILE} flex min-h-[120px] flex-col justify-between !bg-[#D4F25A] p-4 text-xs text-[#2E3A0B]`}>
-              <span>Free plan</span>
-              <div>
-                <div className={`${HD} text-[34px] leading-none text-[#0E1116]`}>3</div>
-                <div className="mt-1">documents</div>
-              </div>
-            </div>
-            <div className={`${TILE} flex min-h-[120px] flex-col justify-between p-4 text-xs text-gray-500`}>
-              <span>Every month</span>
-              <div>
-                <div className={`${HD} text-[34px] leading-none text-[#0E1116]`}>75</div>
-                <div className="mt-1">chats, no card needed</div>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowArcade(true)}
-              className="flex min-h-[120px] flex-col justify-between rounded-[22px] bg-[#0E1116] p-4 text-left text-white"
-            >
-              <span className="text-[13px] font-semibold">Watch demo</span>
-              <span className="flex w-full items-end justify-between gap-2">
-                <span className="text-xs text-[#B8C0CC]">See it in action</span>
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-[#0E1116]">
-                  <Play className="h-3 w-3 fill-current" />
-                </span>
-              </span>
-            </button>
           </div>
         </div>
 
@@ -638,19 +599,11 @@ export default function Home() {
         <div aria-hidden="true" className="absolute -top-[30px] right-[150px] hidden min-[561px]:block h-[90px] w-[90px] rounded-full bg-[#2A72E0]" />
         <div className="relative flex flex-col gap-2.5">
           <h2 className={`${HD} text-[clamp(34px,4.6vw,60px)] leading-[0.95]`}>Bring your first<br />document.</h2>
-          <p className="text-[15px] text-[#B8C0CC]">Free to start. No card needed.</p>
         </div>
         <div className="relative flex flex-wrap gap-1.5">
           <Link to="/documents" className={BTN_BLUE}>Get started</Link>
-          <Link to="/pricing" className="btn btn-lg bg-[#1C222B] text-white hover:text-white">See pricing</Link>
         </div>
       </section>
-
-      <Dialog open={showArcade} onClose={() => setShowArcade(false)} className="max-w-4xl">
-        <div className="p-4 sm:p-6">
-          <ArcadeEmbed />
-        </div>
-      </Dialog>
 
       <Dialog open={Boolean(activePreview)} onClose={() => setActivePreview(null)} className="flex max-h-[90vh] max-w-3xl flex-col">
         <div className="flex-1 overflow-y-auto overflow-x-hidden pt-4">

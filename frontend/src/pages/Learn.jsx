@@ -1,32 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ChevronDown, Headphones, AudioLines, PanelLeftClose, PanelLeftOpen, PanelRightClose, ListTree, X, Check, ArrowUp, Globe, Mic, Image as ImageIcon, Maximize2, Minimize2, Play } from 'lucide-react';
+import { ArrowLeft, ChevronDown, PanelLeftClose, PanelLeftOpen, PanelRightClose, ListTree, X, Check, ArrowUp, Globe, Mic, Image as ImageIcon, Maximize2, Minimize2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import useModuleStore from '../store/moduleStore';
 import useDocumentStore from '../store/documentStore';
 import useSettingsStore from '../store/settingsStore';
 import useTutorStore from '../store/tutorStore';
 import useCourseStore from '../store/courseStore';
-import useGameStore from '../store/gameStore';
-import { useSubscription } from '../hooks/useSubscription';
-import UpgradeModal from '../components/paywall/UpgradeModal';
-import PremiumBadge from '../components/common/PremiumBadge';
 import useVoiceInput from '../hooks/useVoiceInput';
 import LessonViewer from '../components/learn/LessonViewer';
 import QuizSection from '../components/learn/QuizSection';
 import OnboardingTutorial from '../components/learn/OnboardingTutorial';
 import TutorMessage from '../components/chat/TutorMessage';
-import XpPopup from '../components/chat/XpPopup';
-import AchievementToast from '../components/chat/AchievementToast';
 import FormulaInput from '../components/chat/FormulaInput';
 import InputPreview from '../components/chat/InputPreview';
 import { getTutorGreeting, sendTutorMessage, streamTutorMessage, prioritizeModule, retryModule } from '../services/moduleService';
-import { listDiagrams, getModuleDiagrams, generateDiagramForTopic } from '../services/diagramService';
-import { getModuleMedicalResources } from '../services/medicalResourceService';
-import api from '../services/api';
 import { recordLearningInteraction } from '../services/analyticsService';
-import GeminiLiveTeacher from '../components/teach/GeminiLiveTeacher';
-import PodcastPlayer from '../components/learn/PodcastPlayer';
 import { Segmented, Progress, Spinner, EmptyBlock } from '../components/ui/kit';
 import SageMark from '../components/ui/SageMark';
 import { Skeleton } from '../components/feedback/Skeleton';
@@ -46,7 +35,7 @@ export default function Learn() {
   const { modules, currentModule, loading: modulesLoading, generating, bridgeGeneratingModuleId, adaptiveRewritingModuleId, fetchModules, fetchCourseModules, stopPolling, setCurrentModule, regenerateQuestions, markModuleCompleted } = useModuleStore();
   const { documents, fetchDocuments } = useDocumentStore();
   const { courses, fetchCourses } = useCourseStore();
-  const { settings, tutorial_completed, setTutorialCompleted } = useSettingsStore();
+  const { tutorial_completed, setTutorialCompleted } = useSettingsStore();
   const [selectedDocId, setSelectedDocId] = useState(routeDocId || null);
   const [selectedCourseId, setSelectedCourseId] = useState(routeCourseId || null);
   const [viewMode, setViewMode] = useState(routeCourseId ? 'course' : 'document');
@@ -57,10 +46,6 @@ export default function Learn() {
   const [isTutorOpen, setIsTutorOpen] = useState(() => window.innerWidth >= 1280);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isTutorMaximized, setIsTutorMaximized] = useState(false);
-  const [isTeachOpen, setIsTeachOpen] = useState(false);
-  const [isPodcastOpen, setIsPodcastOpen] = useState(false);
-  const [upgradeModal, setUpgradeModal] = useState(null); // 'teach' | 'games' | 'podcast'
-  const { canTeach, canGame, canPodcast } = useSubscription();
   const [moduleStartTime, setModuleStartTime] = useState(null);
 
   // Set start time when a module is selected
@@ -74,14 +59,6 @@ export default function Learn() {
 
   // Track IDs of modules explicitly unlocked this session so they can't re-lock
   const unlockedIdsRef = useRef(new Set());
-
-  // Diagram State
-  const [diagrams, setDiagrams] = useState([]);
-  const [generatedDiagrams, setGeneratedDiagrams] = useState([]);
-  const [generatingDiagram, setGeneratingDiagram] = useState(false);
-  const [medicalResources, setMedicalResources] = useState([]);
-  const [sectionPodcasts, setSectionPodcasts] = useState([]);
-  const [activeSectionPodcast, setActiveSectionPodcast] = useState(null); // { sectionIndex, heading, audioUrl, transcript }
 
   // Sage Tutor State (persisted in Zustand store across navigations)
   const { getConversation, setGreeting, addMessage, patchMessage, tutorInput, setTutorInput, tutorLoading, setTutorLoading } = useTutorStore();
@@ -99,38 +76,14 @@ export default function Learn() {
     if (viewMode === 'course' && selectedCourseId) {
       setCurrentModule(null); // clear stale module from previous doc/course
       if (fetchCourseModules) fetchCourseModules(selectedCourseId);
-      setDiagrams([]);
-      setSectionPodcasts([]);
     } else if (selectedDocId) {
       setCurrentModule(null); // clear immediately so board doesn't show old doc's content
       fetchModules(selectedDocId);
-      listDiagrams(selectedDocId).then(setDiagrams).catch(() => setDiagrams([]));
-      // Fetch section podcasts for this document
-      api.get(`/podcast/sections/${selectedDocId}`)
-        .then(r => setSectionPodcasts(Array.isArray(r.data) ? r.data : []))
-        .catch(() => setSectionPodcasts([]));
     } else {
-      setDiagrams([]);
-      setSectionPodcasts([]);
       stopPolling();
     }
     return () => stopPolling();
   }, [selectedDocId, selectedCourseId, viewMode, fetchModules, fetchCourseModules, stopPolling, setCurrentModule]);
-
-  // Fetch generated diagrams and medical resources when module changes
-  useEffect(() => {
-    if (currentModule?.id) {
-      getModuleDiagrams(currentModule.id)
-        .then(setGeneratedDiagrams)
-        .catch(() => setGeneratedDiagrams([]));
-      getModuleMedicalResources(currentModule.id)
-        .then(setMedicalResources)
-        .catch(() => setMedicalResources([]));
-    } else {
-      setGeneratedDiagrams([]);
-      setMedicalResources([]);
-    }
-  }, [currentModule?.id]);
 
   // Smart Resume: Auto-select the last opened / first incomplete module
   // whenever modules load for a newly selected document or course.
@@ -196,9 +149,6 @@ export default function Learn() {
   }, [currentModule?.id]);
 
   const handleModuleSelect = (module) => {
-    // Clear stale visuals from previous module immediately
-    setGeneratedDiagrams([]);
-    setMedicalResources([]);
     setCurrentModule(module);
     setShowQuiz(false);
 
@@ -222,11 +172,6 @@ export default function Learn() {
     recordLearningInteraction('text_explanation', 'view').catch(() => { });
   };
 
-  const handleSectionPodcastClick = (sp) => {
-    setActiveSectionPodcast(sp);
-    setIsPodcastOpen(true);
-  };
-
   const handleTutorSend = async (messageText) => {
     const text = (messageText || tutorInput).trim();
     if (!text || !currentModule || tutorLoading) return;
@@ -242,14 +187,6 @@ export default function Learn() {
       recordLearningInteraction('step_by_step', 'request').catch(() => { });
     } else if (/quiz|test|question/.test(lowerText)) {
       recordLearningInteraction('quiz', 'request').catch(() => { });
-    }
-
-    // Detect game/quiz intent from user message
-    if (/\b(quiz me|test me|play.*game|start.*game|challenge me|let'?s play|game time|trivia)\b/i.test(text) && currentModule?.id) {
-      addMessage(currentModule.id, { role: 'student', text, timestamp: Date.now() });
-      // null = random game type (quiz, matching, fill_blank, speed_round)
-      handleGameRequest(currentModule.id, null);
-      return;
     }
 
     // Detect calculator intent
@@ -353,125 +290,6 @@ export default function Learn() {
     }
   };
 
-  // ─── Game Request Handler ─────────────────────────────────
-  const handleGameRequest = async (moduleId, gameType) => {
-    if (!moduleId) return;
-    if (!canGame) { setUpgradeModal('games'); return; }
-    if (tutorLoading) {
-      // Don't block game requests — just skip the loading guard
-      // Game request while loading, proceeding anyway
-    }
-    setTutorLoading(true);
-    try {
-      const gameBlock = await useGameStore.getState().generateGame(moduleId, gameType);
-      if (gameBlock) {
-        addMessage(moduleId, {
-          role: 'tutor',
-          text: gameBlock.type === 'speed_round' ? "Lightning round! Answer as fast as you can:" :
-            gameBlock.type === 'matching' ? "Match the terms with their definitions:" :
-              gameBlock.type === 'fill_blank' ? "Fill in the missing words:" :
-                "Let's test your knowledge!",
-          blocks: [gameBlock],
-          timestamp: Date.now(),
-        });
-      }
-    } catch (err) {
-      const errMsg = err?.response?.data?.error || err?.message || '';
-      const isOverload = errMsg.includes('high demand') || errMsg.includes('503') || errMsg.includes('try again');
-      addMessage(currentModule?.id || moduleId, {
-        role: 'tutor',
-        text: isOverload
-          ? "The AI is a bit overloaded right now: high demand! Give it a few seconds and try again."
-          : "Couldn't generate a game right now. Let's try again in a moment!",
-        timestamp: Date.now(),
-      });
-    } finally {
-      setTutorLoading(false);
-    }
-  };
-
-  // ─── Game Complete Handler ──────────────────────────────────
-  const handleGameComplete = async (result) => {
-    try {
-      // Strip the 'type: game_complete' action type — submitResult needs gameType, score, etc.
-      const { type: _actionType, ...gameResult } = result;
-      const submitResult = await useGameStore.getState().submitResult(gameResult);
-      if (submitResult && currentModule?.id) {
-        const xpBlock = {
-          type: 'xp_summary',
-          earned: submitResult.xpEarned || 0,
-          total: submitResult.totalXP || 0,
-          streak: submitResult.streak || 0,
-          newAchievements: submitResult.newAchievements || [],
-        };
-        addMessage(currentModule.id, {
-          role: 'tutor',
-          text: submitResult.isPerfect ? "Perfect score! You're crushing it!" :
-            result.correct > result.total / 2 ? "Great job! Keep it up!" :
-              "Good effort! Practice makes perfect.",
-          blocks: [xpBlock],
-          timestamp: Date.now(),
-        });
-        // Refresh stats
-        useGameStore.getState().fetchStats();
-      }
-    } catch {
-      // XP submission failed silently
-    }
-  };
-
-  const handleGenerateDiagram = async (topicOverride) => {
-    if (!currentModule || generatingDiagram) return;
-    setGeneratingDiagram(true);
-
-    // Show generating feedback in chat
-    addMessage(currentModule.id, {
-      role: 'tutor',
-      text: `Generating a visual for **${topicOverride || currentModule.topic || currentModule.title}**... This may take a moment.`,
-      timestamp: Date.now(),
-    });
-
-    try {
-      const topic = topicOverride || currentModule.topic || currentModule.title;
-      const docId = currentModule.documentId || currentModule.document_id || null;
-      await generateDiagramForTopic({
-        topic,
-        moduleId: currentModule.id,
-        documentId: docId,
-        diagramType: 'auto',
-        teachingLevel: settings.teaching_level || 'intermediate',
-      });
-
-      // Refresh diagrams list for LessonViewer
-      const updated = await getModuleDiagrams(currentModule.id);
-      setGeneratedDiagrams(updated);
-
-      // Also show diagram in chat if it has mermaid code
-      const newDiagram = updated.find(d => d.status === 'ready' && d.diagramCode);
-      if (newDiagram?.diagramCode) {
-        addMessage(currentModule.id, {
-          role: 'tutor',
-          text: `Here's the diagram for **${topic}**:\n\n\`\`\`mermaid\n${newDiagram.diagramCode}\n\`\`\`\n\n${newDiagram.description || ''}`,
-          timestamp: Date.now(),
-        });
-      } else {
-        addMessage(currentModule.id, {
-          role: 'tutor',
-          text: `Visual generated! Check the lesson board to see it.`,
-          timestamp: Date.now(),
-        });
-      }
-    } catch {
-      addMessage(currentModule.id, {
-        role: 'tutor',
-        text: "Couldn't generate the visual right now. Please try again in a moment!",
-        timestamp: Date.now(),
-      });
-    } finally {
-      setGeneratingDiagram(false);
-    }
-  };
-
   const isModuleAccessible = (mod, index) => {
     if (index === 0) return true;
     // If this module was explicitly unlocked during this session, keep it accessible
@@ -490,8 +308,6 @@ export default function Learn() {
   const hasSource = Boolean(selectedDocId || selectedCourseId);
   const hasModules = (modules || []).length > 0;
 
-  const openTeach = () => (canTeach ? setIsTeachOpen(true) : setUpgradeModal('teach'));
-  const openPodcast = () => (canPodcast ? setIsPodcastOpen(true) : setUpgradeModal('podcast'));
   const toggleSage = () => {
     if (window.innerWidth >= 1024) setIsTutorOpen((v) => !v);
     else setMobileAssistantOpen(true);
@@ -504,7 +320,6 @@ export default function Learn() {
     generating,
     bridgeGeneratingModuleId,
     adaptiveRewritingModuleId,
-    sectionPodcasts,
   };
 
   const tutorProps = {
@@ -515,9 +330,6 @@ export default function Learn() {
     loading: tutorLoading,
     greetingLoaded,
     currentModule,
-    onDiagramRequest: handleGenerateDiagram,
-    onGameRequest: handleGameRequest,
-    onGameComplete: handleGameComplete,
   };
 
   const finishQuiz = () => {
@@ -560,9 +372,6 @@ export default function Learn() {
 
   return (
     <div className="flex flex-1 flex-col gap-4 px-3 pb-7 pt-4 md:px-5">
-      <XpPopup />
-      <AchievementToast />
-
       {!tutorial_completed && readyDocs.length > 0 && (
         <OnboardingTutorial onComplete={() => setTutorialCompleted(true)} />
       )}
@@ -603,15 +412,6 @@ export default function Learn() {
         )}
         {currentModule && (
           <>
-            <button type="button" onClick={openPodcast} className="btn btn-soft !h-8 !text-xs" title="Listen to a podcast episode about this module">
-              <Headphones className="h-3.5 w-3.5" />Podcast
-              {!canPodcast && <PremiumBadge tier="pro" />}
-            </button>
-            <button type="button" onClick={openTeach} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-ink pl-3 pr-1 text-xs font-semibold text-white" title={canTeach ? 'Start a live lesson with Sage' : 'Upgrade to Pro to use Teach me'}>
-              Teach me
-              {!canTeach && <PremiumBadge tier="pro" />}
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-ink"><AudioLines className="h-3.5 w-3.5" /></span>
-            </button>
             <button type="button" onClick={toggleSage} title="Toggle Sage" aria-label="Toggle Sage" aria-pressed={isTutorOpen} className={`flex h-8 w-8 items-center justify-center rounded-full text-ink transition-colors ${isTutorOpen ? 'bg-gray-100 lg:bg-sky-100' : 'bg-gray-100'}`}>
               <SageMark size={16} />
             </button>
@@ -656,7 +456,7 @@ export default function Learn() {
                   <PanelLeftClose className="h-4 w-4" />
                 </button>
               </div>
-              <ModuleList {...moduleListProps} handleModuleSelect={handleModuleSelect} onSectionPodcastClick={handleSectionPodcastClick} />
+              <ModuleList {...moduleListProps} handleModuleSelect={handleModuleSelect} />
             </aside>
           ) : (
             <aside className="sticky top-7 hidden max-h-[calc(100vh-56px)] w-9 flex-none flex-col items-center gap-1.5 overflow-y-auto py-0.5 lg:flex">
@@ -694,12 +494,6 @@ export default function Learn() {
                     ? null
                     : (modules || []).filter(m => !m.isIntro).findIndex(m => m.id === currentModule?.id) + 1
                 }
-                diagrams={diagrams.filter(d => d.status === 'ready')}
-                teachingLevel={settings.teaching_level || 'intermediate'}
-                generatedDiagrams={generatedDiagrams}
-                onGenerateDiagram={handleGenerateDiagram}
-                generatingDiagram={generatingDiagram}
-                medicalResources={medicalResources}
                 onStartQuiz={startQuiz}
                 regeneratingQuestions={regeneratingQuestions}
                 nextTitle={nextTitle}
@@ -724,32 +518,6 @@ export default function Learn() {
         </div>
       )}
 
-      {upgradeModal && <UpgradeModal feature={upgradeModal} onClose={() => setUpgradeModal(null)} />}
-
-      <GeminiLiveTeacher
-        isOpen={isTeachOpen}
-        onClose={() => setIsTeachOpen(false)}
-        moduleTitle={currentModule?.title || ''}
-        moduleTopic={currentModule?.topic || ''}
-        content={currentModule?.content || ''}
-        teachingLevel={settings.teaching_level || 'intermediate'}
-        contextLabel={currentModule ? `Module ${(currentModule.orderIndex ?? 0) + 1}: ${currentModule.title}` : ''}
-        documentId={selectedDocId}
-        moduleId={currentModule?.id}
-      />
-
-      <PodcastPlayer
-        isOpen={isPodcastOpen}
-        onClose={() => { setIsPodcastOpen(false); setActiveSectionPodcast(null); }}
-        moduleTitle={currentModule?.title || ''}
-        moduleTopic={currentModule?.topic || ''}
-        content={currentModule?.content || ''}
-        documentId={selectedDocId}
-        moduleId={currentModule?.id}
-        teachingLevel={settings.teaching_level || 'intermediate'}
-        activeSectionPodcast={activeSectionPodcast}
-      />
-
       <AnimatePresence>
         {isMobileMenuOpen && (
           <>
@@ -763,7 +531,6 @@ export default function Learn() {
                 <ModuleList
                   {...moduleListProps}
                   handleModuleSelect={(mod) => { handleModuleSelect(mod); setIsMobileMenuOpen(false); }}
-                  onSectionPodcastClick={(sp) => { handleSectionPodcastClick(sp); setIsMobileMenuOpen(false); }}
                 />
               </div>
             </MotionDiv>
@@ -820,7 +587,7 @@ function moduleNote(mod, accessible) {
   return mod.progress?.attempts ? 'In progress' : 'Ready';
 }
 
-function ModuleList({ modules, currentModule, isModuleAccessible, handleModuleSelect, generating, bridgeGeneratingModuleId, adaptiveRewritingModuleId, sectionPodcasts, onSectionPodcastClick }) {
+function ModuleList({ modules, currentModule, isModuleAccessible, handleModuleSelect, generating, bridgeGeneratingModuleId, adaptiveRewritingModuleId }) {
   const total = (modules || []).length;
   const done = (modules || []).filter(m => m.progress?.completed).length;
   const pct = total ? Math.round((done / total) * 100) : 0;
@@ -846,8 +613,7 @@ function ModuleList({ modules, currentModule, isModuleAccessible, handleModuleSe
       {bridgeGeneratingModuleId && <Notice>Sage is building a review module.</Notice>}
       {adaptiveRewritingModuleId && <Notice>Sage is rewriting this lesson to fit how you learn.</Notice>}
 
-      {groups.map(([topic, topicModules], idx) => {
-        const sp = (sectionPodcasts || []).find(p => p.section_index === idx);
+      {groups.map(([topic, topicModules]) => {
         return (
           <div key={topic} className="flex flex-col gap-0.5">
             <div className="px-2 pb-1 text-[11px] text-gray-400">{topic}</div>
@@ -875,22 +641,6 @@ function ModuleList({ modules, currentModule, isModuleAccessible, handleModuleSe
               );
             })}
 
-            {sp && (
-              <button
-                type="button"
-                onClick={() => sp.status === 'ready' && onSectionPodcastClick(sp)}
-                disabled={sp.status !== 'ready'}
-                className="mt-1 flex items-center gap-2 rounded-[10px] px-2 py-1.5 text-left text-xs enabled:hover:bg-gray-50 disabled:text-gray-400"
-              >
-                <span className="flex h-[22px] w-[22px] flex-none items-center justify-center rounded-full bg-gray-100">
-                  {sp.status === 'generating' ? <Spinner /> : <Play className="ml-px h-2.5 w-2.5" />}
-                </span>
-                <span className="truncate">
-                  Section podcast
-                  {sp.duration_secs ? ` · ${Math.max(1, Math.round(sp.duration_secs / 60))} min` : sp.status === 'generating' ? ' · writing…' : ''}
-                </span>
-              </button>
-            )}
           </div>
         );
       })}
@@ -898,9 +648,9 @@ function ModuleList({ modules, currentModule, isModuleAccessible, handleModuleSe
   );
 }
 
-const QUICK_ACTIONS = ["I'm confused about this", 'Give me an example', 'Quiz me on this', 'Challenge me', 'Calculator'];
+const QUICK_ACTIONS = ["I'm confused about this", 'Give me an example', 'Quiz me on this', 'Calculator'];
 
-function TutorChat({ messages, input, setInput, onSend, loading, greetingLoaded, currentModule, isMaximized, onMaximize, onClose, onDiagramRequest, onGameRequest, onGameComplete }) {
+function TutorChat({ messages, input, setInput, onSend, loading, greetingLoaded, currentModule, isMaximized, onMaximize, onClose }) {
   const messagesEndRef = useRef(null);
   const scrollContainerRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -977,12 +727,8 @@ function TutorChat({ messages, input, setInput, onSend, loading, greetingLoaded,
             onAction={(action) => {
               if (action.type === 'quiz_answer') {
                 onSend(action.answer);
-              } else if (action.type === 'diagram_request') {
-                onDiagramRequest?.(action.title);
-              } else if (action.type === 'quiz_request' || action.type === 'game_request') {
-                if (currentModule?.id) onGameRequest?.(currentModule.id, null);
-              } else if (action.type === 'game_complete') {
-                onGameComplete?.(action);
+              } else if (action.type === 'quiz_request') {
+                onSend('Quiz me on this');
               }
             }}
           />

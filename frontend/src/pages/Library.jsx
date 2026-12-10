@@ -5,8 +5,6 @@ import useDocumentStore from '../store/documentStore';
 import useCourseStore from '../store/courseStore';
 import { listModules } from '../services/moduleService';
 import * as analyticsService from '../services/analyticsService';
-import { useSubscription } from '../hooks/useSubscription';
-import UpgradeModal from '../components/paywall/UpgradeModal';
 import ProcessingCard from '../components/feedback/ProcessingCard';
 import { Skeleton } from '../components/feedback/Skeleton';
 import { Segmented, Progress, EmptyBlock, Spinner } from '../components/ui/kit';
@@ -21,8 +19,6 @@ export default function Library() {
     fetchDocuments, deleteDocument, refreshDocument, togglePrimary,
   } = useDocumentStore();
   const { courses, fetchCourses } = useCourseStore();
-  const { docLimit, docLimitLabel, docCount, isAtDocLimit, isUnlimited } = useSubscription();
-  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [view, setView] = useState('grid'); // 'grid' | 'list'
@@ -113,10 +109,9 @@ export default function Library() {
     return courses.filter(c => ids.has(c.id));
   }, [courses, documents]);
 
-  const quotaPct = isUnlimited ? 100 : Math.min((docCount / docLimit) * 100, 100);
   const filtering = Boolean(search) || statusFilter !== 'all' || activeCourse !== 'all';
   const clearFilters = () => { setSearch(''); setStatusFilter('all'); setActiveCourse('all'); };
-  const addDocument = () => (isAtDocLimit ? setShowUpgradeModal(true) : navigate('/library/new'));
+  const addDocument = () => navigate('/library/new');
 
   const rowProps = (doc) => ({
     doc,
@@ -128,19 +123,10 @@ export default function Library() {
 
   return (
     <div className="page !gap-[18px]">
-      {showUpgradeModal && <UpgradeModal feature="documents" onClose={() => setShowUpgradeModal(false)} />}
-
       <header className="rise flex flex-wrap items-end gap-4">
         <div className="min-w-[220px] flex-1">
           <h1 className="title-page">Library</h1>
           <p className="mt-1 text-[13px] text-gray-500">Everything you’ve uploaded, linked or generated.</p>
-        </div>
-        <div className="flex min-w-[180px] flex-col gap-1.5">
-          <div className="flex justify-between text-xs">
-            <span className="text-gray-500">Documents</span>
-            <span className="font-semibold tabular-nums">{isUnlimited ? `${counts.all} · unlimited` : `${docCount} / ${docLimitLabel}`}</span>
-          </div>
-          <Progress value={quotaPct} color={!isUnlimited && isAtDocLimit ? '#B42318' : undefined} />
         </div>
         <button type="button" onClick={addDocument} className="btn btn-primary">
           <Plus className="h-3.5 w-3.5" />Add document
