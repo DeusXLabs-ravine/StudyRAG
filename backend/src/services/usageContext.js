@@ -17,4 +17,24 @@ function getUsageContext() {
   return als.getStore() || {};
 }
 
-module.exports = { runWithUsageContext, getUsageContext };
+/**
+ * Iterate an async generator with `ctx` active for every step. A plain
+ * `als.run(ctx, () => gen)` would not work: the generator body runs later, on
+ * each next() call, outside that callback.
+ */
+async function* iterateWithUsageContext(ctx, iterable) {
+  const it = iterable[Symbol.asyncIterator]();
+  try {
+    while (true) {
+      const step = await runWithUsageContext(ctx, () => it.next());
+      if (step.done) return;
+      yield step.value;
+    }
+  } finally {
+    if (typeof it.return === 'function') {
+      await runWithUsageContext(ctx, () => it.return());
+    }
+  }
+}
+
+module.exports = { runWithUsageContext, getUsageContext, iterateWithUsageContext };

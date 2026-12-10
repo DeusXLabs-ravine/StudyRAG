@@ -53,14 +53,22 @@ test('listNebiusModels fetches and caches sorted /v1/models IDs', async () => {
 });
 
 test('getProviderChain prioritizes Gemini when web search or context cache is active', () => {
-  const custom = getProviderChain({ customChain: ['nebius', 'gemini', 'deepseek'] });
+  // Teacher-side content may use every provider; student data never reaches DeepSeek (default).
+  const teacher = { dataClass: 'teacher_content' };
+  const custom = getProviderChain({ customChain: ['nebius', 'gemini', 'deepseek'], ...teacher });
   assert.deepEqual(custom, ['nebius', 'gemini', 'deepseek']);
 
-  const webChain = getProviderChain({ useWeb: true, customChain: ['nebius', 'gemini', 'deepseek'] });
+  const webChain = getProviderChain({ useWeb: true, customChain: ['nebius', 'gemini', 'deepseek'], ...teacher });
   assert.deepEqual(webChain, ['gemini', 'nebius', 'deepseek']);
 
-  const cacheChain = getProviderChain({ hasCache: true, customChain: ['nebius', 'deepseek', 'gemini'] });
+  const cacheChain = getProviderChain({ hasCache: true, customChain: ['nebius', 'deepseek', 'gemini'], ...teacher });
   assert.deepEqual(cacheChain, ['gemini', 'nebius', 'deepseek']);
+
+  assert.deepEqual(
+    getProviderChain({ customChain: ['nebius', 'gemini', 'deepseek'] }),
+    ['nebius', 'gemini'],
+    'student data (the default) must never include deepseek',
+  );
 });
 
 test('generateWithRouter & streamWithRouter fall back automatically across Nebius -> Gemini -> DeepSeek', async () => {

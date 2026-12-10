@@ -7,7 +7,10 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "build": "cd ../frontend && npm install && npm run build",
-    "test": "vitest run",
+    "test": "vitest run && npm run test:node",
+    "test:vitest": "vitest run",
+    "test:node": "node --test tests/rag-agentic.test.js tests/rag-architecture.test.js tests/rag-llm-router.test.js tests/rag-speed.test.js",
+    "usage:report": "node scripts/usage-report.js",
     "test:watch": "vitest"
   },
   "keywords": [],

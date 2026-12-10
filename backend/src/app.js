@@ -6,6 +6,7 @@ const path = require('path');
 const { allowedOrigins } = require('./config/env');
 const errorHandler = require('./middleware/errorHandler');
 const { requireAuth } = require('./middleware/auth');
+const { useUsageFeature } = require('./middleware/tierAuth');
 const { getAllCacheStats } = require('./config/cache');
 
 const authRoutes = require('./routes/authRoutes');
@@ -124,14 +125,17 @@ app.use('/api', requireAuth);
 // ─── Application Routes ───────────────────────────────────────
 // Generation-heavy endpoints get their own rate limiter BEFORE the route handler.
 
-app.use('/api/documents', documentRoutes);
-app.use('/api/modules', moduleRoutes);
-app.use('/api/chat', chatRoutes);
-app.use('/api/quiz', quizRoutes);
-app.use('/api/flashcards', flashcardRoutes);
+// useUsageFeature attributes every AI call under a router to the signed-in user
+// and a feature name; the expensive routes also enforce budget caps themselves
+// (see enforceUsageCap in each routes file).
+app.use('/api/documents', useUsageFeature('document'), documentRoutes);
+app.use('/api/modules', useUsageFeature('module'), moduleRoutes);
+app.use('/api/chat', useUsageFeature('chat'), chatRoutes);
+app.use('/api/quiz', useUsageFeature('quiz'), quizRoutes);
+app.use('/api/flashcards', useUsageFeature('flashcards'), flashcardRoutes);
 app.use('/api/analytics', analyticsRoutes);
-app.use('/api/exam', examRoutes);
-app.use('/api/courses', courseRoutes);
+app.use('/api/exam', useUsageFeature('exam'), examRoutes);
+app.use('/api/courses', useUsageFeature('course'), courseRoutes);
 // OCR scan — bounded by the generation limiter since each call invokes a
 // vision provider. Requires auth (applied above via requireAuth).
 app.use('/api/documents/ocr', generationLimiter);

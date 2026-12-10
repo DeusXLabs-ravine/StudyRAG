@@ -8,7 +8,7 @@ const { enforceUsageCap } = require('../middleware/tierAuth');
 router.get('/', cacheResponse(60_000), listModules);        // 1 min cache
 router.get('/:id', cacheResponse(2 * 60_000), getModule);   // 2 min cache
 router.put('/:id/progress', updateProgress);
-router.post('/:id/regenerate-questions', regenerateQuestions);
+router.post('/:id/regenerate-questions', enforceUsageCap('module'), regenerateQuestions);
 
 // Progressive generation: a student opening a not-yet-written module bumps it
 // to the front of the fill queue, so nobody waits on lessons they don't want.
@@ -21,7 +21,7 @@ router.post('/:id/prioritize', async (req, res, next) => {
 
 // Re-generate a module whose content generation failed. Writes directly rather
 // than re-queueing, because the background workers have already exited by then.
-router.post('/:id/retry', async (req, res, next) => {
+router.post('/:id/retry', enforceUsageCap('module'), async (req, res, next) => {
   try {
     const { retryModule } = require('../services/progressiveCourseService');
     res.json(await retryModule(req.params.id));
@@ -29,7 +29,7 @@ router.post('/:id/retry', async (req, res, next) => {
 });
 
 // Full quiz, generated on first open (modules ship with one inline question).
-router.post('/:id/quiz', async (req, res, next) => {
+router.post('/:id/quiz', enforceUsageCap('quiz'), async (req, res, next) => {
   try {
     const { ensureFullQuiz } = require('../services/adaptiveLearningService');
     res.json(await ensureFullQuiz(req.params.id, req.user?.id || null));
@@ -55,7 +55,7 @@ router.post('/:id/versions/:versionId/restore', async (req, res, next) => {
 });
 
 // Manually ask Sage to re-teach this module differently (student-initiated "redo")
-router.post('/:id/rewrite', async (req, res, next) => {
+router.post('/:id/rewrite', enforceUsageCap('module'), async (req, res, next) => {
   try {
     const { regenerateModule } = require('../services/adaptiveLearningService');
     const result = await regenerateModule(req.params.id, {
@@ -69,7 +69,7 @@ router.post('/:id/rewrite', async (req, res, next) => {
 });
 
 // "I don't understand" - get simplified explanation
-router.post('/:id/explain', async (req, res, next) => {
+router.post('/:id/explain', enforceUsageCap('teach'), async (req, res, next) => {
   try {
     const { getModuleById } = require('../services/moduleGenerator');
     const mod = await getModuleById(req.params.id);
@@ -100,7 +100,7 @@ router.post('/:id/tutor/greeting', enforceUsageCap('teach'), async (req, res, ne
 });
 
 // Sage tutor — chat
-router.post('/:id/tutor/chat', async (req, res, next) => {
+router.post('/:id/tutor/chat', enforceUsageCap('teach'), async (req, res, next) => {
   try {
     const { getModuleById } = require('../services/moduleGenerator');
     const mod = await getModuleById(req.params.id);
@@ -124,7 +124,7 @@ router.post('/:id/tutor/chat', async (req, res, next) => {
 });
 
 // Sage tutor — streaming chat (SSE)
-router.post('/:id/tutor/stream', async (req, res) => {
+router.post('/:id/tutor/stream', enforceUsageCap('teach'), async (req, res) => {
   const { getModuleById } = require('../services/moduleGenerator');
   const { message, conversationHistory } = req.body || {};
 
