@@ -32,6 +32,33 @@ function verifyPin(pin, stored) {
   }
 }
 
+// Async variants run scrypt on the libuv thread pool. The sync ones above block the
+// event loop for tens of ms each, which serialised a 300-student login burst on staging
+// (p95 about 6 s). The login and roster paths use these.
+const scryptAsync = (pin, salt, keylen, opts) => new Promise((resolve, reject) => {
+  crypto.scrypt(pin, salt, keylen, opts, (err, key) => (err ? reject(err) : resolve(key)));
+});
+
+async function hashPinAsync(pin) {
+  const salt = crypto.randomBytes(16);
+  const hash = await scryptAsync(String(pin), salt, SCRYPT.keylen, { N: SCRYPT.N, r: SCRYPT.r, p: SCRYPT.p });
+  return `scrypt$${SCRYPT.N}$${salt.toString('hex')}$${hash.toString('hex')}`;
+}
+
+async function verifyPinAsync(pin, stored) {
+  try {
+    const [scheme, n, saltHex, hashHex] = String(stored || '').split('$');
+    if (scheme !== 'scrypt') return false;
+    const expected = Buffer.from(hashHex, 'hex');
+    const actual = await scryptAsync(String(pin), Buffer.from(saltHex, 'hex'), expected.length, {
+      N: Number(n), r: SCRYPT.r, p: SCRYPT.p,
+    });
+    return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+  } catch {
+    return false;
+  }
+}
+
 /** Server-held password for the Supabase account behind a PIN login. */
 function derivedPassword(userId, secret) {
   if (!secret) throw new Error('STUDENT_AUTH_SECRET is not set');
@@ -51,7 +78,10 @@ function makeUsername(displayName, taken = new Set()) {
   const initial = parts.length > 1 ? parts[parts.length - 1][0] : '';
   const base = initial ? `${first}.${initial}` : first;
   for (let i = 0; i < 200; i++) {
-    const candidate = `${base}${String(crypto.randomInt(10, 100))}`;
+    // Two digits first (easy to read aloud); widen once a common first-name/initial
+    // pair has used up most of the 90 two-digit suffixes (a class of 100 "Ada O." would).
+    const suffix = i < 30 ? crypto.randomInt(10, 100) : crypto.randomInt(100, 10000);
+    const candidate = `${base}${suffix}`;
     if (!taken.has(candidate)) {
       taken.add(candidate);
       return candidate;
@@ -117,4 +147,4 @@ function parseRoster(text) {
   return { entries: entries.slice(0, MAX_ROSTER), errors };
 }
 
-module.exports = { generatePin, hashPin, verifyPin, derivedPassword, makeUsername, parseCsv, parseRoster, MAX_ROSTER };
+module.exports = { generatePin, hashPin, verifyPin, hashPinAsync, verifyPinAsync, derivedPassword, makeUsername, parseCsv, parseRoster, MAX_ROSTER };

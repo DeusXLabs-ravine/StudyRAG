@@ -24,7 +24,10 @@ loginRouter.post(
   '/',
   rateLimit({
     windowMs: 15 * 60_000,
-    max: 120,
+    // 120 per IP blocked a 300-student year group signing in together behind one school
+    // connection (staging load test: 181 of 300 got 429). The per-account lockout is the
+    // brute-force defence, so this stays a coarse volume cap. Override with STUDENT_LOGIN_IP_MAX.
+    max: Number(process.env.STUDENT_LOGIN_IP_MAX) || 3000,
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: { message: 'Too many sign-in attempts. Try again in a few minutes.', code: 'RATE_LIMITED' } },

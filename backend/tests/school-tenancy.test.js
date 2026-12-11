@@ -62,6 +62,23 @@ describe('pin helpers', () => {
     expect(names[0]).toMatch(/^ada\.o\d{2}$/);
   });
 
+  it('async hashing is interchangeable with the sync form and rejects wrong or malformed input', async () => {
+    const h = await pin.hashPinAsync('123456');
+    expect(await pin.verifyPinAsync('123456', h)).toBe(true);
+    expect(pin.verifyPin('123456', h)).toBe(true);
+    expect(await pin.verifyPinAsync('654321', h)).toBe(false);
+    expect(await pin.verifyPinAsync('123456', pin.hashPin('123456'))).toBe(true);
+    expect(await pin.verifyPinAsync('123456', 'garbage')).toBe(false);
+    expect(await pin.verifyPinAsync('123456', null)).toBe(false);
+  });
+
+  it('keeps producing unique usernames past the 90 two-digit suffixes (large class, same name)', () => {
+    const taken = new Set();
+    const names = Array.from({ length: 400 }, () => pin.makeUsername('Ada Okafor', taken));
+    expect(new Set(names).size).toBe(400);
+    expect(names.every(n => /^ada\.o\d{2,4}$/.test(n))).toBe(true);
+  });
+
   it('derives a stable password per user and refuses without a secret', () => {
     expect(pin.derivedPassword('u1', 's')).toBe(pin.derivedPassword('u1', 's'));
     expect(pin.derivedPassword('u1', 's')).not.toBe(pin.derivedPassword('u2', 's'));
@@ -145,6 +162,22 @@ describe('student accounts and login', () => {
     const real = await svc.importRoster({ schoolId: 'A', entries, dryRun: false });
     expect(real.students).toHaveLength(2);
     expect(new Set(real.students.map(s => s.username)).size).toBe(2);
+  });
+
+  it('concurrent import keeps input order, unique usernames and every student, even with duplicate names', async () => {
+    const { db, svc } = setup();
+    const entries = Array.from({ length: 30 }, (_, i) => ({ name: i % 3 === 0 ? 'Ada Okafor' : `Student Number${i}` }));
+    const real = await svc.importRoster({ schoolId: 'A', entries, dryRun: false });
+    expect(real.students).toHaveLength(30);
+    expect(real.students.map(s => s.displayName)).toEqual(entries.map(e => e.name));
+    expect(new Set(real.students.map(s => s.username)).size).toBe(30);
+    expect(db.tables.student_credentials).toHaveLength(30);
+  });
+
+  it('an import failure rejects instead of returning a partial list', async () => {
+    const { svc } = setup();
+    const entries = [{ name: 'Good One' }, { name: '   ' }, { name: 'Another One' }];
+    await expect(svc.importRoster({ schoolId: 'A', entries, dryRun: false })).rejects.toMatchObject({ status: 400 });
   });
 });
 
