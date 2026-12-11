@@ -33,6 +33,7 @@ async function http(token, method, path, body) {
   const started = Date.now();
   let status = 0;
   let data = null;
+  let error = null;
   try {
     const res = await fetch(`${BASE}/api${path}`, {
       method,
@@ -42,8 +43,8 @@ async function http(token, method, path, body) {
     });
     status = res.status;
     data = await res.json().catch(() => null);
-  } catch { /* status stays 0 */ }
-  return { status, data, ms: Date.now() - started, ok: status >= 200 && status < 300 };
+  } catch (e) { error = `${e.name}: ${e.cause?.code || e.message}`; /* status stays 0 */ }
+  return { status, data, error, ms: Date.now() - started, ok: status >= 200 && status < 300 };
 }
 
 async function pool(items, limit, worker) {
@@ -60,7 +61,7 @@ async function pool(items, limit, worker) {
 async function setup() {
   const stamp = Date.now();
   const dept = await http(TEACHER, 'POST', '/teacher/departments', { name: `Load ${stamp}` });
-  if (!dept.ok) throw new Error(`could not create department (${dept.status}); is the token a school_admin?`);
+  if (!dept.ok) throw new Error(`could not create department (${dept.status}${dept.error ? `, ${dept.error}` : ""}): ${JSON.stringify(dept.data)}; is the token a school_admin?`);
   const departmentId = dept.data.id;
 
   const bank = await http(TEACHER, 'POST', '/teacher/banks', { title: `Load bank ${stamp}`, subject: 'Load', provenance: 'Synthetic load-test questions', departmentId });
@@ -85,14 +86,23 @@ async function setup() {
     const size = Math.min(100, N - off);
     const csv = ['name', ...Array.from({ length: size }, (_, i) => `Load Student ${off + i + 1} ${stamp}`)].join('\n');
     const r = await http(TEACHER, 'POST', '/teacher/students/import?dryRun=0', { csv, departmentId, dryRun: false });
-    if (!r.ok) throw new Error(`student import failed (${r.status}): ${JSON.stringify(r.data)}`);
+    if (!r.ok) throw new Error(`student import failed (${r.status}${r.error ? `, ${r.error}` : ''}) after ${r.ms} ms: ${JSON.stringify(r.data)}`);
     students.push(...r.data.students);
   }
   return { bankId, students };
 }
 
+const failureCauses = new Map();
+
 async function oneStudent(s, bankId, samples) {
-  const rec = (step, r) => samples[step].push({ ok: r.ok, ms: r.ms });
+  const rec = (step, r) => {
+    samples[step].push({ ok: r.ok, ms: r.ms });
+    if (!r.ok) {
+      const msg = r.error || r.data?.error?.message || r.data?.message || '';
+      const key = `${step} -> ${r.status}${msg ? ` ${String(msg).slice(0, 90)}` : ''}`;
+      failureCauses.set(key, (failureCauses.get(key) || 0) + 1);
+    }
+  };
   const login = await http(null, 'POST', '/auth/student-login', { schoolCode: SCHOOL_CODE, username: s.username, pin: s.pin });
   rec('login', login);
   if (!login.ok) return;
@@ -133,6 +143,10 @@ async function main() {
   console.table(Object.fromEntries(Object.entries(result.steps).map(([k, v]) => [k, {
     total: v.total, failed: v.failed, 'err%': (v.errorRate * 100).toFixed(1), p50: v.p50, p95: v.p95, p99: v.p99, max: v.max,
   }])));
+  if (failureCauses.size) {
+    console.log('\nFailure causes:');
+    [...failureCauses.entries()].sort((a, b) => b[1] - a[1]).forEach(([k, n]) => console.log(`  ${n} x ${k}`));
+  }
   if (result.pass) { console.log('RESULT PASS'); process.exit(0); }
   console.log('RESULT FAIL');
   result.failures.forEach(f => console.log(' -', f));

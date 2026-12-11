@@ -64,7 +64,13 @@ function createFakeDb(seed = {}) {
         q.conflict = opts.onConflict ? opts.onConflict.split(',') : [];
         return chain;
       },
-      eq: (c, v) => { q.filters.push(r => r[c] === v); return chain; },
+      // Real PostgREST turns eq(col, null) into `col=eq.null`, which errors on typed columns
+      // (it broke assignment start on staging). Fail the same way here so tests catch it.
+      eq: (c, v) => {
+        if (v === null || v === undefined) throw new Error(`eq(${c}, ${v}) is invalid in PostgREST; use .is(${c}, null)`);
+        q.filters.push(r => r[c] === v); return chain;
+      },
+      is: (c, v) => { q.filters.push(r => (v === null ? r[c] === null || r[c] === undefined : r[c] === v)); return chain; },
       in: (c, vs) => { q.filters.push(r => vs.includes(r[c])); return chain; },
       gte: (c, v) => { q.filters.push(r => r[c] >= v); return chain; },
       order: (col, { ascending = true } = {}) => { q.orderBy = { col, asc: ascending }; return chain; },

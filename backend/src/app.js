@@ -75,13 +75,9 @@ app.use(express.urlencoded({ extended: true }));
 
 // ─── Rate Limiting ────────────────────────────────────────────
 
-const globalLimiter = rateLimit({
-  windowMs: 60_000,
-  max: 200,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: { message: "We're experiencing high demand right now. Please try again in a minute." } },
-});
+// Global limits live in middleware/rateLimits.js: per signed-in user plus a high
+// per-IP backstop, because a whole school shares one address.
+const { ipBackstop, principalLimiter } = require('./middleware/rateLimits');
 
 const generationLimiter = rateLimit({
   windowMs: 60_000,
@@ -91,7 +87,7 @@ const generationLimiter = rateLimit({
   message: { error: { message: "Lots of people are studying right now! Please wait a moment and try again." } },
 });
 
-app.use('/api', globalLimiter);
+app.use('/api', ipBackstop, principalLimiter);
 
 // ─── Health & Monitoring ──────────────────────────────────────
 

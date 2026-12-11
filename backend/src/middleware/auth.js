@@ -16,6 +16,13 @@ function isNetworkError(err) {
     err?.cause?.code === 'UND_ERR_SOCKET';
 }
 
+/** A failure of the auth service itself (no HTTP status, retryable fetch error, or 5xx), not a rejected token. */
+function isTransientAuthError(error) {
+  if (!error) return false;
+  if (error.name === 'AuthRetryableFetchError') return true;
+  return !error.status || error.status >= 500;
+}
+
 async function requireAuth(req, res, next) {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -37,6 +44,18 @@ async function requireAuth(req, res, next) {
   for (let attempt = 0; attempt <= MAX_AUTH_RETRIES; attempt++) {
     try {
       const { data: { user }, error } = await supabase.auth.getUser(token);
+      // supabase-js returns transport and server failures as `error`, not as exceptions.
+      // Treating those as "bad token" signed students out whenever the auth service hiccuped
+      // under load (staging: intermittent 401s on valid tokens). Retry, then 503.
+      if (error && isTransientAuthError(error)) {
+        if (attempt < MAX_AUTH_RETRIES) {
+          console.warn(`[Auth] auth service error (attempt ${attempt + 1}/${MAX_AUTH_RETRIES + 1}): ${error.name} ${error.status || ''} ${error.message}`);
+          await new Promise(r => setTimeout(r, RETRY_DELAY_MS * (attempt + 1)));
+          continue;
+        }
+        console.error(`[Auth] auth service unavailable after ${MAX_AUTH_RETRIES + 1} attempts: ${error.name} ${error.status || ''} ${error.message}`);
+        return res.status(503).json({ error: { message: 'Service temporarily unavailable. Please retry.' } });
+      }
       if (error || !user) {
         return res.status(401).json({ error: { message: 'Invalid or expired token' } });
       }
@@ -70,4 +89,4 @@ async function requireAuth(req, res, next) {
   }
 }
 
-module.exports = { requireAuth };
+module.exports = { requireAuth, isTransientAuthError };

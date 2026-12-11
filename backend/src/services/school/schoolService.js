@@ -14,6 +14,7 @@ const pinLib = require('./pin');
 const MAX_FAILED = 5;
 const LOCK_MS = 15 * 60 * 1000;
 const STUDENT_EMAIL_DOMAIN = 'students.invalid';
+const IMPORT_CONCURRENCY = 8;
 
 class HttpError extends Error {
   constructor(status, message, code) {
@@ -65,7 +66,7 @@ function createSchoolService({ getDb, getAuthClient, getSecret, now = () => new 
     ))[0];
     if (!member || member.active === false) throw generic;
 
-    if (!pinLib.verifyPin(pin, cred.pin_hash)) {
+    if (!(await pinLib.verifyPinAsync(pin, cred.pin_hash))) {
       const failed = (cred.failed_attempts || 0) + 1;
       const patch = { failed_attempts: failed };
       if (failed >= MAX_FAILED) {
@@ -84,6 +85,7 @@ function createSchoolService({ getDb, getAuthClient, getSecret, now = () => new 
       email: `${cred.user_id}@${STUDENT_EMAIL_DOMAIN}`,
       password: pinLib.derivedPassword(cred.user_id, getSecret()),
     });
+    if (error || !data?.session) console.warn(`[school] student sign-in failed: ${error?.status || ''} ${error?.code || error?.message || 'no session'}`);
     if (error || !data?.session) throw new HttpError(502, 'Could not start a session. Try again.', 'SESSION_FAILED');
     return {
       session: { access_token: data.session.access_token, refresh_token: data.session.refresh_token },
@@ -112,7 +114,7 @@ function createSchoolService({ getDb, getAuthClient, getSecret, now = () => new 
 
     try {
       await must(db().from('student_credentials').insert({
-        user_id: uid, school_id: schoolId, username, pin_hash: pinLib.hashPin(pin), pin_must_change: true, created_by: createdBy || null,
+        user_id: uid, school_id: schoolId, username, pin_hash: await pinLib.hashPinAsync(pin), pin_must_change: true, created_by: createdBy || null,
       }));
       await must(db().from('school_members').insert({
         school_id: schoolId, user_id: uid, role: 'student', department_id: departmentId, display_name: String(displayName).trim(), active: true,
@@ -135,11 +137,23 @@ function createSchoolService({ getDb, getAuthClient, getSecret, now = () => new 
     if (dryRun) {
       return { dryRun: true, count: plan.length, preview: plan.slice(0, 50), unknownGroups: [...new Set(plan.filter(p => p.unknownGroup).map(p => p.group))] };
     }
-    const results = [];
-    for (const p of plan) {
-      const s = await createStudent({ schoolId, departmentId: p.departmentId || departmentId, displayName: p.name, createdBy, takenUsernames: taken });
-      results.push(s);
-    }
+    // Serial creation took over a minute for 100 students on staging (auth hashing dominates),
+    // so run a few at a time. Username allocation is synchronous inside createStudent, so the
+    // shared `taken` set stays consistent. Stop handing out work after the first failure.
+    const results = new Array(plan.length);
+    let next = 0;
+    let failure = null;
+    const worker = async () => {
+      while (!failure && next < plan.length) {
+        const i = next++;
+        const p = plan[i];
+        try {
+          results[i] = await createStudent({ schoolId, departmentId: p.departmentId || departmentId, displayName: p.name, createdBy, takenUsernames: taken });
+        } catch (err) { failure = failure || err; }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(IMPORT_CONCURRENCY, plan.length) }, worker));
+    if (failure) throw failure;
     return { dryRun: false, count: results.length, students: results };
   }
 
@@ -148,7 +162,7 @@ function createSchoolService({ getDb, getAuthClient, getSecret, now = () => new 
     if (!cred) throw new HttpError(404, 'Student not found');
     const pin = pinLib.generatePin();
     await must(db().from('student_credentials').update({
-      pin_hash: pinLib.hashPin(pin), pin_must_change: true, failed_attempts: 0, locked_until: null,
+      pin_hash: await pinLib.hashPinAsync(pin), pin_must_change: true, failed_attempts: 0, locked_until: null,
     }).eq('school_id', schoolId).eq('user_id', userId));
     return { pin };
   }
@@ -354,7 +368,7 @@ function createSchoolService({ getDb, getAuthClient, getSecret, now = () => new 
   }
 
   async function findOpenAttempt({ schoolId, userId, bankId, kind }) {
-    const open = await must(db().from('quiz_sessions').select('*').eq('school_id', schoolId).eq('user_id', userId).eq('bank_id', bankId).eq('kind', kind).eq('submitted_at', null));
+    const open = await must(db().from('quiz_sessions').select('*').eq('school_id', schoolId).eq('user_id', userId).eq('bank_id', bankId).eq('kind', kind).is('submitted_at', null));
     for (const s of open) {
       const done = await must(db().from('quiz_results').select('id').eq('quiz_session_id', s.id).limit(1));
       if (done.length === 0) return s;

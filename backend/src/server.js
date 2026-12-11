@@ -42,6 +42,12 @@ if (USE_CLUSTERING && cluster.isPrimary) {
     }
   });
 
+  // app.js advertises `Keep-Alive: timeout=60`, but Node closes idle sockets after 5 s by default.
+  // Clients and proxies (Traefik) that trust the header then reuse a socket the server already
+  // closed and see sporadic resets. Keep the server's timeout above what it advertises.
+  server.keepAliveTimeout = 65_000;
+  server.headersTimeout = 66_000;
+
   // Graceful shutdown for individual workers
   process.on('SIGTERM', () => {
     console.log('[Server] SIGTERM received — closing connections...');
