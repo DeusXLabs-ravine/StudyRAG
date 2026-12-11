@@ -46,6 +46,33 @@ touching the server.
 - [ ] `STUDENT_AUTH_SECRET` stored in the password manager (losing it locks every PIN student out).
 - [ ] Paid Gemini key with a hard monthly limit, `AI_MONTHLY_BUDGET_USD` and `AI_USER_MONTHLY_CAP_USD` set.
 
+## 4a. What the first staging run found (2026-12-11, OVH Sydney 4 vCPU, shared with Coolify)
+Applied: base schema and migrations `20261211` to `20261213` were applied cleanly on Postgres 17.
+Pen test: 28 probes, PASS on every run. Load test, 300 students at concurrency 100, single-process
+backend, fresh database: 0 errors, but p95 login about 3.4 s, start 2.5 s and submit 2.0 s against the
+1.5 s target. Gate A's load-test box therefore stays **unticked**. Retest on a box that is not shared.
+
+Settings that mattered (copy these into the production stack):
+- **gotrue**: set `GOTRUE_DB_MAX_POOL_SIZE` (10). With no cap it opened enough connections to hit
+  Postgres `max_connections` (100) and logins failed with 502 and "Invalid or expired token".
+  Also raise `GOTRUE_RATE_LIMIT_TOKEN_REFRESH` and `GOTRUE_RATE_LIMIT_SIGN_IN_SIGN_UPS`; their
+  per-IP defaults throttle a whole school behind one connection.
+- **Postgres**: the db container needs the Supabase `webhooks.sql` init script mounted, or startup fails
+  with "role supabase_functions_admin does not exist". A restore scratch server must use the same
+  `shared_preload_libraries` as the source (`pg_net` etc.).
+- **Bind everything to 127.0.0.1** (gateway, Postgres, backend) and put Traefik/Coolify in front.
+- **Username space**: each first-name+initial pair has about 9,990 usernames. Repeated synthetic load
+  tests with identical names exhaust it ("Could not generate a unique username"); reset the staging DB
+  between load-test series.
+
+Not resolved: with the 4-worker cluster, the first roster import intermittently failed with a socket
+reset about 2.5 s in and the listener disappeared; single-process mode never did. Cause unknown
+(not the pen test, not leftover sessions, not startup timing, not `SCHED_NONE`). Decide the production
+worker count only after this is understood; do not assume cluster mode is safe under a class-sized burst.
+
+Still to do on a real production Postgres: WAL archiving to object storage (needs the bucket and
+credentials) and a restore drill from that bucket.
+
 ## 5. Known gaps
 - The backend uses the service-role key, which bypasses row-level security. Tenant isolation is the
   `school_id` filtering in `backend/src/services/school/schoolService.js` plus the pen-test suite.
