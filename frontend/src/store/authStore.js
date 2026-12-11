@@ -60,7 +60,7 @@ const useAuthStore = create((set, get) => ({
               description: 'Welcome back to your personalized study dashboard.'
             });
             if (window.location.pathname === '/' || window.location.pathname === '' || window.location.pathname === '/auth/callback') {
-              window.location.href = '/library';
+              window.location.href = '/start';
             }
           }
         } else {
@@ -95,6 +95,16 @@ const useAuthStore = create((set, get) => ({
       options: { redirectTo: `${window.location.origin}/auth/callback` },
     });
     if (error) throw error;
+  },
+
+  // Teacher-created students sign in with school code + username + PIN. The
+  // server checks the PIN and returns a normal session, so everything after
+  // this (auth header, profile, guards) works exactly like an email login.
+  loginWithPin: async ({ schoolCode, username, pin }) => {
+    const { data } = await api.post('/auth/student-login', { schoolCode, username, pin });
+    const { error } = await supabase.auth.setSession(data.session);
+    if (error) throw error;
+    return { mustChangePin: !!data.mustChangePin };
   },
 
   signOut: async () => {

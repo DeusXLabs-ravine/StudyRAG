@@ -11,7 +11,20 @@ export default function Auth() {
   const [loading, setLoading] = useState(false);
   const [oauthLoading, setOauthLoading] = useState(null);
   const [resendCooldown, setResendCooldown] = useState(0);
-  const { sendMagicLink, signInWithGoogle, signInWithApple } = useAuthStore();
+  const { sendMagicLink, signInWithGoogle, signInWithApple, loginWithPin } = useAuthStore();
+  const [school, setSchool] = useState({ schoolCode: '', username: '', pin: '' });
+
+  const handleSchoolLogin = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await loginWithPin(school);
+    } catch (err) {
+      toast.error('Could not sign in', { description: err.message || 'Check your school code, username and PIN.' });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const startCooldown = () => {
     setResendCooldown(60);
@@ -86,16 +99,43 @@ export default function Auth() {
           <div className="mb-7">
             <BrandMark className="mb-5 h-9 w-9 text-ink" />
             <h1 className="title-page">
-              {step === 'email' ? 'Welcome to StudyRAG' : 'Check your email'}
+              {step === 'school' ? 'School sign-in' : step === 'email' ? 'Welcome to StudyRAG' : 'Check your email'}
             </h1>
             <p className="mt-2 text-sm text-gray-500">
-              {step === 'email'
-                ? 'Sign in or create an account to get started.'
-                : `We sent a sign-in link to ${email}.`}
+              {step === 'school'
+                ? 'Use the school code, username and PIN your teacher gave you.'
+                : step === 'email'
+                  ? 'Sign in or create an account to get started.'
+                  : `We sent a sign-in link to ${email}.`}
             </p>
           </div>
 
-          {step === 'email' ? (
+          {step === 'school' ? (
+            <form onSubmit={handleSchoolLogin} className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="school-code" className="field-label">School code</label>
+                <input id="school-code" className="field" autoComplete="off" autoCapitalize="none" value={school.schoolCode}
+                  onChange={(e) => setSchool({ ...school, schoolCode: e.target.value })} required />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="school-user" className="field-label">Username</label>
+                <input id="school-user" className="field" autoComplete="username" autoCapitalize="none" value={school.username}
+                  onChange={(e) => setSchool({ ...school, username: e.target.value })} required />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="school-pin" className="field-label">PIN</label>
+                <input id="school-pin" className="field" type="password" inputMode="numeric" autoComplete="current-password" value={school.pin}
+                  onChange={(e) => setSchool({ ...school, pin: e.target.value })} required />
+              </div>
+              <button type="submit" disabled={loading} className="btn btn-primary btn-lg w-full gap-2.5 hover:text-white active:scale-[0.99]">
+                {loading && <Spinner className="h-4 w-4 !border-white/30 !border-t-white" />}
+                {loading ? 'Signing in' : 'Sign in'}
+              </button>
+              <button type="button" onClick={() => setStep('email')} className="inline-flex items-center justify-center gap-1 text-[13px] font-medium text-gray-500 hover:text-ink">
+                <ArrowLeft className="h-4 w-4" /> Back to email sign-in
+              </button>
+            </form>
+          ) : step === 'email' ? (
             <>
               <div className="mb-5 flex flex-col gap-2">
                 <button
@@ -166,6 +206,9 @@ export default function Auth() {
                   {loading ? 'Sending' : 'Continue with email'}
                 </button>
               </form>
+              <button type="button" onClick={() => setStep('school')} className="mt-4 w-full text-center text-[13px] font-semibold text-sky-700 transition-colors hover:text-sky-800">
+                Signing in from school? Use your school code
+              </button>
             </>
           ) : (
             <div>

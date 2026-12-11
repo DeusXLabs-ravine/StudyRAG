@@ -17,22 +17,53 @@ async function serializeProfile(data) {
   };
 }
 
+/** Role/school block sent to the client so it can route teachers and students. */
+async function schoolBlock(user) {
+  if (!user?.schoolId) return null;
+  const { data } = await supabase.from('schools').select('name, code').eq('id', user.schoolId).limit(1);
+  return {
+    role: user.role,
+    schoolId: user.schoolId,
+    departmentId: user.departmentId || null,
+    schoolName: data?.[0]?.name || null,
+  };
+}
+
 async function getProfile(req, res, next) {
   try {
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('profiles')
       .select('*')
       .eq('id', req.user.id)
       .single();
+
+    // School accounts are set up by their school, so they skip self-onboarding.
+    if (req.user.schoolId && (!data || !data.onboarding_completed)) {
+      const member = await supabase
+        .from('school_members').select('display_name').eq('school_id', req.user.schoolId).eq('user_id', req.user.id).limit(1);
+      const up = await supabase.from('profiles').upsert({
+        id: req.user.id,
+        email: req.user.email,
+        display_name: data?.display_name || member.data?.[0]?.display_name || null,
+        teaching_level: data?.teaching_level || 'intermediate',
+        interests: data?.interests || [],
+        onboarding_completed: true,
+        school_id: req.user.schoolId,
+        updated_at: new Date().toISOString(),
+      }).select().single();
+      if (up.error) throw up.error;
+      data = up.data;
+      error = null;
+    }
 
     if (error && error.code === 'PGRST116') {
       return res.json({ profile: null });
     }
     if (error) throw error;
 
-    res.json({
-      profile: await serializeProfile(data, req.user),
-    });
+    const profile = await serializeProfile(data, req.user);
+    profile.school = await schoolBlock(req.user);
+    res.json({ profile });
   } catch (error) {
     next(error);
   }

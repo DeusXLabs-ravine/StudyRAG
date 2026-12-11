@@ -61,6 +61,10 @@ const config = {
   // JSON map of model-name prefix -> { in, cached, out } USD per 1M tokens (overrides defaults).
   aiPriceOverrides: process.env.AI_PRICE_JSON || '',
   usageLedgerEnabled: process.env.USAGE_LEDGER_ENABLED !== 'false',
+  // Secret that derives the server-held password behind teacher-created student
+  // (username + PIN) accounts. Required before creating students; never change it
+  // afterwards or those students cannot sign in.
+  studentAuthSecret: process.env.STUDENT_AUTH_SECRET || '',
 };
 
 function numOrNull(v) {
