@@ -1,8 +1,11 @@
 /**
  * Price table for the usage ledger: USD per 1M tokens.
  *
- * These defaults come from secondary sources (Dec 2026 research) and are NOT
- * verified against the providers' pricing pages. Override any entry with
+ * Gemini rows (3.5-flash-lite, 3.1-flash-lite, 2.5-flash-lite, embedding) were
+ * checked against Google's pricing page on 2026-12-11 and match. The
+ * gemini-2.5-flash row is NOT on that page any more, so it is unverified (it is
+ * only the last-resort 'advanced' model). DeepSeek rows are unverified.
+ * Override any entry with
  * AI_PRICE_JSON, for example:
  *   AI_PRICE_JSON='{"gemini-3.1-flash-lite":{"in":0.25,"cached":0.025,"out":1.5}}'
  * Matching is by longest model-name prefix, so a dated model id still matches.
