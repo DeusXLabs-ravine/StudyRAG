@@ -13,6 +13,7 @@
  */
 
 const config = require('../../config/env');
+const { runWithUsageContext, iterateWithUsageContext } = require('../usageContext');
 const {
   getGenerativeModel,
   getSearchGroundedModel,
@@ -50,7 +51,16 @@ function isGeminiConfigured() {
 /**
  * Determine the ordered provider fallback chain for a call.
  */
-function getProviderChain({ role = 'agent', useWeb = false, hasCache = false, customChain = null } = {}) {
+function getProviderChain({
+  role = 'agent',
+  useWeb = false,
+  hasCache = false,
+  customChain = null,
+  dataClass = 'student_data',
+} = {}) {
+  // Student data never goes to DeepSeek (operated from China; hardest transfer
+  // to defend for minors' data). Only teacher-side content may use it.
+  const allowed = list => (dataClass === 'teacher_content' ? list : list.filter(p => p !== 'deepseek'));
   let base;
   if (Array.isArray(customChain) && customChain.length > 0) {
     base = [...customChain];
@@ -64,11 +74,11 @@ function getProviderChain({ role = 'agent', useWeb = false, hasCache = false, cu
 
   // Gemini-native capabilities (Search Grounding & Context Caching) prioritize Gemini first
   if (useWeb || hasCache) {
-    return ['gemini', ...base.filter(p => p !== 'gemini')];
+    return allowed(['gemini', ...base.filter(p => p !== 'gemini')]);
   }
 
   // Deduplicate while preserving order
-  return [...new Set(base)];
+  return allowed([...new Set(base)]);
 }
 
 function buildDefaultProviders() {
@@ -180,6 +190,7 @@ async function generateWithRouter({
   cachedContent = null,
   customChain = null,
   providersOverride = null,
+  dataClass = 'student_data',
 }) {
   const providers = providersOverride || buildDefaultProviders();
   const chain = getProviderChain({
@@ -187,6 +198,7 @@ async function generateWithRouter({
     useWeb,
     hasCache: Boolean(cachedContent),
     customChain,
+    dataClass,
   });
 
   const callLog = [];
@@ -200,7 +212,8 @@ async function generateWithRouter({
 
     const started = Date.now();
     try {
-      const res = await adapter.generate({ role, prompt, systemPrompt, useWeb, cachedContent });
+      const res = await runWithUsageContext({ dataClass }, () =>
+        adapter.generate({ role, prompt, systemPrompt, useWeb, cachedContent }));
       const ms = Date.now() - started;
       callLog.push({ role, provider: name, model: res.model || '', ms, ok: true });
       return {
@@ -233,6 +246,7 @@ async function* streamWithRouter({
   cachedContent = null,
   customChain = null,
   providersOverride = null,
+  dataClass = 'student_data',
 }) {
   const providers = providersOverride || buildDefaultProviders();
   const chain = getProviderChain({
@@ -240,6 +254,7 @@ async function* streamWithRouter({
     useWeb,
     hasCache: Boolean(cachedContent),
     customChain,
+    dataClass,
   });
 
   const callLog = [];
@@ -257,7 +272,10 @@ async function* streamWithRouter({
     let webSources = [];
 
     try {
-      for await (const ev of adapter.stream({ role, prompt, systemPrompt, useWeb, cachedContent })) {
+      for await (const ev of iterateWithUsageContext(
+        { dataClass },
+        adapter.stream({ role, prompt, systemPrompt, useWeb, cachedContent }),
+      )) {
         if (ev.type === 'text' && ev.text) {
           emittedTokens = true;
           yield { type: 'text', text: ev.text };

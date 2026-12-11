@@ -14,8 +14,10 @@ const {
   generatePrepPracticeExam,
 } = require('../controllers/examController');
 
+const { enforceUsageCap } = require('../middleware/tierAuth');
+
 // Existing exam endpoints
-router.post('/generate', generateExam);
+router.post('/generate', enforceUsageCap('exam'), generateExam);
 router.post('/submit', submitExam);
 router.get('/history', getExamHistory);
 
@@ -24,8 +26,8 @@ router.post('/prep', createPrepSession);
 router.get('/prep', listPrepSessions);
 router.get('/prep/:sessionId', getPrepSession);
 router.delete('/prep/:sessionId', deletePrepSession);
-router.post('/prep/:sessionId/materials', upload.single('file'), addPrepMaterial);
-router.post('/prep/:sessionId/generate', startPrepGeneration);
-router.post('/prep/:sessionId/practice-exam', generatePrepPracticeExam);
+router.post('/prep/:sessionId/materials', enforceUsageCap('exam'), upload.single('file'), addPrepMaterial);
+router.post('/prep/:sessionId/generate', enforceUsageCap('exam'), startPrepGeneration);
+router.post('/prep/:sessionId/practice-exam', enforceUsageCap('exam'), generatePrepPracticeExam);
 
 module.exports = router;

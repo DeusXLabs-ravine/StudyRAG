@@ -1,6 +1,7 @@
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const { GoogleAICacheManager } = require('@google/generative-ai/server');
 const { geminiApiKey, geminiApiKeys } = require('./env');
+const { recordUsage } = require('../services/usageLedger');
 
 // ─── GeminiKeyPool: Round-Robin Multi-Key Management ──────────
 
@@ -222,41 +223,86 @@ function resolveModel(tier) {
 
 // ─── Model Getters (auto-fallback) ────────────────────────────
 
+/**
+ * Record a Gemini response's token usage in the AI usage ledger. Thinking
+ * tokens are billed as output, so they are added to the output count.
+ */
+function recordGeminiUsage(modelName, response) {
+  const um = response?.usageMetadata;
+  if (!um) return;
+  recordUsage({
+    provider: 'gemini',
+    model: modelName,
+    inputTokens: um.promptTokenCount || 0,
+    outputTokens: (um.candidatesTokenCount || 0) + (um.thoughtsTokenCount || 0),
+    cachedTokens: um.cachedContentTokenCount || 0,
+  });
+}
+
+/**
+ * Wrap a Gemini model so every generateContent / generateContentStream call is
+ * recorded, without touching the ~15 services that call it directly.
+ */
+function withUsageTracking(model, modelName) {
+  return new Proxy(model, {
+    get(target, prop) {
+      const value = Reflect.get(target, prop, target);
+      if (prop === 'generateContent') {
+        return async (...args) => {
+          const result = await value.apply(target, args);
+          recordGeminiUsage(modelName, result?.response);
+          return result;
+        };
+      }
+      if (prop === 'generateContentStream') {
+        return async (...args) => {
+          const result = await value.apply(target, args);
+          Promise.resolve(result?.response)
+            .then(r => recordGeminiUsage(modelName, r))
+            .catch(() => {});
+          return result;
+        };
+      }
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
+}
+
 function getGenerativeModel(tier = 'standard') {
   if (!keyPool) throw new Error('Gemini API key not configured');
   const entry = keyPool.getClient();
   const modelName = resolveModel(tier);
-  return entry.genAI.getGenerativeModel({ model: modelName });
+  return withUsageTracking(entry.genAI.getGenerativeModel({ model: modelName }), modelName);
 }
 
 function getSearchGroundedModel(tier = 'standard') {
   if (!keyPool) throw new Error('Gemini API key not configured');
   const entry = keyPool.getClient();
   const modelName = resolveModel(tier);
-  return entry.genAI.getGenerativeModel({
+  return withUsageTracking(entry.genAI.getGenerativeModel({
     model: modelName,
     tools: [{ googleSearch: {} }],
-  });
+  }), modelName);
 }
 
 function getUrlContextModel(tier = 'standard') {
   if (!keyPool) throw new Error('Gemini API key not configured');
   const entry = keyPool.getClient();
   const modelName = resolveModel(tier);
-  return entry.genAI.getGenerativeModel({
+  return withUsageTracking(entry.genAI.getGenerativeModel({
     model: modelName,
     tools: [{ urlContext: {} }],
-  });
+  }), modelName);
 }
 
 function getSearchAndUrlModel(tier = 'standard') {
   if (!keyPool) throw new Error('Gemini API key not configured');
   const entry = keyPool.getClient();
   const modelName = resolveModel(tier);
-  return entry.genAI.getGenerativeModel({
+  return withUsageTracking(entry.genAI.getGenerativeModel({
     model: modelName,
     tools: [{ googleSearch: {} }, { urlContext: {} }],
-  });
+  }), modelName);
 }
 
 /**
@@ -337,7 +383,30 @@ async function runDeepResearch(prompt, { timeoutMs = 600_000, pollIntervalMs = 5
 function getEmbeddingModel() {
   if (!keyPool) throw new Error('Gemini API key not configured');
   const entry = keyPool.getClient();
-  return entry.genAI.getGenerativeModel({ model: 'gemini-embedding-001' });
+  const model = entry.genAI.getGenerativeModel({ model: 'gemini-embedding-001' });
+  // Embedding responses carry no token counts, so record an estimate from the
+  // request text (about 4 characters per token), flagged as estimated.
+  return new Proxy(model, {
+    get(target, prop) {
+      const value = Reflect.get(target, prop, target);
+      if (prop === 'embedContent' || prop === 'batchEmbedContents') {
+        return async (...args) => {
+          const result = await value.apply(target, args);
+          try {
+            const chars = JSON.stringify(args[0] ?? '').length;
+            recordUsage({
+              provider: 'gemini',
+              model: 'gemini-embedding-001',
+              inputTokens: Math.ceil(chars / 4),
+              estimated: true,
+            });
+          } catch { /* never block an embedding on bookkeeping */ }
+          return result;
+        };
+      }
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
 }
 
 // Track which image model works to avoid wasting retries on unavailable models
@@ -389,7 +458,7 @@ async function generateContentWithVision(imageBuffer, mimeType, prompt, tier = '
   return withModelFallback((modelName) => async () => {
     if (!keyPool) throw new Error('Gemini API key not configured');
     const entry = keyPool.getClient();
-    const model = entry.genAI.getGenerativeModel({ model: modelName });
+    const model = withUsageTracking(entry.genAI.getGenerativeModel({ model: modelName }), modelName);
     const result = await model.generateContent([
       prompt,
       { inlineData: { data: imageBuffer.toString('base64'), mimeType } },

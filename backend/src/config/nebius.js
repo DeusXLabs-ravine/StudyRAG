@@ -10,6 +10,7 @@
 
 const OpenAI = require('openai');
 const config = require('./env');
+const { recordChatCompletionUsage } = require('../services/usageLedger');
 
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
 const _modelListCache = new Map(); // baseUrl -> { timestamp, ids }
@@ -181,6 +182,14 @@ async function callNebiusChat({
     }),
   );
 
+  recordChatCompletionUsage({
+    provider: 'nebius',
+    model: resolvedModel,
+    usage: completion.usage,
+    inputText: messages.map(m => m.content).join('\n'),
+    outputText: completion.choices?.[0]?.message?.content,
+  });
+
   return {
     content: completion.choices?.[0]?.message?.content || '',
     model: resolvedModel,
@@ -215,11 +224,27 @@ async function* streamNebiusChat({
     }),
   );
 
-  for await (const chunk of stream) {
-    const delta = chunk.choices?.[0]?.delta?.content;
-    if (delta) {
-      yield { type: 'text', text: delta };
+  // No stream_options here: not every Nebius model is confirmed to accept
+  // include_usage, so stream usage is estimated from text length (flagged).
+  let usage = null;
+  let streamed = '';
+  try {
+    for await (const chunk of stream) {
+      if (chunk.usage) usage = chunk.usage;
+      const delta = chunk.choices?.[0]?.delta?.content;
+      if (delta) {
+        streamed += delta;
+        yield { type: 'text', text: delta };
+      }
     }
+  } finally {
+    recordChatCompletionUsage({
+      provider: 'nebius',
+      model: resolvedModel,
+      usage,
+      inputText: messages.map(m => m.content).join('\n'),
+      outputText: streamed,
+    });
   }
 
   yield { type: 'meta', model: resolvedModel, provider: 'nebius' };

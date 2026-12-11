@@ -53,7 +53,21 @@ const config = {
     .split(',')
     .map(s => s.trim().toLowerCase())
     .filter(Boolean),
+  // AI usage ledger and caps (Phase 0 of the B2B plan). Unset caps mean "no cap";
+  // an explicit 0 blocks everything, which makes AI_MONTHLY_BUDGET_USD=0 a kill switch.
+  aiUsdNgnRate: parseFloat(process.env.AI_USD_NGN_RATE) || 1400,
+  aiMonthlyBudgetUsd: numOrNull(process.env.AI_MONTHLY_BUDGET_USD),
+  aiUserMonthlyCapUsd: numOrNull(process.env.AI_USER_MONTHLY_CAP_USD),
+  // JSON map of model-name prefix -> { in, cached, out } USD per 1M tokens (overrides defaults).
+  aiPriceOverrides: process.env.AI_PRICE_JSON || '',
+  usageLedgerEnabled: process.env.USAGE_LEDGER_ENABLED !== 'false',
 };
+
+function numOrNull(v) {
+  if (v === undefined || v === null || String(v).trim() === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
 
 console.log(`[Config] Environment: ${config.nodeEnv}`);
 if (process.env.PORT) {

@@ -1,5 +1,6 @@
 const OpenAI = require('openai');
 const config = require('./env');
+const { recordChatCompletionUsage } = require('../services/usageLedger');
 
 let client = null;
 
@@ -46,6 +47,14 @@ async function callDeepSeekR1(systemPrompt, userPrompt) {
     })
   );
 
+  recordChatCompletionUsage({
+    provider: 'deepseek',
+    model: 'deepseek-reasoner',
+    usage: completion.usage,
+    inputText: messages.map(m => m.content).join('\n'),
+    outputText: completion.choices?.[0]?.message?.content,
+  });
+
   const choice = completion.choices[0];
   return {
     reasoning: choice.message.reasoning_content || '',
@@ -67,6 +76,14 @@ async function callDeepSeekChat(systemPrompt, userPrompt) {
     })
   );
 
+  recordChatCompletionUsage({
+    provider: 'deepseek',
+    model: 'deepseek-chat',
+    usage: completion.usage,
+    inputText: messages.map(m => m.content).join('\n'),
+    outputText: completion.choices?.[0]?.message?.content,
+  });
+
   return completion.choices[0].message.content || '';
 }
 
@@ -82,14 +99,30 @@ async function* streamDeepSeekChat(systemPrompt, userPrompt, model = 'deepseek-c
       model,
       messages,
       stream: true,
+      stream_options: { include_usage: true },
     })
   );
 
-  for await (const chunk of stream) {
-    const delta = chunk.choices?.[0]?.delta?.content;
-    if (delta) {
-      yield { type: 'text', text: delta };
+  let usage = null;
+  let streamed = '';
+  try {
+    for await (const chunk of stream) {
+      if (chunk.usage) usage = chunk.usage;
+      const delta = chunk.choices?.[0]?.delta?.content;
+      if (delta) {
+        streamed += delta;
+        yield { type: 'text', text: delta };
+      }
     }
+  } finally {
+    // Recorded even if the client disconnects mid-stream: the tokens were billed.
+    recordChatCompletionUsage({
+      provider: 'deepseek',
+      model,
+      usage,
+      inputText: messages.map(m => m.content).join('\n'),
+      outputText: streamed,
+    });
   }
 
   yield { type: 'meta', model, provider: 'deepseek' };
