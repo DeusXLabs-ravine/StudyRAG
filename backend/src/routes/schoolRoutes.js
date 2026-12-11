@@ -41,6 +41,12 @@ studentRouter.get('/assignments', h(req => getSchoolService().listAssignments({ 
 studentRouter.post('/banks/:id/start', h(req => getSchoolService().startAttempt({
   schoolId: req.user.schoolId, departmentId: req.user.departmentId, userId: req.user.id, bankId: req.params.id,
 })));
+studentRouter.post('/attempts/:id/save', h(req => getSchoolService().saveProgress({
+  schoolId: req.user.schoolId, userId: req.user.id, attemptId: req.params.id, answers: req.body?.answers,
+})));
+studentRouter.post('/banks/:id/remediate', h(req => getSchoolService().startRemediation({
+  schoolId: req.user.schoolId, departmentId: req.user.departmentId, userId: req.user.id, bankId: req.params.id,
+})));
 studentRouter.post('/attempts/:id/submit', h(req => getSchoolService().submitAttempt({
   schoolId: req.user.schoolId, userId: req.user.id, attemptId: req.params.id, answers: req.body?.answers, timeSpentSeconds: req.body?.timeSpentSeconds ?? null,
 })));
