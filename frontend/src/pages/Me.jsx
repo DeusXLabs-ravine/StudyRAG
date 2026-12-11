@@ -1,11 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Settings, Gem, UserRound, LogOut, ArrowRight, ChevronRight } from 'lucide-react';
+import { Settings, UserRound, LogOut, ArrowRight, ChevronRight } from 'lucide-react';
 import useAuthStore from '../store/authStore';
 import useSettingsStore from '../store/settingsStore';
-import { useSubscription } from '../hooks/useSubscription';
 import * as analyticsService from '../services/analyticsService';
-import PricingModal from '../components/paywall/PricingModal';
 import { Segmented, Progress } from '../components/ui/kit';
 import { Skeleton } from '../components/feedback/Skeleton';
 
@@ -34,12 +32,10 @@ export default function Me() {
   const navigate = useNavigate();
   const { profile, user, signOut } = useAuthStore();
   const { fetchSettings, settings } = useSettingsStore();
-  const { tier, planLabel } = useSubscription();
 
   const [overview, setOverview] = useState(null);
   const [weakAreas, setWeakAreas] = useState([]);
   const [range, setRange] = useState(14);
-  const [showPricing, setShowPricing] = useState(false);
 
   const name = profile?.displayName || user?.email?.split('@')[0] || 'You';
   const initials = name.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2);
@@ -72,12 +68,9 @@ export default function Me() {
   const modeTotal = modes.reduce((a, m) => a + m.seconds, 0) || 1;
 
   const aids = Object.entries(A11Y_LABELS).filter(([k]) => settings[`a11y_${k}`] === 'true').map(([, label]) => label);
-  const plan = planLabel.charAt(0) + planLabel.slice(1).toLowerCase();
 
   return (
     <div className="page !gap-5">
-      <PricingModal isOpen={showPricing} onClose={() => setShowPricing(false)} currentTier={tier} />
-
       <header className="rise flex flex-wrap items-center gap-2">
         <h1 className="title-page">Progress</h1>
         <div className="flex-1" />
@@ -95,7 +88,7 @@ export default function Me() {
             </div>
             <div className="min-w-0">
               <div className="truncate text-base font-semibold">{name}</div>
-              <div className="mt-0.5 text-xs text-sky-100">{plan} plan · Level {level}</div>
+              <div className="mt-0.5 text-xs text-sky-100">Level {level}</div>
             </div>
           </div>
           <dl className="grid grid-cols-3 gap-2 border-t border-white/20 pt-3">
@@ -199,11 +192,6 @@ export default function Me() {
       </section>
 
       <section className="stagger grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-2.5">
-        <button type="button" onClick={() => setShowPricing(true)} className="card-link flex flex-col items-start gap-1.5 !rounded-[18px] px-4 py-3.5 text-left">
-          <span className="flex w-full justify-between text-xs text-gray-500">Subscription<ChevronRight className="h-3.5 w-3.5" /></span>
-          <span className="text-base font-semibold">{plan} plan</span>
-          <span className="text-xs text-gray-500">{tier === 'free' ? 'See what the paid plans unlock' : 'Manage or change your plan'}</span>
-        </button>
         <Link to="/settings#a11y" className="card-link flex flex-col gap-1.5 !rounded-[18px] px-4 py-3.5">
           <span className="flex justify-between text-xs text-gray-500">Accessibility<ChevronRight className="h-3.5 w-3.5" /></span>
           <span className="text-base font-semibold">{aids.length ? `${aids.length} aid${aids.length === 1 ? '' : 's'} on` : 'No aids on'}</span>
@@ -212,9 +200,6 @@ export default function Me() {
         <div className="card flex flex-col !rounded-[18px] p-1.5">
           <Link to="/settings" className="flex items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-[13px] text-ink hover:bg-gray-50 hover:text-ink">
             <UserRound className="h-3.5 w-3.5 text-gray-500" />Edit profile
-          </Link>
-          <Link to="/pricing" className="flex items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-[13px] text-ink hover:bg-gray-50 hover:text-ink">
-            <Gem className="h-3.5 w-3.5 text-gray-500" />Compare plans
           </Link>
           <button type="button" onClick={() => signOut()} className="flex items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] text-danger hover:bg-red-50">
             <LogOut className="h-3.5 w-3.5" />Sign out

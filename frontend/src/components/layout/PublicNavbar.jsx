@@ -4,7 +4,6 @@ import useAuthStore from '../../store/authStore';
 
 const LINKS = [
   { name: 'Features', path: '/features' },
-  { name: 'Pricing', path: '/pricing' },
   { name: 'About', path: '/about' },
 ];
 

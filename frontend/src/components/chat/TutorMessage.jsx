@@ -10,13 +10,10 @@ import SageMark from '../ui/SageMark';
 // Lazy-load heavy components
 const MermaidDiagram = lazy(() => import('../learn/MermaidDiagram'));
 const InlineQuizBlock = lazy(() => import('./InlineQuizBlock'));
-const SpeedRoundBlock = lazy(() => import('./SpeedRoundBlock'));
 const FillBlankBlock = lazy(() => import('./FillBlankBlock'));
-const MatchingGameBlock = lazy(() => import('./MatchingGameBlock'));
 const RunnableCodeBlock = lazy(() => import('./RunnableCodeBlock'));
 const InlineChart = lazy(() => import('./InlineChart'));
 const CalculatorWidget = lazy(() => import('./CalculatorWidget'));
-const SimulationBlock = lazy(() => import('./SimulationBlock'));
 
 function CopyButton({ text }) {
     const [copied, setCopied] = useState(false);
@@ -150,28 +147,14 @@ function CanvasBlockRenderer({ block, onAction }) {
     switch (block.type) {
         case 'quiz':
             return lazyBlock('Loading quiz…', <InlineQuizBlock block={block} onComplete={complete} />);
-        case 'speed_round':
-            return lazyBlock('Loading speed round…', <SpeedRoundBlock block={block} onComplete={complete} />);
         case 'fill_blank':
             return lazyBlock('Loading fill in the blank…', <FillBlankBlock block={block} onComplete={complete} />);
-        case 'matching':
-            return lazyBlock('Loading matching game…', <MatchingGameBlock block={block} onComplete={complete} />);
         case 'graph':
             return lazyBlock('Loading chart…', <InlineChart block={block} />);
         case 'calculator':
             return lazyBlock('Loading calculator…', <CalculatorWidget />);
         case 'code':
             return lazyBlock('Loading code…', <RunnableCodeBlock code={block.code} language={block.language} runnable={block.runnable !== false} />);
-        case 'simulation':
-            return lazyBlock('Loading simulation…', <SimulationBlock block={block} onComplete={complete} />);
-        case 'xp_summary':
-            return (
-                <div className="pop flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-[14px] bg-sky-50 px-4 py-3">
-                    <span className="font-display font-wide text-2xl font-extrabold tabular-nums text-sky-800">+{block.earned} XP</span>
-                    <span className="text-xs text-gray-500">{block.total} XP total</span>
-                    {block.streak > 0 && <span className="ml-auto text-xs font-semibold text-gray-700">{block.streak} day streak</span>}
-                </div>
-            );
         default:
             return null;
     }
@@ -197,8 +180,6 @@ function ReasoningPanel({ reasoning }) {
 
 const SEGMENT_ACTIONS = {
     quiz: { type: 'quiz_request', label: 'Start a quick quiz' },
-    game: { type: 'game_request', label: 'Try the exercise' },
-    diagram: { type: 'diagram_request', label: 'Draw this as a diagram' },
 };
 
 export default function TutorMessage({ msg, onAction, isCompact }) {

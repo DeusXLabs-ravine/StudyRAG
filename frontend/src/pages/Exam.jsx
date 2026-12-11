@@ -9,8 +9,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
-import { useNavigate } from 'react-router-dom';
-import useBuddyStore from '../store/buddyStore';
 import * as examService from '../services/examService';
 import useDocumentStore from '../store/documentStore';
 import { MorphingSquare } from '../components/ui/morphing-square';
@@ -31,8 +29,6 @@ const MATERIAL_TYPES = [
 ];
 
 export default function Exam() {
-  const navigate = useNavigate();
-  const setSessionContext = useBuddyStore(s => s.setSessionContext);
   const { documents, fetchDocuments } = useDocumentStore();
   const [phase, setPhase] = useState('landing');
   // Prep wizard state
@@ -785,20 +781,6 @@ export default function Exam() {
           </div>
           <div className="flex gap-3">
             <button
-              onClick={() => {
-                setSessionContext({
-                  sessionGoal: 'exam_prep',
-                  topicTag: prepSession.name,
-                  documentId: prepSession.documentIds?.[0] || null, // Link first doc as primary context
-                });
-                navigate('/buddy');
-              }}
-              className="flex items-center gap-2 px-6 py-3 bg-amber-500 hover:bg-ink text-white rounded-2xl font-semibold text-[11px] transition shadow-amber-200"
-            >
-              <Target className="h-4 w-4" />
-              Study with Buddy
-            </button>
-            <button
               onClick={() => handleDeleteSession(prepSession.id)}
               className="p-4 bg-red-50 text-red-500 rounded-2xl hover:bg-red-100 transition-colors"
             >
@@ -954,23 +936,6 @@ export default function Exam() {
                                     >
                                       <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{q.answer}</ReactMarkdown>
                                     </motion.div>
-                                    <div className="mt-4 flex justify-end">
-                                      <div
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setSessionContext({
-                                            sessionGoal: 'exam_prep',
-                                            topicTag: `Exam Question help`,
-                                            documentId: prepSession.documentIds?.[0] || null,
-                                          });
-                                          navigate('/buddy');
-                                        }}
-                                        className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white rounded-lg text-[11px] font-semibold transition-colors"
-                                      >
-                                        <MessageCircle className="h-3 w-3" />
-                                        Explain with Buddy
-                                      </div>
-                                    </div>
                                   </>
                                 )}
                               </button>

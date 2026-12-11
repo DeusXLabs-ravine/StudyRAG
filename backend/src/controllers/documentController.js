@@ -5,7 +5,6 @@ const { buildPageIndex, buildPageIndexStructural, invalidateDocCache } = require
 const vectorStore = require('../services/vectorStore');
 const { generateInitialModules, generateRemainingModules, deleteModulesByDocument, enrichModulesWithResources } = require('../services/moduleGenerator');
 const { researchDocument, getResourcesByDocument, deleteResourcesByDocument } = require('../services/webResearchService');
-const { processDocumentDiagrams, deleteDiagramsByDocument } = require('../services/diagramService');
 // Lazy-loaded to avoid circular dependencies (syllabusDetection imports registerUrlInternal from this file)
 let _topicResearchService, _syllabusDetectionService, _qaContentService, _programmingDocsService;
 function getTopicResearchService() { return _topicResearchService || (_topicResearchService = require('../services/topicResearchService')); }
@@ -242,26 +241,6 @@ async function runProcessingPipeline(docId, text, metadata, rawPages = null, buf
         console.warn(`${prefix} Page index enrichment failed (structural index stays): ${err.message}`);
       }
 
-      // Section podcasts for anyone with podcast access (subscription-gated),
-      // built off the best available tree.
-      try {
-        if (!userId) {
-          console.log(`${prefix} Skipping section podcasts — no user context available`);
-          return;
-        }
-        const { getSubscriptionSnapshotForUser } = require('../services/subscriptionService');
-        const subscription = await getSubscriptionSnapshotForUser(userId);
-        if (!subscription.featureAccess.canPodcast) {
-          console.log(`${prefix} Skipping section podcasts — user does not have podcast access`);
-          return;
-        }
-        const { generateSectionPodcasts } = require('../services/sectionPodcastService');
-        const { getUserTeachingLevel } = require('../services/userProfileService');
-        const tl = await getUserTeachingLevel(userId);
-        await generateSectionPodcasts(docId, enrichedTree, enrichedPages, userId, tl);
-      } catch (err) {
-        console.error(`${prefix} Section podcast generation failed: ${err.message}`);
-      }
     });
 
     return pages.length;
@@ -408,33 +387,6 @@ async function runProcessingPipeline(docId, text, metadata, rawPages = null, buf
       console.error(`${prefix} Content intelligence failed: ${err.message}`);
     }
   })();
-
-  // Diagram detection & analysis (also background, independent from web research)
-  if (buffer && ext) {
-    (async () => {
-      try {
-        // Check if diagram detection is enabled in user settings
-        const query = supabase
-          .from('user_settings')
-          .select('value')
-          .eq('key', 'diagram_detection_enabled');
-        // Note: userId is not available in background pipeline, so we check without filter
-        const { data: setting } = await query.single();
-
-        if (!setting || setting.value !== 'true') {
-          console.log(`${prefix} Diagram detection disabled — skipping`);
-          return;
-        }
-
-        const t = Date.now();
-        const pageTexts = (rawPages || []).map(p => ({ pageNumber: p.pageNumber, text: p.text }));
-        await processDocumentDiagrams(docId, buffer, ext, pageTexts);
-        log('Diagram processing (background)', t);
-      } catch (err) {
-        console.error(`${prefix} Diagram processing failed: ${err.message}`);
-      }
-    })();
-  }
 }
 
 async function listDocuments(req, res, next) {
@@ -476,12 +428,9 @@ async function deleteDocument(req, res, next) {
       }
     }
 
-    // Remove from vector store, modules, and diagrams
+    // Remove from vector store and modules
     await vectorStore.removeDocument(id);
     await deleteModulesByDocument(id);
-    await deleteDiagramsByDocument(id).catch(err =>
-      console.error(`Failed to delete diagrams for ${id}: ${err.message}`)
-    );
 
     invalidateDocListCache(req.user?.id);
     res.json({ message: 'Document deleted successfully' });
@@ -520,9 +469,6 @@ async function reprocessDocument(req, res, next) {
     await vectorStore.addDocument(id, { ...doc, id: undefined, status: 'processing' });
     await deleteModulesByDocument(id);
     await deleteResourcesByDocument(id);
-    await deleteDiagramsByDocument(id).catch(err =>
-      console.error(`Failed to delete diagrams for ${id}: ${err.message}`)
-    );
 
     res.json({ message: 'Reprocessing started', status: 'processing' });
 

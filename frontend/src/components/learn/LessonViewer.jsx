@@ -5,14 +5,10 @@ import remarkMath from 'remark-math';
 import remarkGfm from 'remark-gfm';
 import rehypeKatex from 'rehype-katex';
 import { Spinner } from '../ui/kit';
-import TTSButton from '../common/TTSButton';
-import DiagramViewer from './DiagramViewer';
-import GeneratedDiagramCard from './GeneratedDiagramCard';
-import MedicalResourcesPanel from './MedicalResourcesPanel';
 import useSettingsStore from '../../store/settingsStore';
 import { resolveThemeVars, getBoardType, parseThemeSetting } from '../../lib/boardThemes';
 
-export default function LessonViewer({ module, onStartQuiz, regeneratingQuestions, diagrams = [], teachingLevel, generatedDiagrams = [], onGenerateDiagram, generatingDiagram, medicalResources = [], displayNumber = null, nextTitle = null }) {
+export default function LessonViewer({ module, onStartQuiz, regeneratingQuestions, displayNumber = null, nextTitle = null }) {
   const settings = useSettingsStore(state => state.settings);
 
   const { themeVars, boardType } = useMemo(() => {
@@ -23,12 +19,9 @@ export default function LessonViewer({ module, onStartQuiz, regeneratingQuestion
     };
   }, [settings.board_theme]);
 
-  const isNotebook = boardType === 'notebook';
   const isWhiteboard = boardType === 'whiteboard';
 
   if (!module) return null;
-
-  const visibleVisuals = generatedDiagrams.filter((d) => d.status !== 'failed');
 
   return (
     <div className="rise flex flex-col gap-7">
@@ -84,9 +77,6 @@ export default function LessonViewer({ module, onStartQuiz, regeneratingQuestion
               )}
             </div>
             <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight leading-tight">{module.title}</h2>
-          </div>
-          <div className="w-full md:w-auto flex items-center justify-end gap-3">
-            <TTSButton text={module.content} variant={isWhiteboard || isNotebook ? 'default' : 'chalk'} />
           </div>
         </div>
 
@@ -206,40 +196,8 @@ export default function LessonViewer({ module, onStartQuiz, regeneratingQuestion
           </div>
         )}
 
-        <div className="card flex flex-col gap-2.5 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold">Visuals</h3>
-            {onGenerateDiagram && (
-              <button type="button" onClick={() => onGenerateDiagram(module.topic || module.title)} disabled={generatingDiagram} className="btn btn-outline btn-sm">
-                {generatingDiagram ? <><Spinner />Drawing…</> : visibleVisuals.length ? 'Another one' : 'Generate visual'}
-              </button>
-            )}
-          </div>
-          {visibleVisuals.length === 0 && (
-            <p className="text-[13px] leading-normal text-gray-500">No diagrams yet. Generate one to see how the ideas in this module connect.</p>
-          )}
-        </div>
       </div>
 
-      {visibleVisuals.map((d) => <GeneratedDiagramCard key={d.id} diagram={d} />)}
-
-      {/* Visual Diagrams (extracted from document) */}
-      {diagrams.length > 0 && (
-        <div className="space-y-4">
-          <div className="px-1">
-            <h3 className="text-sm font-semibold">Diagrams from your document</h3>
-            <p className="mt-0.5 text-xs text-gray-500">Redrawn to suit your level</p>
-          </div>
-          <div className="space-y-4">
-            {diagrams.map(d => (
-              <DiagramViewer key={d.id} diagram={d} teachingLevel={teachingLevel || 'intermediate'} />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Medical References (auto-populated for medical content) */}
-      <MedicalResourcesPanel resources={medicalResources} />
     </div>
   );
 }

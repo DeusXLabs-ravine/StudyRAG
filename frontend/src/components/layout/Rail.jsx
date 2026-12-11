@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { House, Library, MessageCircle, FlaskConical, ChartNoAxesColumn, Settings, Gem, LogOut } from 'lucide-react';
+import { House, Library, MessageCircle, ChartNoAxesColumn, Settings, LogOut } from 'lucide-react';
 import BrandMark from '../ui/BrandMark';
-import SageMark from '../ui/SageMark';
 import useAuthStore from '../../store/authStore';
-import { useSubscription } from '../../hooks/useSubscription';
 
 const MotionSpan = motion.span;
 const MotionDiv = motion.div;
@@ -15,7 +13,6 @@ const ITEMS = [
   { to: '/study', label: 'Study', icon: House, match: ['/study', '/quiz', '/flashcards', '/exam'] },
   { to: '/library', label: 'Library', icon: Library, match: ['/library', '/document'] },
   { to: '/chat', label: 'Chat', icon: MessageCircle, match: ['/chat'] },
-  { to: '/simulations', label: 'Lab', icon: FlaskConical, match: ['/simulations'] },
   { to: '/me', label: 'Progress', icon: ChartNoAxesColumn, match: ['/me'] },
 ];
 
@@ -32,11 +29,8 @@ export default function Rail() {
   const open = openAt === pathname;
   const rootRef = useRef(null);
   const { profile, user, signOut } = useAuthStore();
-  const { planLabel } = useSubscription();
   const name = profile?.displayName || user?.email || '';
-  const buddyOn = pathname.startsWith('/buddy');
   const settingsOn = pathname.startsWith('/settings');
-  const plan = planLabel.charAt(0) + planLabel.slice(1).toLowerCase();
 
   useEffect(() => {
     if (!open) return undefined;
@@ -81,15 +75,6 @@ export default function Rail() {
 
       <div className="hidden flex-1 md:block" />
 
-      <Link
-        to="/buddy"
-        title="Study Buddy, your voice partner"
-        aria-label="Study Buddy"
-        className={`flex h-10 w-10 flex-none items-center justify-center rounded-full shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)] transition-colors md:mb-2 ${buddyOn ? 'bg-white text-ink' : 'bg-[#1B2333] text-white hover:bg-[#252F45] hover:text-white'}`}
-      >
-        <SageMark size={20} />
-      </Link>
-
       <button
         type="button"
         title="Account"
@@ -114,13 +99,10 @@ export default function Rail() {
           >
             <div className="mb-1 border-b border-gray-100 px-2.5 pb-2.5 pt-2">
               <div className="truncate text-[13px] font-semibold">{profile?.displayName || 'Your account'}</div>
-              <div className="truncate text-xs text-gray-500">{[user?.email, plan].filter(Boolean).join(' · ')}</div>
+              <div className="truncate text-xs text-gray-500">{user?.email || ''}</div>
             </div>
             <Link to="/settings" className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] hover:bg-gray-50">
               <Settings className="h-3.5 w-3.5 text-gray-500" />Settings
-            </Link>
-            <Link to="/pricing" className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] hover:bg-gray-50">
-              <Gem className="h-3.5 w-3.5 text-gray-500" />Plan &amp; billing
             </Link>
             <button
               type="button"

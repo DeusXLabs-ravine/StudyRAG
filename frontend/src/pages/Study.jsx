@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Plus, Search, Play, Layers, ClipboardCheck, GraduationCap, Headphones, FlaskConical,
+  Plus, Search, Play, Layers, ClipboardCheck, GraduationCap,
 } from 'lucide-react';
 import useAuthStore from '../store/authStore';
 import useDocumentStore from '../store/documentStore';
 import * as analyticsService from '../services/analyticsService';
-import { useSubscription } from '../hooks/useSubscription';
 import { Skeleton } from '../components/feedback/Skeleton';
 import { Progress, EmptyBlock } from '../components/ui/kit';
-import SageMark from '../components/ui/SageMark';
 import { docTitle, docMeta, docDate } from '../utils/docDisplay';
 
 function greeting() {
@@ -34,14 +32,13 @@ function currentWeek(trend = []) {
 }
 
 function PracticeTile(props) {
-  const { to, label, sub, pro } = props;
+  const { to, label, sub } = props;
   const Icon = props.icon;
   return (
     <Link to={to} className="flex flex-col gap-0.5 rounded-[14px] bg-tile px-3.5 py-3 text-ink transition-colors hover:bg-[#EAF3FA] hover:text-ink active:scale-[0.98]">
       <span className="flex items-center gap-[7px] text-[13px] font-semibold">
         <Icon className="h-3.5 w-3.5 flex-none text-gray-500" />
         {label}
-        {pro && <span className="ml-auto text-[10px] font-bold text-sky-700">PRO</span>}
       </span>
       <span className="pl-[21px] text-xs text-gray-500">{sub}</span>
     </Link>
@@ -52,7 +49,6 @@ export default function Study() {
   const navigate = useNavigate();
   const { profile } = useAuthStore();
   const { documents, fetchDocuments } = useDocumentStore();
-  const { isPro, canUseSimulations, canTeach } = useSubscription();
   const [overview, setOverview] = useState(null);
 
   const name = profile?.displayName?.split(' ')[0] || 'there';
@@ -240,9 +236,6 @@ export default function Study() {
           <PracticeTile to="/flashcards" icon={Layers} label="Flashcards" sub={due ? `${due} due today` : 'Spaced repetition'} />
           <PracticeTile to="/quiz" icon={ClipboardCheck} label="Quiz" sub="Adaptive questions" />
           <PracticeTile to="/exam" icon={GraduationCap} label="Exam" sub="Timed simulation" />
-          <PracticeTile to={lastDoc ? `/document/${lastDoc.id}?action=podcast` : '/library'} icon={Headphones} label="Podcast" sub="Audio digest" />
-          <PracticeTile to="/chat?mode=teach" icon={SageMark} label="Talk to Sage" sub="Live voice tutor" pro={!canTeach && !isPro} />
-          <PracticeTile to="/simulations" icon={FlaskConical} label="Physics Lab" sub="Simulations" pro={!canUseSimulations} />
         </div>
       </section>
     </div>
