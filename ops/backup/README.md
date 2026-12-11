@@ -47,4 +47,4 @@ A second drill is due in June 2027.
 ### Drill log (append one row per drill)
 | Date | Backup used | Restore seconds | Backup age | Result | Who | Notes |
 |---|---|---|---|---|---|---|
-| | | | | | | |
+| 2026-12-11 | Fresh `pg_dump -Fc` of the staging DB (1.2 MB, 2 schools, 908 members, 900 attempts) | 1 | 0 s | PASS | Claude, staging VPS | Mechanics only: scratch container on the same VPS, tiny data set, local dump, not a bucket download. It proves the dump/restore path works (the scratch server needs the same `shared_preload_libraries` as the source, or `pg_restore` fails on `pg_net`). It does NOT prove the 60 minute RTO at production size or from object storage. Repeat on a clean machine with real data volume before Gate A. |
