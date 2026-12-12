@@ -14,19 +14,32 @@ if (USE_CLUSTERING && cluster.isPrimary) {
     cluster.fork();
   }
 
+  let shuttingDown = false;
+
   cluster.on('exit', (worker, code, signal) => {
+    if (shuttingDown) {
+      // Do not respawn: a replacement worker would keep serving on the old listener
+      // while the primary winds down, then be cut off mid-request when it exits.
+      if (Object.keys(cluster.workers).length === 0) process.exit(0);
+      return;
+    }
     console.warn(`[Cluster] Worker ${worker.process.pid} exited (code: ${code}, signal: ${signal}). Restarting...`);
     cluster.fork();
   });
 
-  // Graceful shutdown
-  process.on('SIGTERM', () => {
-    console.log('[Cluster] SIGTERM received — shutting down workers...');
-    for (const id in cluster.workers) {
-      cluster.workers[id].process.kill('SIGTERM');
-    }
-    setTimeout(() => process.exit(0), 5000);
-  });
+  // Graceful shutdown: stop respawning, ask workers to drain (each force-exits after 10 s),
+  // and leave as soon as the last one is gone.
+  const shutdown = (sig) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`[Cluster] ${sig} received — shutting down workers...`);
+    const ids = Object.keys(cluster.workers);
+    if (ids.length === 0) process.exit(0);
+    for (const id of ids) cluster.workers[id].process.kill('SIGTERM');
+    setTimeout(() => process.exit(0), 12_000).unref();
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 } else {
   // Single worker (or dev mode)
   require('./config/database');

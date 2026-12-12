@@ -65,10 +65,17 @@ Settings that mattered (copy these into the production stack):
   tests with identical names exhaust it ("Could not generate a unique username"); reset the staging DB
   between load-test series.
 
-Not resolved: with the 4-worker cluster, the first roster import intermittently failed with a socket
-reset about 2.5 s in and the listener disappeared; single-process mode never did. Cause unknown
-(not the pen test, not leftover sessions, not startup timing, not `SCHED_NONE`). Decide the production
-worker count only after this is understood; do not assume cluster mode is safe under a class-sized burst.
+Resolved: the 4-worker cluster showed intermittent socket resets ("UND_ERR_SOCKET" on the first roster
+import) that single-process mode never did. Cause: the primary's SIGTERM handler killed the workers,
+the `exit` handler then respawned them, and the primary only quit after a fixed 5 s timer. A backend
+started inside that window was served by the dying generation, which dropped every connection when the
+timer fired. A kernel trace (bpftrace on `inet_sock_set_state`) showed the old primary closing the
+listener mid-request. `server.js` now stops respawning during shutdown and exits as soon as the last
+worker is gone. Verified on staging: old code with a strict teardown wait passed 4/4, fixed code with
+no wait passed 3/3 (one overlap run still hit the old code's timer), and two full cluster load tests
+ran with 0 errors across 3,000 requests. Lesson for test harnesses: wait for the old primary to exit
+before starting the next backend. The latency gate still fails on this box (login p95 about 3.8 s,
+CPU-bound on scrypt with Postgres on the same 4 vCPUs); see BLOCKED.md item 3.
 
 Still to do on a real production Postgres: WAL archiving to object storage (needs the bucket and
 credentials) and a restore drill from that bucket.
