@@ -17,16 +17,11 @@ Each item: what is blocked, what was tried, what unblocks it.
 - Blocked: the box also runs Coolify and the load generator, so the numbers are not a fair test.
 - Unblocks: a dedicated test machine, or a quiet window on a larger VPS.
 
-## 4. Cluster-mode socket reset (open bug)
-- Symptom: with 4 workers, the first roster import intermittently dies with a socket reset about 2.5 s in and the listener disappears. Single-process mode never did.
-- Tried and ruled out: pen test side effects, leftover ssh sessions, startup timing and worker gating, `SCHED_NONE`, close/signal hooks, `NODE_DEBUG`. Attaching strace to the primary did not work.
-- Unblocks: a quiet machine to reproduce, then strace or eBPF on the primary.
-
-## 5. Lagos latency test
+## 4. Lagos latency test
 - Needs a network in Lagos. Script: `docs/ops/latency-check.ps1`. Decides the production region.
 
-## 6. People and legal
+## 5. People and legal
 - Lawyer and data protection officer, 3 signed pilots by 15 February, partner-teacher question banks (teacher-written only, no Cambridge copyright), `STUDENT_AUTH_SECRET` stored in a password manager.
 
-## 7. Cleanup that needs the owner's say
+## 6. Cleanup that needs the owner's say
 - `video/` and `AuthKey_F23UK4MQWF.p8` sit untracked in the working tree. If the Apple key was ever pushed anywhere, revoke it in the Apple developer account.
