@@ -77,8 +77,14 @@ ran with 0 errors across 3,000 requests. Lesson for test harnesses: wait for the
 before starting the next backend. The latency gate still fails on this box (login p95 about 3.8 s,
 CPU-bound on scrypt with Postgres on the same 4 vCPUs); see BLOCKED.md item 3.
 
-Still to do on a real production Postgres: WAL archiving to object storage (needs the bucket and
-credentials) and a restore drill from that bucket.
+WAL archiving and point-in-time recovery: scripted in `ops/backup/wal/` and proven on staging against a
+local archive directory (`pitr-drill.sh` PASS, total 8 s on a tiny database). The Supabase image has no
+wal-g or pgBackRest on the PATH, so the scripts use Postgres built-ins and the `aws` CLI. Two staging
+details: `pg_basebackup` needs a `replication` line in `pg_hba.conf` (the image has none), and the archive
+directory sits on the `db-config` volume so it survives a container recreate.
+
+Still to do on a real production Postgres: point archiving at the object-storage bucket (needs the
+bucket and credentials), then run the PITR and restore drills from that bucket.
 
 ## 5. Known gaps
 - The backend uses the service-role key, which bypasses row-level security. Tenant isolation is the

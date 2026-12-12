@@ -8,9 +8,9 @@ Each item: what is blocked, what was tried, what unblocks it.
 - Unblocks: owner enables billing, then sets `AI_MONTHLY_BUDGET_USD` and `AI_USER_MONTHLY_CAP_USD` and a hard cap in AI Studio.
 
 ## 2. WAL archiving and a restore drill from object storage
-- Tried: restore drill with a local dump on the staging VPS (PASS, 1 s, 1.2 MB, mechanics only). See `ops/backup/README.md`.
-- Blocked: needs the production Postgres and an object-storage bucket (R2/B2, different provider and region from the VPS) with credentials.
-- Unblocks: bucket and credentials created and stored outside the repo.
+- Done: restore drill with a local dump (PASS, 1 s, mechanics only). WAL archiving scripts and a point-in-time recovery drill in `ops/backup/wal/`, proven on staging against a local archive directory (PASS; failure and catch-up behaviour tested). See `ops/backup/README.md`.
+- Blocked: the bucket path (`aws s3 cp`) and the production Postgres settings are untested. Needs an object-storage bucket (R2/B2, different provider and region from the VPS) with credentials, and the production Postgres.
+- Unblocks: bucket and credentials created and stored outside the repo. Then set the archive settings on production, run `wal/pitr-drill.sh` and `restore-drill.sh` against the bucket, and schedule `wal/wal-lag-check.sh`.
 
 ## 3. Load-test latency gate (p95 under 1.5 s at 300 students)
 - Tried: 3 clean runs on the shared staging VPS: 0 errors, p95 login 3.4 s, start 2.5 s, submit 2.0 s. See `docs/ops/self-hosting-supabase.md` section 4a.
